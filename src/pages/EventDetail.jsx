@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { MapPin, CalendarDays, Clock, Users, User, Compass, Plus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CreateCrewDialog from "@/components/CreateCrewDialog";
+import RsvpButtons from "@/components/RsvpButtons";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -158,6 +159,12 @@ export default function EventDetail() {
             </div>
           </div>
         )}
+
+        {/* RSVP */}
+        <div>
+          <h2 className="font-heading text-lg font-bold mb-3">Are you going?</h2>
+          <RsvpButtons eventId={event.id} eventTitle={event.title} user={user} />
+        </div>
 
         {/* Going As Selection */}
         <div>
