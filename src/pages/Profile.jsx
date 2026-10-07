@@ -1,0 +1,225 @@
+import { useState, useEffect } from "react";
+import { Pencil, LogOut, Check, X, Music } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import UserAvatar from "@/components/UserAvatar";
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
+import { base44 } from "@/api/base44Client";
+import { getDisplayName } from "@/lib/userUtils";
+import { cn } from "@/lib/utils";
+
+const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Underground", "Mixed"];
+
+export default function Profile() {
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [crewCount, setCrewCount] = useState(0);
+  const [form, setForm] = useState({
+    display_name: "",
+    bio: "",
+    city: "",
+    favorite_genres: [],
+  });
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        display_name: user.data?.display_name || "",
+        bio: user.data?.bio || "",
+        city: user.data?.city || "",
+        favorite_genres: user.data?.favorite_genres || [],
+      });
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      base44.entities.CrewMembership
+        .filter({ created_by_id: user.id, status: "accepted" }, { limit: 100 })
+        .then((res) => setCrewCount(res.items.length))
+        .catch(() => {});
+    }
+  }, [user]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await base44.auth.updateMe({
+        display_name: form.display_name.trim(),
+        bio: form.bio.trim(),
+        city: form.city.trim(),
+        favorite_genres: form.favorite_genres,
+      });
+      toast({ title: "Profile updated! ✨" });
+      setEditing(false);
+    } catch (e) {
+      toast({ title: "Failed to save", description: e.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleGenre = (g) => {
+    setForm((prev) => ({
+      ...prev,
+      favorite_genres: prev.favorite_genres.includes(g)
+        ? prev.favorite_genres.filter((x) => x !== g)
+        : [...prev.favorite_genres, g],
+    }));
+  };
+
+  const displayName = getDisplayName(user);
+
+  return (
+    <div className="px-5 pt-12 pb-6">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="font-heading text-2xl font-bold">Profile</h1>
+        {!editing && (
+          <Button onClick={() => setEditing(true)} variant="secondary" size="sm">
+            <Pencil className="w-4 h-4 mr-1.5" />
+            Edit
+          </Button>
+        )}
+      </div>
+
+      {/* Avatar + Name */}
+      <div className="flex flex-col items-center mb-6">
+        <UserAvatar name={displayName} size="xl" className="mb-3" />
+        <h2 className="font-heading text-xl font-bold">{displayName}</h2>
+        <p className="text-sm text-muted-foreground">{user?.email}</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <div className="p-4 rounded-2xl bg-card border border-border/50 text-center">
+          <p className="font-heading text-2xl font-bold text-primary">{crewCount}</p>
+          <p className="text-xs text-muted-foreground mt-1">Crews Joined</p>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-border/50 text-center">
+          <p className="font-heading text-2xl font-bold text-accent">
+            {form.favorite_genres.length || 0}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
+        </div>
+      </div>
+
+      {editing ? (
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Display Name</Label>
+            <Input
+              value={form.display_name}
+              onChange={(e) => setForm((p) => ({ ...p, display_name: e.target.value }))}
+              placeholder="Your name"
+              maxLength={30}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Bio</Label>
+            <Textarea
+              value={form.bio}
+              onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
+              placeholder="Tell other ravers about yourself..."
+              maxLength={200}
+              rows={3}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>City</Label>
+            <Input
+              value={form.city}
+              onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+              placeholder="Your city"
+              maxLength={50}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Favorite Genres</Label>
+            <div className="flex flex-wrap gap-2">
+              {GENRES.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => toggleGenre(g)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-xs font-medium transition-all",
+                    form.favorite_genres.includes(g)
+                      ? "gradient-primary text-white"
+                      : "bg-secondary text-muted-foreground"
+                  )}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex-1 gradient-primary text-white border-0"
+            >
+              <Check className="w-4 h-4 mr-1.5" />
+              {saving ? "Saving..." : "Save"}
+            </Button>
+            <Button onClick={() => setEditing(false)} variant="secondary" className="flex-1">
+              <X className="w-4 h-4 mr-1.5" />
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {form.bio && (
+            <div className="p-4 rounded-2xl bg-card border border-border/50">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Bio</p>
+              <p className="text-sm">{form.bio}</p>
+            </div>
+          )}
+          {form.city && (
+            <div className="p-4 rounded-2xl bg-card border border-border/50">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">City</p>
+              <p className="text-sm">{form.city}</p>
+            </div>
+          )}
+          {form.favorite_genres.length > 0 && (
+            <div className="p-4 rounded-2xl bg-card border border-border/50">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                <Music className="w-3 h-3" />
+                Favorite Genres
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {form.favorite_genres.map((g) => (
+                  <span key={g} className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+                    {g}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {!form.bio && !form.city && form.favorite_genres.length === 0 && (
+            <div className="p-6 rounded-2xl bg-card border border-border/50 text-center">
+              <p className="text-sm text-muted-foreground">
+                Your profile is empty. Tap "Edit" to add your bio, city, and favorite genres.
+              </p>
+            </div>
+          )}
+
+          <Button
+            onClick={() => logout()}
+            variant="ghost"
+            className="w-full text-destructive hover:text-destructive mt-4"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Log Out
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

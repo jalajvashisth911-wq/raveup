@@ -1,0 +1,280 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { MapPin, CalendarDays, Clock, Users, User, Compass, Plus, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import CreateCrewDialog from "@/components/CreateCrewDialog";
+import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
+import { base44 } from "@/api/base44Client";
+import { getDisplayName } from "@/lib/userUtils";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+
+const GOING_OPTIONS = [
+  { value: "with-friends", icon: Users, title: "I'm going with friends", desc: "Create a crew and invite your group" },
+  { value: "alone", icon: User, title: "I'm going alone", desc: "Find a crew or start your own" },
+  { value: "looking-for-crew", icon: Compass, title: "I'm looking for a crew", desc: "Browse open crews and join one" },
+];
+
+const GENRE_STYLES = {
+  Techno: "bg-fuchsia-500/20 text-fuchsia-300",
+  House: "bg-cyan-500/20 text-cyan-300",
+  Trance: "bg-blue-500/20 text-blue-300",
+  "Drum & Bass": "bg-emerald-500/20 text-emerald-300",
+  Dubstep: "bg-orange-500/20 text-orange-300",
+  Hardstyle: "bg-red-500/20 text-red-300",
+  EDM: "bg-pink-500/20 text-pink-300",
+  Underground: "bg-zinc-500/20 text-zinc-300",
+  Mixed: "bg-violet-500/20 text-violet-300",
+};
+
+export default function EventDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [event, setEvent] = useState(null);
+  const [crews, setCrews] = useState([]);
+  const [myMemberships, setMyMemberships] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [goingAs, setGoingAs] = useState(null);
+  const [showCreate, setShowCreate] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, [id]);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const evt = await base44.entities.Event.get(id);
+      setEvent(evt);
+
+      const crewsRes = await base44.entities.Crew.filter({ event_id: id, status: "open" }, { sort: "-created_date", limit: 50 });
+      setCrews(crewsRes.items);
+
+      if (user) {
+        const memRes = await base44.entities.CrewMembership.filter(
+          { created_by_id: user.id, event_id: id },
+          { limit: 50 }
+        );
+        setMyMemberships(memRes.items);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getMembershipStatus = (crewId) => {
+    const mem = myMemberships.find((m) => m.crew_id === crewId);
+    return mem?.status;
+  };
+
+  const handleJoin = async (crew) => {
+    if (!user) return;
+    try {
+      await base44.entities.CrewMembership.create({
+        crew_id: crew.id,
+        crew_name: crew.name,
+        event_id: event.id,
+        event_title: event.title,
+        event_image_url: event.image_url,
+        user_name: getDisplayName(user),
+        status: "pending",
+        role: "member",
+        going_as: goingAs || "looking-for-crew",
+        crew_leader_id: crew.leader_id,
+      });
+      toast({ title: "Request sent! 🎉", description: "The crew leader will review your request." });
+      loadData();
+    } catch (e) {
+      toast({ title: "Failed to join", description: e.message, variant: "destructive" });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!event) {
+    return <div className="text-center py-24 text-muted-foreground">Event not found.</div>;
+  }
+
+  return (
+    <div>
+      {/* Hero */}
+      <div className="relative h-56 overflow-hidden">
+        <img src={event.image_url} alt={event.title} className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+        <button
+          onClick={() => navigate(-1)}
+          className="absolute top-12 left-5 w-9 h-9 rounded-full glass border border-border/50 flex items-center justify-center"
+        >
+          ←
+        </button>
+      </div>
+
+      <div className="px-5 -mt-8 relative space-y-6 pb-6">
+        <div>
+          <span className={cn("inline-block px-2.5 py-1 rounded-full text-xs font-semibold mb-3", GENRE_STYLES[event.genre])}>
+            {event.genre}
+          </span>
+          <h1 className="font-heading text-2xl font-bold leading-tight">{event.title}</h1>
+          {event.subtitle && <p className="text-muted-foreground text-sm mt-1">{event.subtitle}</p>}
+        </div>
+
+        <div className="flex flex-wrap gap-4 text-sm">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <CalendarDays className="w-4 h-4 text-primary" />
+            {format(new Date(event.date), "EEE, MMM d")}
+          </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Clock className="w-4 h-4 text-primary" />
+            {format(new Date(event.date), "h:mm a")}
+          </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <MapPin className="w-4 h-4 text-primary" />
+            {event.venue}, {event.city}
+          </div>
+        </div>
+
+        {event.description && (
+          <p className="text-sm text-muted-foreground leading-relaxed">{event.description}</p>
+        )}
+
+        {event.lineup?.length > 0 && (
+          <div>
+            <h2 className="font-heading text-lg font-bold mb-3">Lineup</h2>
+            <div className="flex flex-wrap gap-2">
+              {event.lineup.map((artist, i) => (
+                <span key={i} className="px-3 py-1.5 rounded-xl bg-card border border-border/50 text-sm">
+                  {artist}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Going As Selection */}
+        <div>
+          <h2 className="font-heading text-lg font-bold mb-3">How are you going?</h2>
+          <div className="space-y-2">
+            {GOING_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setGoingAs(opt.value)}
+                className={cn(
+                  "w-full flex items-center gap-3 p-3.5 rounded-2xl border transition-all text-left",
+                  goingAs === opt.value
+                    ? "border-primary bg-primary/10"
+                    : "border-border/50 bg-card hover:border-border"
+                )}
+              >
+                <div className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+                  goingAs === opt.value ? "gradient-primary" : "bg-secondary"
+                )}>
+                  <opt.icon className={cn("w-5 h-5", goingAs === opt.value ? "text-white" : "text-muted-foreground")} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium">{opt.title}</p>
+                  <p className="text-xs text-muted-foreground">{opt.desc}</p>
+                </div>
+                {goingAs === opt.value && <Check className="w-5 h-5 text-primary" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Create Crew */}
+        <Button
+          onClick={() => setShowCreate(true)}
+          className="w-full gradient-primary text-white border-0"
+          size="lg"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Create a Crew
+        </Button>
+
+        {/* Open Crews */}
+        <div>
+          <h2 className="font-heading text-lg font-bold mb-3">
+            Open Crews {crews.length > 0 && `(${crews.length})`}
+          </h2>
+          {crews.length === 0 ? (
+            <div className="text-center py-8 rounded-2xl bg-card border border-border/50">
+              <p className="text-sm text-muted-foreground">No open crews yet. Be the first to create one!</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {crews.map((crew) => {
+                const status = getMembershipStatus(crew.id);
+                const memberCount = crew.member_ids?.length || 0;
+                return (
+                  <div key={crew.id} className="p-4 rounded-2xl bg-card border border-border/50">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-heading font-semibold text-sm">{crew.name}</h3>
+                        {crew.description && (
+                          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{crew.description}</p>
+                        )}
+                        <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Users className="w-3 h-3" />
+                            {memberCount}/{crew.max_members}
+                          </span>
+                          <span>{crew.vibe}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      {status === "accepted" ? (
+                        <Button
+                          onClick={() => navigate(`/crew/${crew.id}`)}
+                          variant="secondary"
+                          className="w-full"
+                          size="sm"
+                        >
+                          <Check className="w-4 h-4 mr-1.5" />
+                          You're in — Open Chat
+                        </Button>
+                      ) : status === "pending" ? (
+                        <Button disabled variant="secondary" className="w-full" size="sm">
+                          Requested — Waiting
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={() => handleJoin(crew)}
+                          className="w-full gradient-primary text-white border-0"
+                          size="sm"
+                        >
+                          Request to Join
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <CreateCrewDialog
+        open={showCreate}
+        onOpenChange={setShowCreate}
+        event={event}
+        user={user}
+        goingAs={goingAs || "with-friends"}
+        onCreated={(crew) => {
+          setShowCreate(false);
+          navigate(`/crew/${crew.id}`);
+        }}
+      />
+    </div>
+  );
+}

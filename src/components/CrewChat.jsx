@@ -1,0 +1,209 @@
+import { useState, useEffect, useRef } from "react";
+import { Send, ImageIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import UserAvatar from "@/components/UserAvatar";
+import { useToast } from "@/components/ui/use-toast";
+import { base44 } from "@/api/base44Client";
+import { getDisplayName } from "@/lib/userUtils";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+
+export default function CrewChat({ crew, user }) {
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [signedUrls, setSignedUrls] = useState({});
+  const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    loadMessages();
+  }, [crew.id]);
+
+  useEffect(() => {
+    const unsubscribe = base44.entities.ChatMessage.subscribe((event) => {
+      if (event.data?.crew_id !== crew.id) return;
+      setMessages((prev) => {
+        if (event.type === "create" && !prev.find((m) => m.id === event.data.id)) {
+          return [...prev, event.data];
+        }
+        if (event.type === "delete") return prev.filter((m) => m.id !== event.data.id);
+        return prev;
+      });
+    });
+    return unsubscribe;
+  }, [crew.id]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  useEffect(() => {
+    loadSignedUrls();
+  }, [messages]);
+
+  const loadMessages = async () => {
+    setLoading(true);
+    try {
+      const res = await base44.entities.ChatMessage.filter(
+        { crew_id: crew.id },
+        { sort: "created_date", limit: 100 }
+      );
+      setMessages(res.items);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadSignedUrls = async () => {
+    const imageMsgs = messages.filter((m) => m.type === "image" && m.image_uri && !signedUrls[m.id]);
+    if (imageMsgs.length === 0) return;
+    const urls = { ...signedUrls };
+    for (const msg of imageMsgs) {
+      try {
+        const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: msg.image_uri });
+        urls[msg.id] = signed_url;
+      } catch (e) {}
+    }
+    setSignedUrls(urls);
+  };
+
+  const sendText = async () => {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      await base44.entities.ChatMessage.create({
+        crew_id: crew.id,
+        type: "text",
+        text: text.trim(),
+        user_name: getDisplayName(user),
+        members: crew.member_ids,
+      });
+      setText("");
+    } catch (e) {
+      toast({ title: "Failed to send message", variant: "destructive" });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const sendImage = async (file) => {
+    setSending(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      await base44.entities.ChatMessage.create({
+        crew_id: crew.id,
+        type: "image",
+        image_uri: file_uri,
+        user_name: getDisplayName(user),
+        members: crew.member_ids,
+      });
+    } catch (e) {
+      toast({ title: "Failed to upload image", variant: "destructive" });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-[50vh]">
+      <div className="flex-1 overflow-y-auto no-scrollbar space-y-3 px-1">
+        {messages.length === 0 && (
+          <p className="text-center text-sm text-muted-foreground py-8">
+            No messages yet. Say hi to your crew! 👋
+          </p>
+        )}
+        {messages.map((msg) => {
+          if (msg.type === "system") {
+            return (
+              <div key={msg.id} className="text-center text-xs text-muted-foreground py-2">
+                {msg.text}
+              </div>
+            );
+          }
+          const isMine = msg.created_by_id === user.id;
+          return (
+            <div key={msg.id} className={cn("flex gap-2", isMine ? "flex-row-reverse" : "")}>
+              {!isMine && <UserAvatar name={msg.user_name} size="sm" />}
+              <div className={cn("max-w-[75%]")}>
+                {!isMine && <p className="text-xs text-muted-foreground mb-1 ml-1">{msg.user_name}</p>}
+                {msg.type === "text" ? (
+                  <div
+                    className={cn(
+                      "px-3 py-2 text-sm",
+                      isMine
+                        ? "gradient-primary text-white rounded-2xl rounded-br-sm"
+                        : "bg-card border border-border/50 rounded-2xl rounded-bl-sm"
+                    )}
+                  >
+                    {msg.text}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl overflow-hidden">
+                    {signedUrls[msg.id] ? (
+                      <img src={signedUrls[msg.id]} alt="shared" className="max-w-full rounded-2xl max-h-60 object-cover" />
+                    ) : (
+                      <div className="w-40 h-40 bg-card rounded-2xl animate-pulse" />
+                    )}
+                  </div>
+                )}
+                <p className={cn("text-[10px] text-muted-foreground mt-1", isMine ? "text-right mr-1" : "ml-1")}>
+                  {format(new Date(msg.created_date), "h:mm a")}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+        <div ref={bottomRef} />
+      </div>
+
+      <div className="flex items-center gap-2 pt-3 border-t border-border/50">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) sendImage(file);
+            e.target.value = "";
+          }}
+        />
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={sending}
+          className="p-2.5 rounded-xl bg-secondary text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        >
+          <ImageIcon className="w-5 h-5" />
+        </button>
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && sendText()}
+          placeholder="Message your crew..."
+          disabled={sending}
+          className="flex-1"
+        />
+        <Button
+          onClick={sendText}
+          disabled={sending || !text.trim()}
+          size="icon"
+          className="gradient-primary text-white border-0 shrink-0"
+        >
+          <Send className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

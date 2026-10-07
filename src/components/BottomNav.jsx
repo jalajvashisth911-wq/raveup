@@ -1,0 +1,36 @@
+import { NavLink } from "react-router-dom";
+import { Home, CalendarDays, Users, MapPin, User } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const NAV_ITEMS = [
+  { to: "/", icon: Home, label: "Home" },
+  { to: "/events", icon: CalendarDays, label: "Events" },
+  { to: "/crew", icon: Users, label: "My Crew" },
+  { to: "/map", icon: MapPin, label: "Map" },
+  { to: "/profile", icon: User, label: "Profile" },
+];
+
+export default function BottomNav() {
+  return (
+    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-50 px-4 pb-4 pointer-events-none">
+      <div className="glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-2 shadow-2xl pointer-events-auto">
+        {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === "/"}
+            className={({ isActive }) =>
+              cn(
+                "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",
+                isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
+              )
+            }
+          >
+            <Icon className="w-5 h-5" />
+            <span className="text-[10px] font-medium">{label}</span>
+          </NavLink>
+        ))}
+      </div>
+    </nav>
+  );
+}
