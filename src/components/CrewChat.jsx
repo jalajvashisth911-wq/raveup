@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
 import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
+import { isChatClosed } from "@/lib/crewLock";
+import { getBlockedUserIds } from "@/lib/safety";
 import { getDisplayName } from "@/lib/userUtils";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -18,6 +20,11 @@ export default function CrewChat({ crew, user }) {
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const { toast } = useToast();
+  const [blockedIds, setBlockedIds] = useState([]);
+
+  useEffect(() => {
+    getBlockedUserIds(user?.id).then(setBlockedIds).catch(() => {});
+  }, [user?.id]);
 
   useEffect(() => {
     loadMessages();
@@ -72,7 +79,7 @@ export default function CrewChat({ crew, user }) {
   };
 
   const sendText = async () => {
-    if (!text.trim() || sending) return;
+    if (!text.trim() || sending || isChatClosed(crew.event_date)) return;
     setSending(true);
     try {
       await base44.entities.ChatMessage.create({
@@ -91,6 +98,7 @@ export default function CrewChat({ crew, user }) {
   };
 
   const sendImage = async (file) => {
+    if (isChatClosed(crew.event_date)) return;
     setSending(true);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
@@ -116,15 +124,21 @@ export default function CrewChat({ crew, user }) {
     );
   }
 
+  const visibleMessages = messages.filter((m) => !blockedIds.includes(m.created_by_id));
+  const closed = isChatClosed(crew.event_date);
+
   return (
     <div className="flex flex-col h-[50vh]">
       <div className="flex-1 overflow-y-auto no-scrollbar space-y-3 px-1">
-        {messages.length === 0 && (
+        <div className="text-[11px] leading-snug text-center px-3 py-2 rounded-xl bg-accent/10 border border-accent/20 text-muted-foreground mb-3">
+          👋 This crew chat will automatically close after the event and be deleted the following day.
+        </div>
+        {visibleMessages.length === 0 && (
           <p className="text-center text-sm text-muted-foreground py-8">
             No messages yet. Say hi to your crew! 👋
           </p>
         )}
-        {messages.map((msg) => {
+        {visibleMessages.map((msg) => {
           if (msg.type === "system") {
             return (
               <div key={msg.id} className="text-center text-xs text-muted-foreground py-2">
@@ -168,6 +182,13 @@ export default function CrewChat({ crew, user }) {
         <div ref={bottomRef} />
       </div>
 
+      {closed ? (
+        <div className="pt-3 border-t border-border/50">
+          <p className="text-center text-xs text-muted-foreground py-2">
+            This crew chat has closed. Chats are deleted the day after the event.
+          </p>
+        </div>
+      ) : (
       <div className="flex items-center gap-2 pt-3 border-t border-border/50">
         <input
           ref={fileInputRef}
@@ -204,6 +225,7 @@ export default function CrewChat({ crew, user }) {
           <Send className="w-4 h-4" />
         </Button>
       </div>
+      )}
     </div>
   );
 }

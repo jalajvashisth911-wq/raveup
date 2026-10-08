@@ -4,6 +4,8 @@ import { MapPin, CalendarDays, Clock, Users, User, Compass, Plus, Check } from "
 import { Button } from "@/components/ui/button";
 import CreateCrewDialog from "@/components/CreateCrewDialog";
 import RsvpButtons from "@/components/RsvpButtons";
+import CrewLockBanner from "@/components/CrewLockBanner";
+import { isCrewLocked } from "@/lib/crewLock";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -105,6 +107,8 @@ export default function EventDetail() {
     return <div className="text-center py-24 text-muted-foreground">Event not found.</div>;
   }
 
+  const crewLocked = isCrewLocked(event.date);
+
   return (
     <div>
       {/* Hero */}
@@ -197,14 +201,18 @@ export default function EventDetail() {
           </div>
         </div>
 
+        {/* Crew lock */}
+        {crewLocked && <CrewLockBanner eventDate={event.date} />}
+
         {/* Create Crew */}
         <Button
           onClick={() => setShowCreate(true)}
+          disabled={crewLocked}
           className="w-full gradient-primary text-white border-0"
           size="lg"
         >
           <Plus className="w-4 h-4 mr-2" />
-          Create a Crew
+          {crewLocked ? "Crews Locked" : "Create a Crew"}
         </Button>
 
         {/* Open Crews */}
@@ -252,6 +260,10 @@ export default function EventDetail() {
                       ) : status === "pending" ? (
                         <Button disabled variant="secondary" className="w-full" size="sm">
                           Requested — Waiting
+                        </Button>
+                      ) : crewLocked ? (
+                        <Button disabled variant="secondary" className="w-full" size="sm">
+                          Crew Locked
                         </Button>
                       ) : (
                         <Button

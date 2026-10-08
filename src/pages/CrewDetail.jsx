@@ -4,6 +4,9 @@ import { Users, Crown, Check, X, LogOut, Trash2, Clock, MapPin } from "lucide-re
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
 import CrewChat from "@/components/CrewChat";
+import MemberSafetyMenu from "@/components/MemberSafetyMenu";
+import CrewLockBanner from "@/components/CrewLockBanner";
+import { isCrewLocked } from "@/lib/crewLock";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -41,6 +44,7 @@ export default function CrewDetail() {
   const myMembership = memberships.find((m) => m.created_by_id === user?.id);
   const acceptedMembers = memberships.filter((m) => m.status === "accepted");
   const pendingMembers = memberships.filter((m) => m.status === "pending");
+  const crewLocked = isCrewLocked(crew?.event_date);
 
   const handleJoin = async () => {
     try {
@@ -162,9 +166,15 @@ export default function CrewDetail() {
         <div className="py-8 text-center rounded-2xl bg-card border border-border/50">
           <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">Want to join this crew?</p>
-          <Button onClick={handleJoin} className="gradient-primary text-white border-0">
-            Request to Join
-          </Button>
+          {crewLocked ? (
+            <div className="px-4">
+              <CrewLockBanner eventDate={crew.event_date} className="text-left" />
+            </div>
+          ) : (
+            <Button onClick={handleJoin} className="gradient-primary text-white border-0">
+              Request to Join
+            </Button>
+          )}
         </div>
       )}
 
@@ -195,6 +205,9 @@ export default function CrewDetail() {
                   </div>
                   {mem.role === "leader" && (
                     <Crown className="w-4 h-4 text-yellow-500" />
+                  )}
+                  {mem.created_by_id !== user?.id && (
+                    <MemberSafetyMenu member={{ id: mem.created_by_id, name: mem.user_name }} />
                   )}
                 </div>
               ))}

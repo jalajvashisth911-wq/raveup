@@ -1,4 +1,6 @@
 {
+  "name": "User",
+  "type": "object",
   "properties": {
     "role": {
       "type": "string",
@@ -7,11 +9,38 @@
         "admin",
         "user"
       ]
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "favorite_genres": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "moderation_status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "warned",
+        "suspended",
+        "banned"
+      ],
+      "default": "active"
+    },
+    "suspended_until": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [
     "role"
-  ],
-  "name": "User",
-  "type": "object"
+  ]
 }

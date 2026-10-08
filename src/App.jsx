@@ -19,6 +19,8 @@ import MyCrew from '@/pages/MyCrew';
 import CrewDetail from '@/pages/CrewDetail';
 import EventMap from '@/pages/EventMap';
 import Profile from '@/pages/Profile';
+import SafetyCenter from '@/pages/SafetyCenter';
+import AdminModeration from '@/pages/AdminModeration';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -60,6 +62,8 @@ const AuthenticatedApp = () => {
           <Route path="/crew/:id" element={<CrewDetail />} />
           <Route path="/map" element={<EventMap />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/safety" element={<SafetyCenter />} />
+          <Route path="/admin/moderation" element={<AdminModeration />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

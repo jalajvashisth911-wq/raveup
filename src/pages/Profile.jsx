@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Pencil, LogOut, Check, X, Music } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -74,6 +75,7 @@ export default function Profile() {
   };
 
   const displayName = getDisplayName(user);
+  const moderationStatus = user?.data?.moderation_status;
 
   return (
     <div className="px-5 pt-12 pb-6">
@@ -107,6 +109,17 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
         </div>
       </div>
+
+      {moderationStatus && moderationStatus !== "active" && (
+        <div className="mb-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/30">
+          <p className="text-sm font-semibold capitalize">Account {moderationStatus}</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {moderationStatus === "warned"
+              ? "You've received a warning from the RAVEUP team. Please review the Community Guidelines."
+              : "Some features are limited while this is active. Contact support if you think this is a mistake."}
+          </p>
+        </div>
+      )}
 
       {editing ? (
         <div className="space-y-4">
@@ -209,6 +222,34 @@ export default function Profile() {
               </p>
             </div>
           )}
+
+          {/* Safety */}
+          <div className="space-y-2">
+            <Link
+              to="/safety"
+              className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
+            >
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-medium">Safety Center</p>
+                <p className="text-xs text-muted-foreground">
+                  Guidelines, your reports, blocked users
+                </p>
+              </div>
+            </Link>
+            {user?.role === "admin" && (
+              <Link
+                to="/admin/moderation"
+                className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
+              >
+                <Shield className="w-5 h-5 text-accent shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">Moderation</p>
+                  <p className="text-xs text-muted-foreground">Review reports and take action</p>
+                </div>
+              </Link>
+            )}
+          </div>
 
           <Button
             onClick={() => logout()}
