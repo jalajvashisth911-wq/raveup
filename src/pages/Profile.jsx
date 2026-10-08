@@ -10,6 +10,14 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
+import {
+  COUNTRY,
+  PROVINCES,
+  ALL_CITIES,
+  getCities,
+  getProvinceForCity,
+  getProvinceLabel,
+} from "@/lib/canada";
 import { cn } from "@/lib/utils";
 
 const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Underground", "Mixed"];
@@ -24,15 +32,18 @@ export default function Profile() {
     display_name: "",
     bio: "",
     city: "",
+    province: "",
     favorite_genres: [],
   });
 
   useEffect(() => {
     if (user) {
+      const savedCity = ALL_CITIES.includes(user.data?.city) ? user.data.city : "";
       setForm({
         display_name: user.data?.display_name || "",
         bio: user.data?.bio || "",
-        city: user.data?.city || "",
+        city: savedCity,
+        province: user.data?.province || getProvinceForCity(savedCity),
         favorite_genres: user.data?.favorite_genres || [],
       });
     }
@@ -53,7 +64,9 @@ export default function Profile() {
       await base44.auth.updateMe({
         display_name: form.display_name.trim(),
         bio: form.bio.trim(),
-        city: form.city.trim(),
+        country: COUNTRY,
+        province: form.province,
+        city: form.city,
         favorite_genres: form.favorite_genres,
       });
       toast({ title: "Profile updated! ✨" });
@@ -142,14 +155,49 @@ export default function Profile() {
               rows={3}
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>City</Label>
-            <Input
-              value={form.city}
-              onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-              placeholder="Your city"
-              maxLength={50}
-            />
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Country</Label>
+              <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-border/50 bg-secondary text-sm">
+                <span>🇨🇦</span>
+                {COUNTRY}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                RAVEUP is available in {COUNTRY} only for now.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Province</Label>
+              <select
+                value={form.province}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, province: e.target.value, city: "" }))
+                }
+                className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="">Select a province</option>
+                {PROVINCES.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>City</Label>
+              <select
+                value={form.city}
+                onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+                className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="">Select a city</option>
+                {getCities(form.province).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label>Favorite Genres</Label>
@@ -196,8 +244,12 @@ export default function Profile() {
           )}
           {form.city && (
             <div className="p-4 rounded-2xl bg-card border border-border/50">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">City</p>
-              <p className="text-sm">{form.city}</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Location</p>
+              <p className="text-sm">
+                {form.city}
+                {getProvinceLabel(form.province) ? `, ${getProvinceLabel(form.province)}` : ""}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">{COUNTRY}</p>
             </div>
           )}
           {form.favorite_genres.length > 0 && (

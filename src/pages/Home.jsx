@@ -7,6 +7,7 @@ import CrewCard from "@/components/CrewCard";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
+import { COUNTRY, ALL_CITIES } from "@/lib/canada";
 
 const STEPS = [
   { icon: Search, title: "Find an event", desc: "Browse upcoming events and pick your next one" },
@@ -17,20 +18,30 @@ const STEPS = [
 export default function Home() {
   const { user } = useAuth();
   const [featuredEvents, setFeaturedEvents] = useState([]);
+  const [nearbyEvents, setNearbyEvents] = useState([]);
   const [myCrews, setMyCrews] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [user?.id]);
 
   const loadData = async () => {
     try {
       const events = await base44.entities.Event.filter(
-        { status: "upcoming", featured: true },
+        { status: "upcoming", featured: true, country: COUNTRY },
         { sort: "date", limit: 10 }
       );
       setFeaturedEvents(events.items);
+
+      const userCity = ALL_CITIES.includes(user?.data?.city) ? user.data.city : "";
+      if (userCity) {
+        const nearby = await base44.entities.Event.filter(
+          { status: "upcoming", country: COUNTRY, city: userCity },
+          { sort: "date", limit: 5 }
+        );
+        setNearbyEvents(nearby.items);
+      }
 
       if (user) {
         const memberships = await base44.entities.CrewMembership.filter(
@@ -120,6 +131,23 @@ export default function Home() {
             </div>
           )}
         </section>
+
+        {/* Near You */}
+        {nearbyEvents.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-heading text-xl font-bold">Near You in {user.data.city}</h2>
+              <Link to="/events" className="text-xs text-primary font-medium">
+                See all
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {nearbyEvents.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* My Crews */}
         {myCrews.length > 0 && (

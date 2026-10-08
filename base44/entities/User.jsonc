@@ -16,6 +16,13 @@
     "bio": {
       "type": "string"
     },
+    "country": {
+      "type": "string",
+      "default": "Canada"
+    },
+    "province": {
+      "type": "string"
+    },
     "city": {
       "type": "string"
     },
