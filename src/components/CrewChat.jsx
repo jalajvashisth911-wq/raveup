@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Send, ImageIcon } from "lucide-react";
+import { Send, ImageIcon, Camera } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
@@ -19,6 +19,7 @@ export default function CrewChat({ crew, user }) {
   const [signedUrls, setSignedUrls] = useState({});
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
   const { toast } = useToast();
   const [blockedIds, setBlockedIds] = useState([]);
 
@@ -201,10 +202,31 @@ export default function CrewChat({ crew, user }) {
             e.target.value = "";
           }}
         />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) sendImage(file);
+            e.target.value = "";
+          }}
+        />
+        <button
+          onClick={() => cameraInputRef.current?.click()}
+          disabled={sending}
+          className="p-2.5 rounded-xl bg-secondary text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          aria-label="Take a photo"
+        >
+          <Camera className="w-5 h-5" />
+        </button>
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={sending}
           className="p-2.5 rounded-xl bg-secondary text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          aria-label="Share a photo"
         >
           <ImageIcon className="w-5 h-5" />
         </button>
