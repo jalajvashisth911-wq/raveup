@@ -4,6 +4,17 @@ import { appParams } from '@/lib/app-params';
 
 const AuthContext = createContext();
 
+const PROFILE_FIELDS = ["display_name", "bio", "country", "province", "city", "favorite_genres", "moderation_status", "suspended_until"];
+
+const normalizeUser = (u) => {
+  if (!u) return u;
+  const data = {};
+  PROFILE_FIELDS.forEach((f) => {
+    if (u[f] !== undefined) data[f] = u[f];
+  });
+  return { ...u, data };
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -81,7 +92,7 @@ export const AuthProvider = ({ children }) => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+      const currentUser = normalizeUser(await base44.auth.me());
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
@@ -104,7 +115,7 @@ export const AuthProvider = ({ children }) => {
 
   const refreshUser = async () => {
     try {
-      const currentUser = await base44.auth.me();
+      const currentUser = normalizeUser(await base44.auth.me());
       setUser(currentUser);
     } catch (e) {}
   };
