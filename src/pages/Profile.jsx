@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Underground", "Mixed"];
 
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,6 +69,7 @@ export default function Profile() {
         city: form.city,
         favorite_genres: form.favorite_genres,
       });
+      await refreshUser();
       toast({ title: "Profile updated! ✨" });
       setEditing(false);
     } catch (e) {
@@ -76,6 +77,18 @@ export default function Profile() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const resetForm = () => {
+    if (!user) return;
+    const savedCity = ALL_CITIES.includes(user.data?.city) ? user.data.city : "";
+    setForm({
+      display_name: user.data?.display_name || "",
+      bio: user.data?.bio || "",
+      city: savedCity,
+      province: user.data?.province || getProvinceForCity(savedCity),
+      favorite_genres: user.data?.favorite_genres || [],
+    });
   };
 
   const toggleGenre = (g) => {
@@ -228,7 +241,7 @@ export default function Profile() {
               <Check className="w-4 h-4 mr-1.5" />
               {saving ? "Saving..." : "Save"}
             </Button>
-            <Button onClick={() => setEditing(false)} variant="secondary" className="flex-1">
+            <Button onClick={() => { resetForm(); setEditing(false); }} variant="secondary" className="flex-1">
               <X className="w-4 h-4 mr-1.5" />
               Cancel
             </Button>

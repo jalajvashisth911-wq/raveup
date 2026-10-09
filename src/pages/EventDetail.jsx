@@ -108,6 +108,7 @@ export default function EventDetail() {
   }
 
   const crewLocked = isCrewLocked(event.date);
+  const hasActiveCrew = myMemberships.some((m) => m.status === "pending" || m.status === "accepted");
 
   return (
     <div>
@@ -204,15 +205,21 @@ export default function EventDetail() {
         {/* Crew lock */}
         {crewLocked && <CrewLockBanner eventDate={event.date} />}
 
+        {hasActiveCrew && !crewLocked && (
+          <div className="p-4 rounded-2xl bg-accent/10 border border-accent/30 text-sm text-center">
+            You're already part of a crew for this event — one crew per event keeps things simple.
+          </div>
+        )}
+
         {/* Create Crew */}
         <Button
           onClick={() => setShowCreate(true)}
-          disabled={crewLocked}
+          disabled={crewLocked || hasActiveCrew}
           className="w-full gradient-primary text-white border-0"
           size="lg"
         >
           <Plus className="w-4 h-4 mr-2" />
-          {crewLocked ? "Crews Locked" : "Create a Crew"}
+          {crewLocked ? "Crews Locked" : hasActiveCrew ? "Already in a crew" : "Create a Crew"}
         </Button>
 
         {/* Open Crews */}
@@ -260,6 +267,10 @@ export default function EventDetail() {
                       ) : status === "pending" ? (
                         <Button disabled variant="secondary" className="w-full" size="sm">
                           Requested — Waiting
+                        </Button>
+                      ) : hasActiveCrew ? (
+                        <Button disabled variant="secondary" className="w-full" size="sm">
+                          Already in a crew
                         </Button>
                       ) : crewLocked ? (
                         <Button disabled variant="secondary" className="w-full" size="sm">

@@ -85,6 +85,10 @@ export default function EventMap() {
     loadEventData();
   }, [loadEventData]);
 
+  useEffect(() => {
+    if (event?.lat && event?.lng) setRecenter([event.lat, event.lng]);
+  }, [event?.id]);
+
   const handleShareLocation = () => {
     if (!navigator.geolocation) {
       toast({ title: "Geolocation not supported", variant: "destructive" });

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Search, Users, PartyPopper, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EventCard from "@/components/EventCard";
 import CrewCard from "@/components/CrewCard";
@@ -8,12 +8,6 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
 import { COUNTRY, ALL_CITIES } from "@/lib/canada";
-
-const STEPS = [
-  { icon: Search, title: "Find an event", desc: "Browse upcoming events and pick your next one" },
-  { icon: Users, title: "Join a crew", desc: "Create or join a crew of like-minded ravers" },
-  { icon: PartyPopper, title: "Connect & vibe", desc: "Chat, coordinate, and enjoy the event together" },
-];
 
 export default function Home() {
   const { user } = useAuth();
@@ -166,20 +160,13 @@ export default function Home() {
           </section>
         )}
 
-        {/* How It Works */}
+        {/* Find • Join • Connect */}
         <section>
-          <h2 className="font-heading text-xl font-bold mb-4">How It Works</h2>
-          <div className="space-y-3">
-            {STEPS.map((step, i) => (
-              <div key={i} className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/50">
-                <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center shrink-0">
-                  <step.icon className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="font-medium text-sm">{step.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{step.desc}</p>
-                </div>
-                <span className="ml-auto text-2xl font-heading font-bold text-border">{i + 1}</span>
+          <h2 className="font-heading text-xl font-bold mb-4">Find • Join • Connect</h2>
+          <div className="grid grid-cols-3 gap-2">
+            {["Find", "Join", "Connect"].map((s) => (
+              <div key={s} className="p-4 rounded-2xl bg-card border border-border/50 text-center">
+                <p className="font-heading font-bold text-primary text-lg">{s}</p>
               </div>
             ))}
           </div>

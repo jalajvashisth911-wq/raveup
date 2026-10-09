@@ -48,6 +48,14 @@ export default function CrewDetail() {
 
   const handleJoin = async () => {
     try {
+      const existing = await base44.entities.CrewMembership.filter(
+        { created_by_id: user.id, event_id: crew.event_id, status: { $in: ["pending", "accepted"] } },
+        { limit: 1 }
+      );
+      if (existing.items?.length > 0) {
+        toast({ title: "You're already in a crew for this event", description: "You can only join one crew per event.", variant: "destructive" });
+        return;
+      }
       await base44.entities.CrewMembership.create({
         crew_id: crew.id,
         crew_name: crew.name,
