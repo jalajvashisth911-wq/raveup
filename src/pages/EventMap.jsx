@@ -174,6 +174,10 @@ export default function EventMap() {
   }
 
   const configured = isMapboxConfigured();
+  const tileUrl = configured
+    ? MAPBOX_TILE_URL
+    : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+  const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
   const mapCenter = event?.lat && event?.lng
     ? [event.lat, event.lng]
     : myLocation
@@ -190,8 +194,8 @@ export default function EventMap() {
         <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-200">
-            Mapbox token not set. Paste your Mapbox public token (<code>pk.…</code>) into{" "}
-            <code>src/lib/mapboxConfig.js</code> to load the live map.
+            Showing free map tiles. Paste your Mapbox public token (<code>pk.…</code>) into{" "}
+            <code>src/lib/mapboxConfig.js</code> to switch to Mapbox.
           </p>
         </div>
       )}
@@ -208,10 +212,10 @@ export default function EventMap() {
           style={{ height: "100%", width: "100%", background: "#0d0d1a" }}
         >
           <TileLayer
-            url={MAPBOX_TILE_URL}
-            attribution={MAPBOX_ATTRIBUTION}
-            tileSize={512}
-            zoomOffset={-1}
+            url={tileUrl}
+            attribution={tileAttribution}
+            tileSize={configured ? 512 : 256}
+            zoomOffset={configured ? -1 : 0}
           />
 
           {/* Event markers connected to the Events database */}
