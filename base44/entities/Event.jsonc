@@ -19,6 +19,9 @@
     "venue": {
       "type": "string"
     },
+    "address": {
+      "type": "string"
+    },
     "city": {
       "type": "string"
     },
@@ -54,6 +57,12 @@
       "items": {
         "type": "string"
       }
+    },
+    "venue_map_url": {
+      "type": "string"
+    },
+    "floor_plan_image_url": {
+      "type": "string"
     },
     "status": {
       "type": "string",

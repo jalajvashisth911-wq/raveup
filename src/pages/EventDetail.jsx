@@ -12,6 +12,7 @@ import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import EnrichVenueButton from "@/components/EnrichVenueButton";
 
 const GOING_OPTIONS = [
   { value: "with-friends", icon: Users, title: "I'm going with friends", desc: "Create a crew and invite your group" },
@@ -151,6 +152,41 @@ export default function EventDetail() {
         {event.description && (
           <p className="text-sm text-muted-foreground leading-relaxed">{event.description}</p>
         )}
+
+        {/* Venue details */}
+        <div className="p-4 rounded-2xl bg-card border border-border/50">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{event.venue}</p>
+              {event.address && (
+                <p className="text-xs text-muted-foreground mt-0.5">{event.address}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {event.city}
+                {event.province ? `, ${event.province}` : ""}
+              </p>
+              {event.venue_map_url && (
+                <a
+                  href={event.venue_map_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-accent font-medium mt-2 hover:underline"
+                >
+                  Official venue map ↗
+                </a>
+              )}
+            </div>
+          </div>
+          {user?.role === "admin" && (
+            <div className="mt-3 pt-3 border-t border-border/50">
+              <p className="text-xs text-muted-foreground mb-2">
+                Admin: use AI to research the venue name, address, coordinates, and any official site map.
+              </p>
+              <EnrichVenueButton event={event} onUpdated={loadData} />
+            </div>
+          )}
+        </div>
 
         {event.lineup?.length > 0 && (
           <div>

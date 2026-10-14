@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
-import { Link } from "react-router-dom";
-import { Crosshair, Navigation, Users, Layers, AlertTriangle } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  Crosshair, Navigation, Users, Layers, AlertTriangle, MapPin, ExternalLink, NavigationOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -9,6 +11,8 @@ import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
 import { eventIcon, myLocationIcon, buddyIcon, venueIcon, venueEmoji } from "@/components/map/venueIcons";
+import { isChatClosed } from "@/lib/crewLock";
+import { Image } from "@/components/ui/image";
 import "leaflet/dist/leaflet.css";
 
 function Recenter({ center, zoom }) {
@@ -31,6 +35,8 @@ const VENUE_TYPES = [
 export default function EventMap() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const crewParam = searchParams.get("crew");
   const [events, setEvents] = useState([]);
   const [crews, setCrews] = useState([]);
   const [selectedCrew, setSelectedCrew] = useState(null);
@@ -40,10 +46,11 @@ export default function EventMap() {
   const [myLocation, setMyLocation] = useState(null);
   const [locating, setLocating] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [loading, setLoading] = useState(true);
   const [recenter, setRecenter] = useState(null);
 
-  // Load all upcoming events that have coordinates
+  // Load all upcoming events that have coordinates (overview markers)
   useEffect(() => {
     base44.entities.Event
       .filter({ status: "upcoming", lat: { $exists: true } }, { sort: "date", limit: 100 })
@@ -52,7 +59,15 @@ export default function EventMap() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Load the user's crews
+  // Opened from a crew chat (?crew=...): load that specific crew first so the
+  // correct event map shows immediately, even before the user's crew list loads.
+  useEffect(() => {
+    if (!crewParam) return;
+    base44.entities.Crew.get(crewParam).then(setSelectedCrew).catch(() => {});
+  }, [crewParam]);
+
+  // Load the user's crews for the selector chips. Don't override a crew that
+  // was already chosen via the URL param.
   const loadCrews = useCallback(async () => {
     if (!user) return;
     try {
@@ -64,7 +79,7 @@ export default function EventMap() {
       const crewIds = memRes.items.map((m) => m.crew_id);
       const crewsRes = await base44.entities.Crew.filter({ id: { $in: crewIds } }, { limit: 50 });
       setCrews(crewsRes.items);
-      if (crewsRes.items.length > 0) setSelectedCrew(crewsRes.items[0]);
+      setSelectedCrew((prev) => prev || crewsRes.items[0]);
     } catch (e) {}
   }, [user]);
 
@@ -72,9 +87,15 @@ export default function EventMap() {
     loadCrews();
   }, [loadCrews]);
 
-  // Load selected crew's event, venue points, and buddy locations
+  // Load the selected crew's event, venue points, and buddy locations.
+  // Switching crews re-runs this, so the map always reflects the right event.
   const loadEventData = useCallback(async () => {
-    if (!selectedCrew) return;
+    if (!selectedCrew) {
+      setEvent(null);
+      setVenuePoints([]);
+      setLocations([]);
+      return;
+    }
     try {
       if (selectedCrew.event_id) {
         const evt = await base44.entities.Event.get(selectedCrew.event_id);
@@ -85,6 +106,9 @@ export default function EventMap() {
         );
         setVenuePoints(vpRes.items);
         if (evt?.lat && evt?.lng) setRecenter([evt.lat, evt.lng]);
+      } else {
+        setEvent(null);
+        setVenuePoints([]);
       }
       const locRes = await base44.entities.CrewLocation.filter(
         { crew_id: selectedCrew.id },
@@ -98,7 +122,6 @@ export default function EventMap() {
     loadEventData();
   }, [loadEventData]);
 
-  // Geolocation: locate me (no crew required)
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
       toast({ title: "Geolocation not supported", variant: "destructive" });
@@ -119,7 +142,8 @@ export default function EventMap() {
     );
   };
 
-  // Geolocation: share with crew
+  // Find My Buddy: share is OFF by default. Only shares on explicit tap, and
+  // only with members of this crew (members array gates read access via RLS).
   const handleShareLocation = () => {
     if (!selectedCrew || !navigator.geolocation) {
       if (!navigator.geolocation)
@@ -132,6 +156,7 @@ export default function EventMap() {
         const { latitude, longitude } = pos.coords;
         setMyLocation({ lat: latitude, lng: longitude });
         try {
+          const members = selectedCrew.member_ids || [];
           const existing = await base44.entities.CrewLocation.filter(
             { crew_id: selectedCrew.id, created_by_id: user.id },
             { limit: 1 }
@@ -140,6 +165,7 @@ export default function EventMap() {
             await base44.entities.CrewLocation.update(existing.items[0].id, {
               lat: latitude,
               lng: longitude,
+              members,
             });
           } else {
             await base44.entities.CrewLocation.create({
@@ -147,9 +173,10 @@ export default function EventMap() {
               user_name: getDisplayName(user),
               lat: latitude,
               lng: longitude,
+              members,
             });
           }
-          toast({ title: "Location shared with crew 📍" });
+          toast({ title: "Location shared with your crew 📍" });
           loadEventData();
         } catch (e) {
           toast({ title: "Failed to share location", variant: "destructive" });
@@ -163,6 +190,24 @@ export default function EventMap() {
       },
       { enableHighAccuracy: true }
     );
+  };
+
+  // Stop sharing at any time: deletes the user's location record for this crew.
+  const handleStopSharing = async () => {
+    if (!selectedCrew || !user) return;
+    setStopping(true);
+    try {
+      await base44.entities.CrewLocation.deleteMany({
+        crew_id: selectedCrew.id,
+        created_by_id: user.id,
+      });
+      toast({ title: "Location sharing stopped" });
+      loadEventData();
+    } catch (e) {
+      toast({ title: "Failed to stop sharing", variant: "destructive" });
+    } finally {
+      setStopping(false);
+    }
   };
 
   if (loading) {
@@ -186,9 +231,22 @@ export default function EventMap() {
     ? [events[0].lat, events[0].lng]
     : [56.1304, -106.3468]; // Canada center
 
+  // Location sharing auto-expires: once the event window has passed, hide all
+  // buddy locations and show a clear message instead of stale data.
+  const sharingClosed = event?.date ? isChatClosed(event.date) : false;
+  const activeLocations = sharingClosed ? [] : locations;
+  const myActiveLocation = locations.find((l) => l.created_by_id === user?.id);
+
   return (
     <div className="px-5 pt-12 pb-6">
-      <h1 className="font-heading text-2xl font-bold mb-4">Event Map</h1>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="font-heading text-2xl font-bold">Event Map</h1>
+        {crewParam && (
+          <Link to={`/crew/${crewParam}`} className="text-sm text-primary hover:underline">
+            ← Back to crew
+          </Link>
+        )}
+      </div>
 
       {!configured && (
         <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
@@ -200,14 +258,51 @@ export default function EventMap() {
         </div>
       )}
 
-      {/* Interactive Mapbox map */}
+      {/* Event-specific venue card */}
+      {event ? (
+        <div className="mb-4 p-4 rounded-2xl bg-card border border-border/50">
+          <div className="flex items-start gap-2">
+            <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="font-heading font-bold text-sm">{event.title}</p>
+              <p className="text-sm text-foreground">{event.venue}</p>
+              {event.address && (
+                <p className="text-xs text-muted-foreground mt-0.5">{event.address}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {event.city}
+                {event.province ? `, ${event.province}` : ""}
+              </p>
+              {event.venue_map_url && (
+                <a
+                  href={event.venue_map_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-accent font-medium mt-2 hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Official venue map
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-4 p-4 rounded-2xl bg-card border border-border/50">
+          <p className="text-sm text-muted-foreground">
+            Open a crew to view its event map, or browse all upcoming events below.
+          </p>
+        </div>
+      )}
+
+      {/* Interactive map */}
       <div
         className="rounded-2xl overflow-hidden border border-border/50 mb-4"
-        style={{ height: "60vh", minHeight: "360px" }}
+        style={{ height: "55vh", minHeight: "340px" }}
       >
         <MapContainer
           center={mapCenter}
-          zoom={4}
+          zoom={event?.lat ? 14 : 4}
           scrollWheelZoom
           style={{ height: "100%", width: "100%", background: "#0d0d1a" }}
         >
@@ -218,7 +313,7 @@ export default function EventMap() {
             zoomOffset={configured ? -1 : 0}
           />
 
-          {/* Event markers connected to the Events database */}
+          {/* Overview markers for every upcoming event with coordinates */}
           {events.map((ev) => (
             <Marker key={ev.id} position={[ev.lat, ev.lng]} icon={eventIcon}>
               <Popup>
@@ -245,7 +340,7 @@ export default function EventMap() {
             </Marker>
           ))}
 
-          {/* Venue points for the selected event (foundation) */}
+          {/* Verified venue points for the selected event only */}
           {venuePoints.map((vp) => (
             <Marker key={vp.id} position={[vp.lat, vp.lng]} icon={venueIcon(vp.type)}>
               <Popup>
@@ -265,8 +360,8 @@ export default function EventMap() {
             </Marker>
           )}
 
-          {/* Buddy locations */}
-          {locations.map((loc) => (
+          {/* Buddy locations (this crew only, auto-expired after the event) */}
+          {activeLocations.map((loc) => (
             <Marker key={loc.id} position={[loc.lat, loc.lng]} icon={buddyIcon}>
               <Popup>
                 <div style={{ color: "#333" }}>{loc.user_name}</div>
@@ -274,9 +369,34 @@ export default function EventMap() {
             </Marker>
           ))}
 
-          <Recenter center={recenter} zoom={event?.lat ? 14 : 12} />
+          <Recenter center={recenter} zoom={event?.lat ? 15 : 12} />
         </MapContainer>
       </div>
+
+      {/* Floor plan image (only if an official one was published) */}
+      {event?.floor_plan_image_url && (
+        <div className="mb-4 p-4 rounded-2xl bg-card border border-border/50">
+          <h2 className="font-heading text-sm font-bold mb-2">Venue Floor Plan</h2>
+          <Image
+            src={event.floor_plan_image_url}
+            alt="Venue floor plan"
+            fittingType="fit"
+            className="w-full rounded-xl max-h-80 object-contain bg-black/30"
+          />
+        </div>
+      )}
+
+      {/* Honest indoor-layout notice */}
+      {event && venuePoints.length === 0 && !event.floor_plan_image_url && (
+        <div className="mb-4 p-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+          <p className="text-xs text-muted-foreground">
+            No detailed indoor venue map is available. The map above is centered on the correct venue.
+            Verified markers (stages, entrances, washrooms, medical, meeting points) will appear here once
+            published for this event.
+          </p>
+        </div>
+      )}
 
       {/* Controls */}
       <div className={`grid gap-3 mb-4 ${selectedCrew ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -284,15 +404,27 @@ export default function EventMap() {
           <Crosshair className="w-4 h-4 mr-2" />
           {locating ? "Locating…" : "My Location"}
         </Button>
-        {selectedCrew && (
-          <Button
-            onClick={handleShareLocation}
-            disabled={sharing}
-            className="gradient-primary text-white border-0"
-          >
-            <Navigation className="w-4 h-4 mr-2" />
-            {sharing ? "Sharing…" : "Share with Crew"}
-          </Button>
+        {selectedCrew && !sharingClosed && (
+          myActiveLocation ? (
+            <Button
+              onClick={handleStopSharing}
+              disabled={stopping}
+              variant="secondary"
+              className="border-destructive/30 text-destructive"
+            >
+              <NavigationOff className="w-4 h-4 mr-2" />
+              {stopping ? "Stopping…" : "Stop Sharing"}
+            </Button>
+          ) : (
+            <Button
+              onClick={handleShareLocation}
+              disabled={sharing}
+              className="gradient-primary text-white border-0"
+            >
+              <Navigation className="w-4 h-4 mr-2" />
+              {sharing ? "Sharing…" : "Share with Crew"}
+            </Button>
+          )
         )}
       </div>
 
@@ -321,36 +453,59 @@ export default function EventMap() {
       )}
 
       {/* Find My Buddy */}
-      {locations.length > 0 && (
+      {selectedCrew && (
         <div className="mb-4">
           <h2 className="font-heading text-lg font-bold mb-3 flex items-center gap-2">
             <Users className="w-5 h-5 text-accent" />
             Find My Buddy
           </h2>
-          <div className="space-y-2">
-            {locations.map((loc) => (
-              <button
-                key={loc.id}
-                onClick={() => setRecenter([loc.lat, loc.lng])}
-                className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50 hover:border-accent/30 transition-colors text-left"
-              >
-                <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
-                  <Navigation className="w-4 h-4 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{loc.user_name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {loc.lat.toFixed(4)}, {loc.lng.toFixed(4)}
-                  </p>
-                </div>
-                <span className="text-xs text-accent font-medium">Locate</span>
-              </button>
-            ))}
-          </div>
+          {sharingClosed ? (
+            <div className="p-4 rounded-xl bg-card border border-border/50 text-center">
+              <NavigationOff className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">
+                Location sharing has ended for this event.
+              </p>
+            </div>
+          ) : activeLocations.length === 0 ? (
+            <div className="p-4 rounded-xl bg-card border border-border/50 text-center">
+              <p className="text-sm text-muted-foreground">
+                No crew members are sharing their location right now. Tap “Share with Crew” to start.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {activeLocations.map((loc) => (
+                <button
+                  key={loc.id}
+                  onClick={() => setRecenter([loc.lat, loc.lng])}
+                  className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50 hover:border-accent/30 transition-colors text-left"
+                >
+                  <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
+                    <Navigation className="w-4 h-4 text-accent" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">
+                      {loc.user_name}
+                      {loc.created_by_id === user?.id && (
+                        <span className="text-xs text-muted-foreground ml-1">(you)</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {loc.lat.toFixed(4)}, {loc.lng.toFixed(4)}
+                    </p>
+                  </div>
+                  <span className="text-xs text-accent font-medium">Locate</span>
+                </button>
+              ))}
+              <p className="text-[11px] text-muted-foreground px-1">
+                Only members of this crew can see your shared location. Sharing stops automatically after the event.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Venue map legend (foundation) */}
+      {/* Venue map legend */}
       <div className="p-4 rounded-2xl bg-card border border-border/50">
         <h2 className="font-heading text-sm font-bold mb-3 flex items-center gap-2">
           <Layers className="w-4 h-4 text-primary" />
@@ -365,21 +520,10 @@ export default function EventMap() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-3">
-          Venue points (stages, bathrooms, medical, water, entrances, meeting points) appear on the
-          map once added for a selected event.
+          Verified venue points appear on the map once added for the selected event. A correct venue pin is
+          not the same as a detailed indoor layout.
         </p>
       </div>
-
-      {event?.venue && (
-        <div className="mt-4 p-4 rounded-2xl bg-card border border-border/50">
-          <h2 className="font-heading text-sm font-bold mb-2">Selected Event Venue</h2>
-          <p className="text-sm text-foreground">{event.venue}</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            {event.city}
-            {event.province ? `, ${event.province}` : ""}
-          </p>
-        </div>
-      )}
     </div>
   );
 }
