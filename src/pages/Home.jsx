@@ -164,11 +164,15 @@ export default function Home() {
         <section>
           <h2 className="font-heading text-xl font-bold mb-4">Find • Join • Connect</h2>
           <div className="grid grid-cols-3 gap-2">
-            {["Find", "Join", "Connect"].map((s) => (
-              <div key={s} className="p-4 rounded-2xl bg-card border border-border/50 text-center">
-                <p className="font-heading font-bold text-primary text-lg">{s}</p>
-              </div>
-            ))}
+            <Link to="/events" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
+              <p className="font-heading font-bold text-primary text-lg">Find</p>
+            </Link>
+            <Link to="/crew?tab=find" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
+              <p className="font-heading font-bold text-primary text-lg">Join</p>
+            </Link>
+            <Link to="/crew?tab=mine" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
+              <p className="font-heading font-bold text-primary text-lg">Connect</p>
+            </Link>
           </div>
         </section>
       </div>

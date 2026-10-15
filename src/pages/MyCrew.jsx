@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Users, Plus, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CrewCard from "@/components/CrewCard";
@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 export default function MyCrew() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("mine");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get("tab") === "find" ? "find" : "mine");
   const [myCrews, setMyCrews] = useState([]);
   const [pendingCrews, setPendingCrews] = useState([]);
   const [openCrews, setOpenCrews] = useState([]);
