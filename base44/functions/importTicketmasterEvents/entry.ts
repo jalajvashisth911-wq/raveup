@@ -55,9 +55,30 @@ const TICKET_STATUS_MAP: Record<string, string> = {
   movedonline: 'unavailable',
 };
 
-function pickImage(images: any): string {
+function imageUrls(images: any): string[] {
+  if (!Array.isArray(images)) return [];
+  return images
+    .map((image) => (image && typeof image.url === 'string' ? image.url : ''))
+    .filter(Boolean);
+}
+
+// Every image URL carried by one event record: the event's own artwork plus the
+// artwork of its attractions (the performers), which is what its page shows.
+function itemImageUrls(item: any): string[] {
+  const attractions = Array.isArray(item?._embedded?.attractions) ? item._embedded.attractions : [];
+  const attractionUrls = attractions.flatMap((attraction: any) => imageUrls(attraction?.images));
+  return [...imageUrls(item?.images), ...attractionUrls];
+}
+
+// Ticketmaster reuses a single generic placeholder asset for every event that has
+// no artwork of its own, and that asset is larger than most real posters, so a
+// plain "biggest 16:9" pick selects it. Those assets arrive as `generic` and are
+// never used as an event's cover.
+function pickImage(images: any, generic: Set<string>): string {
   if (!Array.isArray(images)) return '';
-  const usable = images.filter((image) => image && typeof image.url === 'string' && image.url);
+  const usable = images.filter(
+    (image) => image && typeof image.url === 'string' && image.url && !generic.has(image.url)
+  );
   if (!usable.length) return '';
   const wide = usable.filter((image) => image.ratio === '16_9');
   const pool = wide.length ? wide : usable;
@@ -78,13 +99,15 @@ function pickGenre(classifications: any): string {
 }
 
 // Maps one Ticketmaster event onto the app's Event schema.
-function toEventRecord(item: any, nowIso: string) {
+function toEventRecord(item: any, nowIso: string, genericImages: Set<string>) {
   const venue = item?._embedded?.venues?.[0] || {};
   const street = [venue?.address?.line1, venue?.address?.line2].filter(Boolean).join(' ');
   const start = item?.dates?.start || {};
   const salesCode = String(item?.dates?.status?.code || 'onsale').toLowerCase();
   const priceRange = Array.isArray(item?.priceRanges) ? item.priceRanges[0] : null;
-  const image = pickImage(item?.images);
+  const image =
+    pickImage(item?.images, genericImages) ||
+    pickImage(item?._embedded?.attractions?.[0]?.images, genericImages);
   const lat = Number(venue?.location?.latitude);
   const lng = Number(venue?.location?.longitude);
   const city = venue?.city?.name || ACTIVE_REGION.city;
@@ -202,11 +225,25 @@ export default async function (req: Request): Promise<Response> {
       if (items.length < PAGE_SIZE || (totalPages && page + 1 >= totalPages)) break;
     }
 
+    // An image Ticketmaster serves for events with different titles is a generic
+    // placeholder rather than artwork, so it is never stored as a cover.
+    const titlesByImage = new Map<string, Set<string>>();
+    for (const item of fetched) {
+      const title = String(item?.name || '').trim().toLowerCase();
+      for (const url of itemImageUrls(item)) {
+        if (!titlesByImage.has(url)) titlesByImage.set(url, new Set());
+        titlesByImage.get(url)!.add(title);
+      }
+    }
+    const genericImages = new Set(
+      [...titlesByImage.entries()].filter(([, titles]) => titles.size > 1).map(([url]) => url)
+    );
+
     const skipped: { title: string; reason: string }[] = [];
     const bySourceId = new Map<string, any>();
 
     for (const item of fetched) {
-      const record = toEventRecord(item, nowIso);
+      const record = toEventRecord(item, nowIso, genericImages);
       const title = record.title || 'Untitled event';
 
       if (!record.source_id || !record.title || !record.venue) {
