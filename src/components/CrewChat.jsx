@@ -89,17 +89,36 @@ export default function CrewChat({ crew, user }) {
 
   const sendText = async () => {
     if (!text.trim() || sending || isChatClosed(crew.event_date)) return;
+    const body = text.trim();
+    const tempId = `temp-${Date.now()}`;
+    const optimistic = {
+      id: tempId,
+      crew_id: crew.id,
+      type: "text",
+      text: body,
+      user_name: getDisplayName(user),
+      created_by_id: user.id,
+      created_date: new Date().toISOString(),
+      _pending: true,
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    setText("");
     setSending(true);
     try {
-      await base44.entities.ChatMessage.create({
+      const created = await base44.entities.ChatMessage.create({
         crew_id: crew.id,
         type: "text",
-        text: text.trim(),
+        text: body,
         user_name: getDisplayName(user),
         members: crew.member_ids,
       });
-      setText("");
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+        const hasReal = withoutTemp.some((m) => m.id === created.id);
+        return hasReal ? withoutTemp : [...withoutTemp, created];
+      });
     } catch (e) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       toast({ title: "Failed to send message", variant: "destructive" });
     } finally {
       setSending(false);
@@ -108,17 +127,38 @@ export default function CrewChat({ crew, user }) {
 
   const sendImage = async (file) => {
     if (isChatClosed(crew.event_date)) return;
+    const tempId = `temp-${Date.now()}`;
+    const previewUrl = URL.createObjectURL(file);
+    const optimistic = {
+      id: tempId,
+      crew_id: crew.id,
+      type: "image",
+      user_name: getDisplayName(user),
+      created_by_id: user.id,
+      created_date: new Date().toISOString(),
+      _pending: true,
+      _preview: previewUrl,
+    };
+    setMessages((prev) => [...prev, optimistic]);
     setSending(true);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      await base44.entities.ChatMessage.create({
+      const created = await base44.entities.ChatMessage.create({
         crew_id: crew.id,
         type: "image",
         image_uri: file_uri,
         user_name: getDisplayName(user),
         members: crew.member_ids,
       });
+      setSignedUrls((prev) => ({ ...prev, [created.id]: previewUrl }));
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+        const hasReal = withoutTemp.some((m) => m.id === created.id);
+        return hasReal ? withoutTemp : [...withoutTemp, created];
+      });
     } catch (e) {
+      URL.revokeObjectURL(previewUrl);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       toast({ title: "Failed to upload image", variant: "destructive" });
     } finally {
       setSending(false);
@@ -178,9 +218,9 @@ export default function CrewChat({ crew, user }) {
                     {msg.text}
                   </div>
                 ) : (
-                  <div className="rounded-2xl overflow-hidden">
-                    {signedUrls[msg.id] ? (
-                      <img src={signedUrls[msg.id]} alt="shared" className="max-w-full rounded-2xl max-h-60 object-cover" />
+                  <div className={cn("rounded-2xl overflow-hidden", msg._pending && "opacity-60")}>
+                    {msg._preview || signedUrls[msg.id] ? (
+                      <img src={msg._preview || signedUrls[msg.id]} alt="shared" className="max-w-full rounded-2xl max-h-60 object-cover" />
                     ) : (
                       <div className="w-40 h-40 bg-card rounded-2xl animate-pulse" />
                     )}

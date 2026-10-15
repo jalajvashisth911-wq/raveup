@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Search, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import EventCard from "@/components/EventCard";
+import FilterDrawer from "@/components/FilterDrawer";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { COUNTRY, PROVINCES, ALL_CITIES, getCities, getProvinceForCity } from "@/lib/canada";
@@ -69,36 +70,22 @@ export default function Events() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-primary pointer-events-none" />
-          <select
-            value={province}
-            onChange={(e) => {
-              setProvince(e.target.value);
-              setCity("");
-            }}
-            className="w-full h-9 pl-9 pr-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <option value="">All provinces</option>
-            {PROVINCES.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <select
+        <FilterDrawer
+          label="All provinces"
+          value={province}
+          icon={MapPin}
+          options={[{ value: "", label: "All provinces" }, ...PROVINCES.map((p) => ({ value: p.value, label: p.label }))]}
+          onChange={(v) => {
+            setProvince(v);
+            setCity("");
+          }}
+        />
+        <FilterDrawer
+          label="All cities"
           value={city}
-          onChange={(e) => setCity(e.target.value)}
-          className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <option value="">All cities</option>
-          {getCities(province).map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+          options={[{ value: "", label: "All cities" }, ...getCities(province).map((c) => ({ value: c, label: c }))]}
+          onChange={setCity}
+        />
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 mb-5 pb-1">

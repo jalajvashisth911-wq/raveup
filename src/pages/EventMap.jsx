@@ -9,6 +9,7 @@ import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/m
 import { eventIcon } from "@/components/map/venueIcons";
 import { PROVINCES, getCities } from "@/lib/canada";
 import EventCard from "@/components/EventCard";
+import FilterDrawer from "@/components/FilterDrawer";
 import { format } from "date-fns";
 import "leaflet/dist/leaflet.css";
 
@@ -109,50 +110,35 @@ export default function EventMap() {
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <select
+          <FilterDrawer
+            label="All provinces"
             value={province}
-            onChange={(e) => {
-              setProvince(e.target.value);
+            options={[{ value: "", label: "All provinces" }, ...PROVINCES.map((p) => ({ value: p.value, label: p.label }))]}
+            onChange={(v) => {
+              setProvince(v);
               setCity("");
             }}
-            className={SELECT_CLASS}
-          >
-            <option value="">All provinces</option>
-            {PROVINCES.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-          <select value={city} onChange={(e) => setCity(e.target.value)} className={SELECT_CLASS}>
-            <option value="">All cities</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          />
+          <FilterDrawer
+            label="All cities"
+            value={city}
+            options={[{ value: "", label: "All cities" }, ...cities.map((c) => ({ value: c, label: c }))]}
+            onChange={setCity}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <select value={genre} onChange={(e) => setGenre(e.target.value)} className={SELECT_CLASS}>
-            <option value="">All genres</option>
-            {GENRES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-          <select
+          <FilterDrawer
+            label="All genres"
+            value={genre}
+            options={[{ value: "", label: "All genres" }, ...GENRES.map((g) => ({ value: g, label: g }))]}
+            onChange={setGenre}
+          />
+          <FilterDrawer
+            label="Date range"
             value={datePreset}
-            onChange={(e) => setDatePreset(e.target.value)}
-            className={SELECT_CLASS}
-          >
-            {DATE_PRESETS.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            options={DATE_PRESETS}
+            onChange={setDatePreset}
+          />
         </div>
       </div>
 

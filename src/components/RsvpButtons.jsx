@@ -28,10 +28,13 @@ export default function RsvpButtons({ eventId, eventTitle, user }) {
 
   const select = async (status) => {
     if (!user || saving) return;
+    const prev = rsvp;
     setSaving(true);
+    // Optimistic update: reflect the choice immediately, revert on failure.
+    setRsvp(prev ? { ...prev, status } : { event_id: eventId, event_title: eventTitle, status, _pending: true });
     try {
-      if (rsvp) {
-        setRsvp(await base44.entities.EventRsvp.update(rsvp.id, { status }));
+      if (prev) {
+        setRsvp(await base44.entities.EventRsvp.update(prev.id, { status }));
       } else {
         setRsvp(
           await base44.entities.EventRsvp.create({
@@ -41,6 +44,8 @@ export default function RsvpButtons({ eventId, eventTitle, user }) {
           })
         );
       }
+    } catch (e) {
+      setRsvp(prev);
     } finally {
       setSaving(false);
     }

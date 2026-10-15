@@ -12,7 +12,10 @@ const NAV_ITEMS = [
 
 export default function BottomNav() {
   return (
-    <nav className="fixed lg:absolute bottom-0 left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 w-full max-w-md lg:max-w-none z-50 px-4 pb-4 pointer-events-none">
+    <nav
+      className="fixed lg:absolute bottom-0 left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 w-full max-w-md lg:max-w-none z-50 px-4 pointer-events-none"
+      style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+    >
       <div className="glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-2 shadow-2xl pointer-events-auto">
         {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
           <NavLink

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,17 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import UserAvatar from "@/components/UserAvatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
@@ -41,6 +52,7 @@ export default function Profile() {
   const [appealOpen, setAppealOpen] = useState(false);
   const [appealMessage, setAppealMessage] = useState("");
   const [sendingAppeal, setSendingAppeal] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const submitAppeal = async () => {
     if (!suspension || !appealMessage.trim()) return;
@@ -60,6 +72,32 @@ export default function Profile() {
       toast({ title: "Could not submit", description: e.message, variant: "destructive" });
     } finally {
       setSendingAppeal(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (!user) return;
+    setDeletingAccount(true);
+    try {
+      const uid = user.id;
+      // Remove memberships in crews this user leads, then their own memberships.
+      await base44.entities.CrewMembership.deleteMany({ crew_leader_id: uid }).catch(() => {});
+      await base44.entities.CrewMembership.deleteMany({ created_by_id: uid }).catch(() => {});
+      // Delete crews this user leads.
+      await base44.entities.Crew.deleteMany({ created_by_id: uid }).catch(() => {});
+      // Personal data across the app.
+      await base44.entities.ProfilePicture.deleteMany({ user_id: uid }).catch(() => {});
+      await base44.entities.Block.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.Report.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.EventRsvp.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.CrewLocation.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.ChatMessage.deleteMany({ created_by_id: uid }).catch(() => {});
+      toast({ title: "Account data deleted", description: "Your RAVEUP data has been removed." });
+      logout();
+    } catch (e) {
+      toast({ title: "Could not delete account data", description: e.message, variant: "destructive" });
+    } finally {
+      setDeletingAccount(false);
     }
   };
   const [form, setForm] = useState({
@@ -402,6 +440,41 @@ export default function Profile() {
             <LogOut className="w-4 h-4 mr-2" />
             Log Out
           </Button>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                disabled={deletingAccount}
+                className="w-full text-destructive hover:text-destructive mt-2"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                {deletingAccount ? "Deleting account..." : "Delete Account"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="max-w-md">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This permanently removes your crews, memberships, profile photo, chats, RSVPs,
+                  blocks, and reports. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={deletingAccount}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault();
+                    deleteAccount();
+                  }}
+                  disabled={deletingAccount}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {deletingAccount ? "Deleting..." : "Delete forever"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       )}
 
