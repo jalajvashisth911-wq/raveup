@@ -57,6 +57,7 @@ export default function Profile() {
   const [pic, setPic] = useState(null);
   const [picLoading, setPicLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [visiblePref, setVisiblePref] = useState(false);
   const fileInputRef = useRef(null);
 
   const submitAppeal = async () => {
@@ -109,7 +110,10 @@ export default function Profile() {
   const loadPic = () => {
     setPicLoading(true);
     getOwnProfilePicture(user?.id)
-      .then(setPic)
+      .then((p) => {
+        setPic(p);
+        setVisiblePref(!!p?.visible);
+      })
       .catch(() => setPic(null))
       .finally(() => setPicLoading(false));
   };
@@ -127,7 +131,7 @@ export default function Profile() {
     setUploading(true);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      const visible = pic?.visible ?? false;
+      const visible = pic?.id ? pic.visible : visiblePref;
       if (pic?.id) {
         await base44.entities.ProfilePicture.update(pic.id, { file_uri, visible });
       } else {
@@ -163,14 +167,17 @@ export default function Profile() {
 
   const handleToggleVisible = async (checked) => {
     const next = !!checked;
+    const prev = pic?.id ? pic.visible : visiblePref;
     setPic((p) => (p ? { ...p, visible: next } : p));
+    setVisiblePref(next);
     try {
       if (pic?.id) {
         await base44.entities.ProfilePicture.update(pic.id, { visible: next });
       }
       toast({ title: next ? "Picture is now visible to others" : "Picture hidden from others" });
     } catch (e) {
-      setPic((p) => (p ? { ...p, visible: !next } : p));
+      setPic((p) => (p ? { ...p, visible: prev } : p));
+      setVisiblePref(prev);
       toast({ title: "Could not update", description: e.message, variant: "destructive" });
     }
   };
@@ -294,7 +301,7 @@ export default function Profile() {
               When off, others see your default avatar. You always see your own picture.
             </p>
           </div>
-          <Switch checked={!!pic?.visible} disabled={!pic || uploading} onCheckedChange={handleToggleVisible} />
+          <Switch checked={pic ? !!pic.visible : visiblePref} disabled={uploading} onCheckedChange={handleToggleVisible} />
         </div>
 
         {pic && (
