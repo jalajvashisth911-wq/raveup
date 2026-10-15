@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import EnrichVenueButton from "@/components/EnrichVenueButton";
 import EventImage from "@/components/EventImage";
-import EventImageManager from "@/components/EventImageManager";
 import EventTicketButton from "@/components/EventTicketButton";
 import {
   eventDateLong,
@@ -245,7 +244,7 @@ export default function EventDetail() {
           {user?.role === "admin" && (
             <div className="mt-3 pt-3 border-t border-border/50">
               <p className="text-xs text-muted-foreground mb-2">
-                Admin: use AI to research the venue name, address, coordinates, and any official site map.
+                Admin: look up the venue name, address, coordinates, and any official site map.
               </p>
               <EnrichVenueButton event={event} onUpdated={loadData} />
             </div>
@@ -300,13 +299,6 @@ export default function EventDetail() {
                 </a>
               )}
             </div>
-          </div>
-        )}
-
-        {user?.role === "admin" && (
-          <div className="p-4 rounded-2xl bg-card border border-border/50">
-            <p className="text-sm font-medium mb-2">Event Cover Image</p>
-            <EventImageManager event={event} onUpdated={loadData} />
           </div>
         )}
 

@@ -60,12 +60,12 @@ Rules:
       if (res.floor_plan_image_url) updates.floor_plan_image_url = res.floor_plan_image_url;
 
       if (Object.keys(updates).length === 0) {
-        toast({ title: "No new venue details found", description: "The AI couldn't find additional verified info." });
+        toast({ title: "No new venue details found", description: "No additional verified info was found." });
       } else {
-        updates.map_source = "AI web research (Gemini)";
+        updates.map_source = "Web research";
         updates.map_updated_date = new Date().toISOString();
         await base44.entities.Event.update(event.id, updates);
-        toast({ title: "Venue details enriched ✨", description: "Review the map — AI coordinates may need verification." });
+        toast({ title: "Venue details enriched ✨", description: "Review the map — coordinates may need verification." });
         onUpdated?.();
       }
     } catch (e) {
@@ -78,7 +78,7 @@ Rules:
   return (
     <Button onClick={enrich} disabled={loading} variant="secondary" size="sm" className="w-full">
       {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
-      {loading ? "Researching venue…" : "Enrich Venue Details (AI)"}
+      {loading ? "Researching venue…" : "Research Venue Details"}
     </Button>
   );
 }
