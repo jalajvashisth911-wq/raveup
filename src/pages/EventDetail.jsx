@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import EnrichVenueButton from "@/components/EnrichVenueButton";
 import EventImage from "@/components/EventImage";
+import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
 import {
   eventDateLong,
@@ -198,10 +199,6 @@ export default function EventDetail() {
           )}
         </div>
 
-        {event.description && (
-          <p className="text-sm text-muted-foreground leading-relaxed">{event.description}</p>
-        )}
-
         {/* Venue details */}
         <div className="p-4 rounded-2xl bg-card border border-border/50">
           <div className="flex items-start gap-2">
@@ -301,6 +298,9 @@ export default function EventDetail() {
             </div>
           </div>
         )}
+
+        {/* Entry terms */}
+        <EventEntryTerms event={event} onUpdated={loadData} />
 
         {/* View Event Map */}
         <Button
