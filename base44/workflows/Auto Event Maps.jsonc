@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "20 */3 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Finds the official map each event's venue or organiser publishes on their own site, so every event opens on a map of that event instead of a generic street map.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_event_maps",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "find_maps": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "findEventMap",
+            "args": {
+              "limit": 6
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Find event maps",
+            "description": "Official venue maps"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Auto Event Maps"
+}

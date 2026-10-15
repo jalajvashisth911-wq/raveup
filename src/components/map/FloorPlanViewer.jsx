@@ -1,29 +1,61 @@
-import { useState, useRef } from "react";
-import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { ZoomIn, ZoomOut, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { venueColor, venueEmoji } from "@/components/map/venueIcons";
+import { cn } from "@/lib/utils";
 
-// Zoomable / pannable viewer for an official festival floor-plan image.
-// Preserves the original image, its labels and legend. No fake interactive
-// overlays are drawn on the image — marker positions are only accurate on the
-// street-map view, so we keep this purely a zoom/pan image viewer.
+// Interactive viewer for one event's own official map: zoom, pan, and crew pins
+// anchored to the image itself. Tapping the map (once armed) drops a pin, and
+// tapping a pin opens it. Positions are stored relative to the image, so pins
+// stay exactly where they were placed at any screen size or zoom level.
 const MIN_SCALE = 1;
 const MAX_SCALE = 6;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-export default function FloorPlanViewer({ src, alt }) {
+export default function FloorPlanViewer({
+  src,
+  alt,
+  pins = [],
+  selectedPinId,
+  onSelectPin,
+  placing,
+  onPlace,
+  onCancelPlacing,
+}) {
   const [scale, setScale] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [fit, setFit] = useState(null);
   const containerRef = useRef(null);
+  const layerRef = useRef(null);
+  const imgRef = useRef(null);
   const pointers = useRef(new Map());
   const dragStart = useRef(null);
   const pinchStart = useRef(null);
+  const dragged = useRef(false);
 
   const reset = () => {
     setScale(1);
     setPos({ x: 0, y: 0 });
   };
 
-  const zoomBy = (factor) => setScale((s) => clamp(s * factor, MIN_SCALE, MAX_SCALE));
+  // Fit the image inside the frame so the pin layer sits exactly over the
+  // painted image and fractions stay truthful at any container size.
+  const measure = useCallback(() => {
+    const el = containerRef.current;
+    const img = imgRef.current;
+    if (!el || !img || !img.naturalWidth) return;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const width = img.naturalWidth * ratio;
+    const height = img.naturalHeight * ratio;
+    setFit({ width, height, left: (rect.width - width) / 2, top: (rect.height - height) / 2 });
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, src]);
 
   const onWheel = (e) => {
     e.preventDefault();
@@ -34,6 +66,7 @@ export default function FloorPlanViewer({ src, alt }) {
   const onPointerDown = (e) => {
     containerRef.current?.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragged.current = false;
     if (pointers.current.size === 1) {
       dragStart.current = { x: e.clientX, y: e.clientY, posX: pos.x, posY: pos.y };
     } else if (pointers.current.size === 2) {
@@ -51,10 +84,10 @@ export default function FloorPlanViewer({ src, alt }) {
       const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       setScale(clamp(pinchStart.current.scale * (dist / pinchStart.current.dist), MIN_SCALE, MAX_SCALE));
     } else if (pointers.current.size === 1 && dragStart.current) {
-      setPos({
-        x: dragStart.current.posX + (e.clientX - dragStart.current.x),
-        y: dragStart.current.posY + (e.clientY - dragStart.current.y),
-      });
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+      if (Math.hypot(dx, dy) > 6) dragged.current = true;
+      setPos({ x: dragStart.current.posX + dx, y: dragStart.current.posY + dy });
     }
   };
 
@@ -62,6 +95,17 @@ export default function FloorPlanViewer({ src, alt }) {
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinchStart.current = null;
     if (pointers.current.size === 0) dragStart.current = null;
+  };
+
+  const handleMapTap = (e) => {
+    if (!placing || dragged.current) return;
+    const layer = layerRef.current;
+    if (!layer) return;
+    const rect = layer.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    onPlace?.(Number(x.toFixed(4)), Number(y.toFixed(4)));
   };
 
   return (
@@ -73,27 +117,88 @@ export default function FloorPlanViewer({ src, alt }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="w-full rounded-2xl overflow-hidden bg-black/40 border border-border/50 cursor-grab active:cursor-grabbing select-none"
+        className={cn(
+          "relative w-full rounded-2xl overflow-hidden bg-black/50 border border-border/50 select-none",
+          placing ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"
+        )}
         style={{ height: "55vh", minHeight: "320px", touchAction: "none" }}
       >
-        <img
-          src={src}
-          alt={alt}
-          draggable={false}
-          className="w-full h-full object-contain pointer-events-none origin-center"
-          style={{ transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})` }}
-        />
-      </div>
-      <div className="absolute top-2 right-2 flex flex-col gap-1.5">
-        <Button size="icon" variant="secondary" onClick={() => zoomBy(1.3)} aria-label="Zoom in">
-          <ZoomIn className="w-4 h-4" />
-        </Button>
-        <Button size="icon" variant="secondary" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out">
-          <ZoomOut className="w-4 h-4" />
-        </Button>
-        <Button size="icon" variant="secondary" onClick={reset} aria-label="Reset view">
-          <Maximize2 className="w-4 h-4" />
-        </Button>
+        <div
+          ref={layerRef}
+          onClick={handleMapTap}
+          className="absolute origin-center"
+          style={{
+            left: fit?.left ?? 0,
+            top: fit?.top ?? 0,
+            width: fit?.width ?? "100%",
+            height: fit?.height ?? "100%",
+            transform: `translate(${pos.x}px, ${pos.y}px) scale(${scale})`,
+          }}
+        >
+          <img
+            ref={imgRef}
+            src={src}
+            alt={alt}
+            draggable={false}
+            onLoad={measure}
+            className="w-full h-full object-contain pointer-events-none"
+          />
+
+          {pins.map((pin) => {
+            const selected = pin.id === selectedPinId;
+            const color = venueColor(pin.type);
+            return (
+              <button
+                key={pin.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectPin?.(pin.id);
+                }}
+                title={pin.label || ""}
+                className={cn(
+                  "absolute flex items-center justify-center rounded-full border-2 bg-card/90 text-[13px] transition-shadow",
+                  selected ? "w-8 h-8 z-30" : "w-7 h-7 z-20"
+                )}
+                style={{
+                  left: `${clamp(Number(pin.x) || 0, 0, 1) * 100}%`,
+                  top: `${clamp(Number(pin.y) || 0, 0, 1) * 100}%`,
+                  transform: `translate(-50%, -50%) scale(${1 / scale})`,
+                  borderColor: color,
+                  boxShadow: `0 0 12px ${color}`,
+                }}
+              >
+                {venueEmoji(pin.type)}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="absolute top-2 right-2 flex flex-col gap-1.5 z-40">
+          <Button size="icon" variant="secondary" onClick={() => setScale((s) => clamp(s * 1.3, MIN_SCALE, MAX_SCALE))} aria-label="Zoom in">
+            <ZoomIn className="w-4 h-4" />
+          </Button>
+          <Button size="icon" variant="secondary" onClick={() => setScale((s) => clamp(s / 1.3, MIN_SCALE, MAX_SCALE))} aria-label="Zoom out">
+            <ZoomOut className="w-4 h-4" />
+          </Button>
+          <Button size="icon" variant="secondary" onClick={reset} aria-label="Reset view">
+            <Maximize2 className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {placing && (
+          <div className="absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-primary/90 px-3 py-2 text-primary-foreground">
+            <span className="text-xs font-medium">Tap the map to drop your pin</span>
+            <button
+              type="button"
+              onClick={onCancelPlacing}
+              aria-label="Cancel"
+              className="p-1 rounded-full hover:bg-black/20"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

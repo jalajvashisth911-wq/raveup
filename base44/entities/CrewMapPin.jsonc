@@ -1,0 +1,93 @@
+{
+  "name": "CrewMapPin",
+  "type": "object",
+  "properties": {
+    "crew_id": {
+      "type": "string"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "event_title": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "stage",
+        "entrance",
+        "exit",
+        "bathroom",
+        "medical",
+        "water",
+        "food",
+        "bar",
+        "meeting"
+      ],
+      "default": "meeting"
+    },
+    "label": {
+      "type": "string"
+    },
+    "x": {
+      "type": "number",
+      "description": "Horizontal position on the official event map image, 0 to 1 from the left edge."
+    },
+    "y": {
+      "type": "number",
+      "description": "Vertical position on the official event map image, 0 to 1 from the top edge."
+    },
+    "user_name": {
+      "type": "string"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "User ids of everyone in this crew, used to keep pins inside the crew."
+    }
+  },
+  "required": [
+    "crew_id",
+    "event_id",
+    "x",
+    "y"
+  ],
+  "rls": {
+    "read": {
+      "data.members": "{{user.id}}"
+    },
+    "create": {
+      "data.members": {
+        "$in": [
+          "{{user.id}}"
+        ]
+      }
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

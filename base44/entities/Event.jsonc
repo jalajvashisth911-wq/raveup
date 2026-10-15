@@ -145,13 +145,26 @@
       "description": "Entry terms for this event as confirmed from the official source: age and ID requirements, door and last-entry times, coat check, re-entry policy and other house rules."
     },
     "venue_map_url": {
-      "type": "string"
+      "type": "string",
+      "description": "Official page that publishes this venue's map, as found on the venue or organiser site."
     },
     "floor_plan_image_url": {
-      "type": "string"
+      "type": "string",
+      "description": "Official venue or event map image for this event, taken from the venue or organiser site."
     },
     "map_source": {
       "type": "string"
+    },
+    "map_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "found",
+        "not_found",
+        "needs_review"
+      ],
+      "default": "pending",
+      "description": "Whether an official map for this event has been located yet."
     },
     "map_updated_date": {
       "type": "string",

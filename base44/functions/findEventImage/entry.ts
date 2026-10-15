@@ -1,75 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-
-function absoluteUrl(base, url) {
-  try { return new URL(url, base).href; } catch { return null; }
-}
-
-// Meta social-preview images, in priority order.
-function extractMetaImages(html) {
-  const out = [];
-  const patterns = [
-    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
-    /<meta[^>]+property=["']og:image:url["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i,
-    /<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i,
-  ];
-  for (const p of patterns) {
-    const m = html.match(p);
-    if (m && m[1]) out.push(m[1]);
-  }
-  return out;
-}
-
-// Fallback: <img> srcs likely to be the event poster (keyword match first), then
-// other content images. Skips obvious icons/logos/sprites/trackers.
-function extractImgCandidates(html) {
-  const out = [];
-  const re = /<img[^>]+src=["']([^"']+)["']/gi;
-  let m;
-  const keywordHits = [];
-  const others = [];
-  while ((m = re.exec(html)) !== null) {
-    const src = m[1];
-    if (!src || src.startsWith('data:') || src.startsWith('//')) continue;
-    if (/\.(svg|gif)$/i.test(src)) continue;
-    if (/(icon|logo|sprite|avatar|favicon|pixel|tracker|beacon|gravatar)/i.test(src)) continue;
-    if (/(poster|flyer|hero|banner|lineup|line-up|cover|share|featured|header|key-art|keyart)/i.test(src)) {
-      keywordHits.push(src);
-    } else {
-      others.push(src);
-    }
-  }
-  return [...keywordHits, ...others].slice(0, 8);
-}
-
-async function fetchHtml(url) {
-  try {
-    const r = await fetch(url, {
-      headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', 'accept': 'text/html' },
-      signal: AbortSignal.timeout(10000),
-      redirect: 'follow',
-    });
-    if (!r.ok) return null;
-    const ct = r.headers.get('content-type') || '';
-    if (!ct.includes('text/html') && !ct.includes('application/xhtml') && !ct.includes('text/plain')) return null;
-    return await r.text();
-  } catch { return null; }
-}
-
-async function probeImage(url) {
-  try {
-    const r = await fetch(url, {
-      headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36' },
-      signal: AbortSignal.timeout(8000),
-      redirect: 'follow',
-    });
-    const ct = r.headers.get('content-type') || '';
-    const size = Number(r.headers.get('content-length') || 0);
-    return { valid: r.ok && ct.startsWith('image/'), size };
-  } catch { return { valid: false, size: 0 }; }
-}
+import {
+  absoluteUrl,
+  extractImgCandidates,
+  extractMetaImages,
+  fetchHtml,
+  probeImage,
+  validateImage,
+} from '../../shared/webScrape.ts';
 
 export default async function(req) {
   try {

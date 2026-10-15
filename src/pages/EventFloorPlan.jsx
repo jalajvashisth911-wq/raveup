@@ -2,18 +2,19 @@ import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft, MapPin, ExternalLink, Layers, AlertTriangle, Image as ImageIcon, Map as MapIcon,
+  ArrowLeft, MapPin, ExternalLink, AlertTriangle, Image as ImageIcon, Map as MapIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useToast } from "@/components/ui/use-toast";
+import { getDisplayName } from "@/lib/userUtils";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
-import {
-  eventIcon, myLocationIcon, buddyIcon, venueIcon, VENUE_CATEGORIES, venueLabel, venueEmoji,
-} from "@/components/map/venueIcons";
+import { eventIcon, buddyIcon, venueIcon, VENUE_CATEGORIES, venueLabel } from "@/components/map/venueIcons";
 import { isChatClosed } from "@/lib/crewLock";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
-import CategoryFilters from "@/components/map/CategoryFilters";
+import CrewMapPanel from "@/components/map/CrewMapPanel";
+import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
 import { format } from "date-fns";
 import "leaflet/dist/leaflet.css";
@@ -31,13 +32,20 @@ export default function EventFloorPlan() {
   const [searchParams] = useSearchParams();
   const crewParam = searchParams.get("crew");
   const { user } = useAuth();
+  const { toast } = useToast();
   const [event, setEvent] = useState(null);
   const [venuePoints, setVenuePoints] = useState([]);
   const [crew, setCrew] = useState(null);
+  const [crewPins, setCrewPins] = useState([]);
   const [buddyLocations, setBuddyLocations] = useState([]);
   const [activeCats, setActiveCats] = useState(VENUE_CATEGORIES.map((c) => c.key));
   const [view, setView] = useState("street");
   const [loading, setLoading] = useState(true);
+  const [placing, setPlacing] = useState(false);
+  const [draftType, setDraftType] = useState("meeting");
+  const [draftLabel, setDraftLabel] = useState("");
+  const [selectedPinId, setSelectedPinId] = useState(null);
+  const [focusPoint, setFocusPoint] = useState(null);
 
   useEffect(() => {
     loadEvent();
@@ -65,8 +73,13 @@ export default function EventFloorPlan() {
         if (crewId) {
           const c = await base44.entities.Crew.get(crewId).catch(() => null);
           setCrew(c);
+          if (c) {
+            const pinRes = await base44.entities.CrewMapPin.filter({ crew_id: c.id }, { limit: 200 });
+            setCrewPins(pinRes.items);
+          }
         } else {
           setCrew(null);
+          setCrewPins([]);
         }
       }
     } catch (e) {
@@ -76,11 +89,63 @@ export default function EventFloorPlan() {
     }
   };
 
+  // Pins appear for the rest of the crew as they are dropped.
+  useEffect(() => {
+    if (!crew?.id) return;
+    const unsubscribe = base44.entities.CrewMapPin.subscribe((evt) => {
+      setCrewPins((prev) => {
+        if (evt.type === "create") {
+          return prev.some((p) => p.id === evt.data.id) ? prev : [...prev, evt.data];
+        }
+        if (evt.type === "update") {
+          return prev.map((p) => (p.id === evt.data.id ? evt.data : p));
+        }
+        return prev.filter((p) => p.id !== evt.data.id);
+      });
+    });
+    return unsubscribe;
+  }, [crew?.id]);
+
   const toggleCat = (key) =>
     setActiveCats((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
-  const handleBuddyLocations = (locs, focus) => {
+  const handleBuddyLocations = (locs) => {
     setBuddyLocations(locs || []);
+  };
+
+  const handlePlacePin = async (x, y) => {
+    if (!crew || !event) return;
+    setPlacing(false);
+    try {
+      const created = await base44.entities.CrewMapPin.create({
+        crew_id: crew.id,
+        event_id: event.id,
+        event_title: event.title,
+        type: draftType,
+        label: draftLabel.trim() || venueLabel(draftType),
+        x,
+        y,
+        user_name: getDisplayName(user),
+        members: crew.member_ids || [],
+      });
+      setCrewPins((prev) => [...prev, created]);
+      setSelectedPinId(created.id);
+      setDraftLabel("");
+      toast({ title: "Pin dropped 📍", description: "Your crew sees it on the map." });
+    } catch (e) {
+      toast({ title: "Couldn't drop the pin", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const handleDeletePin = async (pin) => {
+    try {
+      await base44.entities.CrewMapPin.delete(pin.id);
+      setCrewPins((prev) => prev.filter((p) => p.id !== pin.id));
+      if (selectedPinId === pin.id) setSelectedPinId(null);
+      toast({ title: "Pin removed" });
+    } catch (e) {
+      toast({ title: "Couldn't remove the pin", description: e.message, variant: "destructive" });
+    }
   };
 
   if (loading) {
@@ -142,22 +207,14 @@ export default function EventFloorPlan() {
         </div>
       </div>
 
-      {/* Floor plan / street map toggle */}
+      {/* This event's own map / street map toggle */}
       {hasFloorPlan && (
         <div className="flex gap-2 mb-4">
-          <Button
-            size="sm"
-            variant={view === "floor" ? "default" : "secondary"}
-            onClick={() => setView("floor")}
-          >
+          <Button size="sm" variant={view === "floor" ? "default" : "secondary"} onClick={() => setView("floor")}>
             <ImageIcon className="w-4 h-4 mr-1.5" />
-            Floor Plan
+            Event Map
           </Button>
-          <Button
-            size="sm"
-            variant={view === "street" ? "default" : "secondary"}
-            onClick={() => setView("street")}
-          >
+          <Button size="sm" variant={view === "street" ? "default" : "secondary"} onClick={() => setView("street")}>
             <MapIcon className="w-4 h-4 mr-1.5" />
             Street Map
           </Button>
@@ -166,14 +223,40 @@ export default function EventFloorPlan() {
 
       {view === "floor" && hasFloorPlan ? (
         <>
-          <FloorPlanViewer src={event.floor_plan_image_url} alt={`${event.title} floor plan`} />
+          <FloorPlanViewer
+            src={event.floor_plan_image_url}
+            alt={`${event.title} map at ${event.venue}`}
+            pins={crewPins}
+            selectedPinId={selectedPinId}
+            onSelectPin={setSelectedPinId}
+            placing={placing}
+            onPlace={handlePlacePin}
+            onCancelPlacing={() => setPlacing(false)}
+          />
+
           <div className="mt-3 p-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
             <p className="text-xs text-muted-foreground">
-              This is the official venue map image. Pinch or scroll to zoom, drag to pan. Interactive
-              location markers are only shown on the Street Map where positions are accurate.
+              This is the official map published by the venue or organiser. Pinch or scroll to zoom, drag
+              to pan, tap a pin to open it, and drop your own pins so the crew knows exactly where to meet.
             </p>
           </div>
+
+          <CrewMapPanel
+            pins={crewPins}
+            selectedPinId={selectedPinId}
+            onSelect={setSelectedPinId}
+            onDelete={handleDeletePin}
+            canPin={!!crew}
+            placing={placing}
+            onStartPlacing={() => setPlacing(true)}
+            onCancelPlacing={() => setPlacing(false)}
+            draftType={draftType}
+            onDraftTypeChange={setDraftType}
+            draftLabel={draftLabel}
+            onDraftLabelChange={setDraftLabel}
+            currentUserId={user?.id}
+          />
         </>
       ) : (
         <>
@@ -181,8 +264,8 @@ export default function EventFloorPlan() {
             <div className="mb-4 p-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground">
-                No detailed indoor map is available for this event. Showing an interactive street map
-                centered on the correct venue.
+                No map has been published for this event yet. Here is the interactive street map centred on
+                the exact venue.
               </p>
             </div>
           )}
@@ -239,36 +322,17 @@ export default function EventFloorPlan() {
                 </Marker>
               ))}
 
-              <Recenter center={mapCenter} zoom={15} />
+              <Recenter center={focusPoint ? [focusPoint.lat, focusPoint.lng] : mapCenter} zoom={focusPoint ? 17 : 15} />
             </MapContainer>
           </div>
 
-          {/* Category filters */}
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            Filter locations
-          </p>
-          <CategoryFilters active={activeCats} onToggle={toggleCat} />
-
-          {/* Legend */}
-          <div className="mt-4 p-4 rounded-2xl bg-card border border-border/50">
-            <h2 className="font-heading text-sm font-bold mb-3 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
-              Legend
-            </h2>
-            <div className="grid grid-cols-3 gap-2">
-              {VENUE_CATEGORIES.map((c) => (
-                <div key={c.key} className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className="text-base">{c.emoji}</span>
-                  {c.label}
-                </div>
-              ))}
-            </div>
-            {venuePoints.length === 0 && (
-              <p className="text-xs text-muted-foreground mt-3">
-                No verified venue markers have been added for this event yet.
-              </p>
-            )}
-          </div>
+          <VenuePointsLegend
+            points={venuePoints}
+            activeCats={activeCats}
+            onToggle={toggleCat}
+            onFocus={setFocusPoint}
+            selectedId={focusPoint?.id}
+          />
         </>
       )}
 
