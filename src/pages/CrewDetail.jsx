@@ -7,7 +7,8 @@ import CrewChat from "@/components/CrewChat";
 import MemberSafetyMenu from "@/components/MemberSafetyMenu";
 import CrewLockBanner from "@/components/CrewLockBanner";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { isCrewLocked } from "@/lib/crewLock";
+import { isCrewLocked, isEventEnded } from "@/lib/crewLock";
+import CrewRatings from "@/components/CrewRatings";
 import { getVerifiedUserIds } from "@/lib/safety";
 import { useAvatars } from "@/lib/avatars";
 import { useToast } from "@/components/ui/use-toast";
@@ -291,6 +292,19 @@ export default function CrewDetail() {
               Open Event Map
             </Button>
           </Link>
+
+          {/* Post-event ratings — only after the event ends, private to the rater */}
+          {isEventEnded(crew.event_date) && (
+            <div className="mb-5">
+              <h2 className="font-heading text-lg font-bold mb-3">Rate Your Crew</h2>
+              <CrewRatings
+                crew={crew}
+                members={acceptedMembers}
+                avatars={avatars}
+                currentUser={user}
+              />
+            </div>
+          )}
 
           {/* Leave / Disband */}
           {isLeader ? (

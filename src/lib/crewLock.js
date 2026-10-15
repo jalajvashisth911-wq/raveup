@@ -16,6 +16,14 @@ export function isCrewLocked(eventDate, now = new Date()) {
   return lockTime ? now >= lockTime : false;
 }
 
+// An event is considered ended 6 hours after its start time.
+// Used to gate post-event features like crew member ratings.
+export function isEventEnded(eventDate, now = new Date()) {
+  const start = toDate(eventDate);
+  if (!start) return false;
+  return now.getTime() >= start.getTime() + 6 * 60 * 60 * 1000;
+}
+
 export function isChatClosed(eventDate, now = new Date()) {
   const start = toDate(eventDate);
   if (!start) return false;
