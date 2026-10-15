@@ -98,6 +98,38 @@ export function postalCodeOf(address: string): string {
   return match ? match[0].replace(/\s/g, "").toUpperCase() : "";
 }
 
+// Converts a Toronto wall-clock date and time (as Ticketmaster supplies for
+// events that have no UTC timestamp) into a real ISO instant.
+export function torontoLocalToIso(localDate?: string, localTime?: string): string {
+  if (!localDate) return "";
+  const [year, month, day] = String(localDate).split("-").map(Number);
+  const [hour, minute] = String(localTime || "00:00").split(":").map(Number);
+  if (!year || !month || !day) return "";
+  const guess = Date.UTC(year, month - 1, day, hour || 0, minute || 0);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .formatToParts(new Date(guess))
+    .reduce((acc: Record<string, string>, part) => {
+      acc[part.type] = part.value;
+      return acc;
+    }, {});
+  const asUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24,
+    Number(parts.minute)
+  );
+  return new Date(guess - (asUtc - guess)).toISOString();
+}
+
 export function isValidExternalUrl(url: string): boolean {
   if (typeof url !== "string" || !url.trim()) return false;
   try {

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ShieldAlert, RefreshCw, CalendarClock } from "lucide-react";
+import { ShieldAlert, RefreshCw, CalendarClock, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { useToast } from "@/components/ui/use-toast";
 import AdminEventReviewCard from "@/components/admin/AdminEventReviewCard";
 
 const GROUPS = [
@@ -18,8 +19,33 @@ export default function AdminEventReview() {
   const [counts, setCounts] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const { toast } = useToast();
 
   const isAdmin = user?.role === "admin";
+
+  const handleImport = async () => {
+    setImporting(true);
+    try {
+      const res = await base44.functions.invoke("importTicketmasterEvents", { pages: 3 });
+      const data = res.data || {};
+      toast({
+        title: `Imported ${data.created ?? 0} new, refreshed ${data.updated ?? 0}`,
+        description: `${data.published ?? 0} published · ${data.pendingReview ?? 0} need review · ${
+          data.skippedOutsideRegion ?? 0
+        } skipped outside Toronto.`,
+      });
+      await loadQueue();
+    } catch (e) {
+      toast({
+        title: "Import failed",
+        description: e.response?.data?.error || e.message,
+        variant: "destructive",
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const loadQueue = useCallback(async () => {
     if (!isAdmin) return;
@@ -67,10 +93,16 @@ export default function AdminEventReview() {
     <div className="px-5 pt-12 pb-6">
       <div className="flex items-start justify-between gap-3 mb-1">
         <h1 className="font-heading text-2xl font-bold">Event Review</h1>
-        <Button variant="secondary" size="sm" onClick={loadQueue} disabled={loading}>
-          <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button size="sm" onClick={handleImport} disabled={importing || loading}>
+            <Download className="w-3.5 h-3.5 mr-1.5" />
+            {importing ? "Importing..." : "Import from Ticketmaster"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={loadQueue} disabled={loading}>
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+            Refresh
+          </Button>
+        </div>
       </div>
       <p className="text-xs text-muted-foreground mb-5">
         Every event is checked against the same Toronto publication rules the public feed uses.
