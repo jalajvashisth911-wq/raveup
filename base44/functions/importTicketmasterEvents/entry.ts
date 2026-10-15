@@ -85,6 +85,21 @@ function pickImage(images: any, generic: Set<string>): string {
   return pool.sort((a, b) => (Number(b.width) || 0) - (Number(a.width) || 0))[0].url;
 }
 
+// Entry notices arrive as plain text with simple HTML; the app renders plain
+// text, so tags and entities are stripped before the value is stored.
+function cleanText(value: any): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  return value
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    // Some notices carry markdown-style links; keep the label, drop the syntax.
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, ' $1 ($2)')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
 function pickGenre(classifications: any): string {
   const names: string[] = [];
   for (const entry of Array.isArray(classifications) ? classifications : []) {
@@ -114,6 +129,12 @@ function toEventRecord(item: any, nowIso: string, genericImages: Set<string>) {
   const province = venue?.state?.stateCode || ACTIVE_REGION.province;
   const postalCode = venue?.postalCode || '';
   const url = typeof item?.url === 'string' ? item.url : '';
+  // Entry terms come from the provider's own notice for this event, falling back
+  // to the venue's published house rules.
+  const entryTerms = (cleanText(item?.pleaseNote) || cleanText(venue?.generalInfo?.generalRule)).slice(
+    0,
+    1200
+  );
 
   return {
     title: String(item?.name || '').trim().slice(0, 200),
@@ -148,7 +169,11 @@ function toEventRecord(item: any, nowIso: string, genericImages: Set<string>) {
     // The image comes from the ticketing provider's official record for this
     // event, so it is genuine event artwork rather than a guess.
     artwork_verified: Boolean(image),
-    description: String(item?.info || item?.description || item?.pleaseNote || '').slice(0, 1200),
+    // The provider's entry notice is shown under Entry terms, not duplicated here.
+    description: String(item?.info || item?.description || '').slice(0, 1200),
+    // Only set when the source supplies it, so entry terms typed in by hand on an
+    // existing event survive a refresh where the source has none.
+    ...(entryTerms ? { entry_terms: entryTerms } : {}),
     status:
       salesCode === 'cancelled' || salesCode === 'canceled'
         ? 'cancelled'
