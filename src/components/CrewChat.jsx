@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import { isChatClosed } from "@/lib/crewLock";
 import { getBlockedUserIds, getVerifiedUserIds } from "@/lib/safety";
 import { getDisplayName } from "@/lib/userUtils";
+import { useAvatars } from "@/lib/avatars";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -24,6 +25,7 @@ export default function CrewChat({ crew, user }) {
   const { toast } = useToast();
   const [blockedIds, setBlockedIds] = useState([]);
   const [verifiedIds, setVerifiedIds] = useState(new Set());
+  const avatars = useAvatars(crew.member_ids || []);
 
   useEffect(() => {
     getBlockedUserIds(user?.id).then(setBlockedIds).catch(() => {});
@@ -156,7 +158,7 @@ export default function CrewChat({ crew, user }) {
           const isMine = msg.created_by_id === user.id;
           return (
             <div key={msg.id} className={cn("flex gap-2", isMine ? "flex-row-reverse" : "")}>
-              {!isMine && <UserAvatar name={msg.user_name} size="sm" />}
+              {!isMine && <UserAvatar name={msg.user_name} avatar_url={avatars[msg.created_by_id]} size="sm" />}
               <div className={cn("max-w-[75%]")}>
                 {!isMine && (
                   <p className="text-xs text-muted-foreground mb-1 ml-1 flex items-center gap-1">

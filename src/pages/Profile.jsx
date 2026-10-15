@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
+import ProfilePhotoSection from "@/components/ProfilePhotoSection";
 import {
   COUNTRY,
   PROVINCES,
@@ -168,6 +169,8 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
         </div>
       </div>
+
+      <ProfilePhotoSection user={user} />
 
       {suspension && (
         <div className="mb-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/30">

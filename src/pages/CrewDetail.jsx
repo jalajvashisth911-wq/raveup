@@ -9,6 +9,7 @@ import CrewLockBanner from "@/components/CrewLockBanner";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { isCrewLocked } from "@/lib/crewLock";
 import { getVerifiedUserIds } from "@/lib/safety";
+import { useAvatars } from "@/lib/avatars";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -25,6 +26,9 @@ export default function CrewDetail() {
   const [memberships, setMemberships] = useState([]);
   const [verifiedIds, setVerifiedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
+
+  const memberIds = crew?.member_ids || [];
+  const avatars = useAvatars(memberIds);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -221,7 +225,7 @@ export default function CrewDetail() {
             <div className="space-y-2">
               {acceptedMembers.map((mem) => (
                 <div key={mem.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50">
-                  <UserAvatar name={mem.user_name} size="md" />
+                  <UserAvatar name={mem.user_name} avatar_url={avatars[mem.created_by_id]} size="md" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate flex items-center gap-1">
                       {mem.user_name}
