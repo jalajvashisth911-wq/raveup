@@ -12,7 +12,6 @@ import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import EnrichVenueButton from "@/components/EnrichVenueButton";
 import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
@@ -238,14 +237,7 @@ export default function EventDetail() {
               </div>
             </div>
           </div>
-          {user?.role === "admin" && (
-            <div className="mt-3 pt-3 border-t border-border/50">
-              <p className="text-xs text-muted-foreground mb-2">
-                Admin: look up the venue name, address, coordinates, and any official site map.
-              </p>
-              <EnrichVenueButton event={event} onUpdated={loadData} />
-            </div>
-          )}
+
         </div>
 
         {/* Tickets */}
