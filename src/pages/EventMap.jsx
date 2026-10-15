@@ -60,10 +60,17 @@ export default function EventMap() {
       for (const ev of res.items) seen.set(ev.id, ev);
       setEvents([...seen.values()]);
 
-      const mc = await base44.entities.Event.count(
-        buildQuery({ search, province, city, genre, datePreset, withCoords: false })
-      ).catch(() => 0);
-      setMissingCount(mc);
+      // Only count missing-coord events when no filters are active — avoids an
+      // extra SDK call on every search keystroke.
+      const hasFilters = search.trim() || province || city || genre || datePreset !== "all";
+      if (hasFilters) {
+        setMissingCount(0);
+      } else {
+        const mc = await base44.entities.Event.count(
+          buildQuery({ search, province, city, genre, datePreset, withCoords: false })
+        ).catch(() => 0);
+        setMissingCount(mc);
+      }
     } catch (e) {
       setEvents([]);
     } finally {
@@ -72,7 +79,8 @@ export default function EventMap() {
   }, [search, province, city, genre, datePreset]);
 
   useEffect(() => {
-    loadEvents();
+    const timer = setTimeout(loadEvents, 350);
+    return () => clearTimeout(timer);
   }, [loadEvents]);
 
   const configured = isMapboxConfigured();
