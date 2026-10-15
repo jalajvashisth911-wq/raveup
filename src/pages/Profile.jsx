@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Camera, Loader2, Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -29,7 +30,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
-import ProfilePhotoSection from "@/components/ProfilePhotoSection";
+import { AVATAR_ACCEPT, validateAvatarFile, getOwnProfilePicture } from "@/lib/avatars";
 import {
   COUNTRY,
   PROVINCES,
@@ -53,6 +54,10 @@ export default function Profile() {
   const [appealMessage, setAppealMessage] = useState("");
   const [sendingAppeal, setSendingAppeal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [pic, setPic] = useState(null);
+  const [picLoading, setPicLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   const submitAppeal = async () => {
     if (!suspension || !appealMessage.trim()) return;
@@ -98,6 +103,75 @@ export default function Profile() {
       toast({ title: "Could not delete account data", description: e.message, variant: "destructive" });
     } finally {
       setDeletingAccount(false);
+    }
+  };
+
+  const loadPic = () => {
+    setPicLoading(true);
+    getOwnProfilePicture(user?.id)
+      .then(setPic)
+      .catch(() => setPic(null))
+      .finally(() => setPicLoading(false));
+  };
+
+  useEffect(() => {
+    if (user) loadPic();
+  }, [user?.id]);
+
+  const handleUpload = async (file) => {
+    const err = validateAvatarFile(file);
+    if (err) {
+      toast({ title: err, variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const visible = pic?.visible ?? false;
+      if (pic?.id) {
+        await base44.entities.ProfilePicture.update(pic.id, { file_uri, visible });
+      } else {
+        await base44.entities.ProfilePicture.create({
+          user_id: user.id,
+          user_name: getDisplayName(user),
+          file_uri,
+          visible,
+        });
+      }
+      toast({ title: "Profile picture updated! 📸" });
+      loadPic();
+    } catch (e) {
+      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!pic?.id) return;
+    setUploading(true);
+    try {
+      await base44.entities.ProfilePicture.delete(pic.id);
+      setPic(null);
+      toast({ title: "Profile picture removed" });
+    } catch (e) {
+      toast({ title: "Could not remove", description: e.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleToggleVisible = async (checked) => {
+    const next = !!checked;
+    setPic((p) => (p ? { ...p, visible: next } : p));
+    try {
+      if (pic?.id) {
+        await base44.entities.ProfilePicture.update(pic.id, { visible: next });
+      }
+      toast({ title: next ? "Picture is now visible to others" : "Picture hidden from others" });
+    } catch (e) {
+      setPic((p) => (p ? { ...p, visible: !next } : p));
+      toast({ title: "Could not update", description: e.message, variant: "destructive" });
     }
   };
   const [form, setForm] = useState({
@@ -189,9 +263,62 @@ export default function Profile() {
 
       {/* Avatar + Name */}
       <div className="flex flex-col items-center mb-6">
-        <UserAvatar name={displayName} size="xl" className="mb-3" />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          aria-label="Change profile picture"
+          className="relative mb-3 rounded-full group"
+        >
+          {uploading ? (
+            <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : (
+            <UserAvatar name={displayName} avatar_url={pic?.url} size="xl" />
+          )}
+          <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center border-2 border-background">
+            <Camera className="w-4 h-4" />
+          </span>
+        </button>
         <h2 className="font-heading text-xl font-bold">{displayName}</h2>
         <p className="text-sm text-muted-foreground">{user?.email}</p>
+
+        <div className="w-full mt-4 flex items-center justify-between gap-3 p-3 rounded-2xl bg-card border border-border/50">
+          <div className="flex-1 text-left">
+            <p className="text-sm font-medium flex items-center gap-1.5">
+              {pic?.visible ? <Eye className="w-4 h-4 text-accent" /> : <EyeOff className="w-4 h-4 text-muted-foreground" />}
+              Show my picture to other users
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              When off, others see your default avatar. You always see your own picture.
+            </p>
+          </div>
+          <Switch checked={!!pic?.visible} disabled={!pic || uploading} onCheckedChange={handleToggleVisible} />
+        </div>
+
+        {pic && (
+          <button
+            type="button"
+            onClick={handleRemove}
+            disabled={uploading}
+            className="mt-2 text-xs text-destructive hover:underline"
+          >
+            Remove picture
+          </button>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={AVATAR_ACCEPT}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleUpload(file);
+            e.target.value = "";
+          }}
+        />
       </div>
 
       {/* Stats */}
@@ -207,8 +334,6 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
         </div>
       </div>
-
-      <ProfilePhotoSection user={user} />
 
       {suspension && (
         <div className="mb-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/30">
