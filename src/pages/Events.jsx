@@ -112,7 +112,7 @@ export default function Events() {
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-24 rounded-2xl bg-card animate-pulse" />
+            <div key={i} className="h-[68px] rounded-2xl bg-card animate-pulse" />
           ))}
         </div>
       ) : error ? (

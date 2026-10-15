@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { MapPin, CalendarDays } from "lucide-react";
+import { MapPin, CalendarDays, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import EventImage from "@/components/EventImage";
 import EventTicketButton from "@/components/EventTicketButton";
@@ -68,44 +68,23 @@ export default function EventCard({ event, variant = "default" }) {
     );
   }
 
+  // Compact row: enough to choose an event, nothing more. Everything else
+  // (full details, crews, tickets) lives on the event page it opens.
   return (
-    <Link to={`/events/${event.id}`} className="flex gap-3 p-3 rounded-2xl bg-card border border-border/50 hover:border-primary/30 transition-colors">
-      <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0">
+    <Link
+      to={`/events/${event.id}`}
+      className="flex items-center gap-3 p-2.5 rounded-2xl bg-card border border-border/50 hover:border-primary/30 active:scale-[0.99] transition-all"
+    >
+      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0">
         <EventImage event={event} className="w-full h-full" imgClassName="w-full h-full object-cover" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-heading font-semibold text-sm leading-tight truncate">{event.title}</h3>
-          <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0", genreStyle)}>
-            {event.genre}
-          </span>
-        </div>
-        <p className="text-xs text-muted-foreground mt-1 truncate">{event.venue}</p>
-        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <CalendarDays className="w-3 h-3" />
-            {eventDateShort(event.date)}
-          </span>
-          <span className="flex items-center gap-1 truncate">
-            <MapPin className="w-3 h-3" />
-            {event.city}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 mt-2">
-          <EventTicketButton event={event} asButton />
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              navigate(`/events/${event.id}/map`);
-            }}
-            className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors"
-          >
-            <MapPin className="w-3 h-3" />
-            Map
-          </button>
-        </div>
+        <h3 className="font-heading font-semibold text-sm leading-tight truncate">{event.title}</h3>
+        <p className="text-xs text-muted-foreground mt-1 truncate">
+          {eventDateShort(event.date)} · {event.venue || event.city}
+        </p>
       </div>
+      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
     </Link>
   );
 }
