@@ -11,7 +11,6 @@ import { getDisplayName } from "@/lib/userUtils";
 export default function Home() {
   const { user } = useAuth();
   const [featuredEvents, setFeaturedEvents] = useState([]);
-  const [nearbyEvents, setNearbyEvents] = useState([]);
   const [myCrews, setMyCrews] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,8 +24,14 @@ export default function Home() {
       // homepage can never surface an unverified or out-of-region event.
       const feed = await base44.functions.invoke("getTorontoEvents", {});
       const eligible = feed.data?.events || [];
-      setFeaturedEvents(eligible.filter((event) => event.featured).slice(0, 10));
-      setNearbyEvents(eligible.filter((event) => !event.featured).slice(0, 5));
+      // Every verified event reaches this row, imported ones included. Events an
+      // admin marked as featured lead; the rest follow in the feed's date order.
+      setFeaturedEvents(
+        [
+          ...eligible.filter((event) => event.featured),
+          ...eligible.filter((event) => !event.featured),
+        ].slice(0, 10)
+      );
 
       if (user) {
         const memberships = await base44.entities.CrewMembership.filter(
@@ -123,23 +128,6 @@ export default function Home() {
             </div>
           )}
         </section>
-
-        {/* Near You */}
-        {nearbyEvents.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-xl font-bold">More in Toronto</h2>
-              <Link to="/events" className="text-xs text-primary font-medium">
-                See all
-              </Link>
-            </div>
-            <div className="space-y-3">
-              {nearbyEvents.map((event) => (
-                <EventCard key={event.id} event={event} />
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* My Crews */}
         {myCrews.length > 0 && (

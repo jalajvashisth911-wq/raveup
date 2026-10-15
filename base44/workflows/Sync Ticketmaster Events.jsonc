@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 */6 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Refreshes the Toronto event feed from Ticketmaster four times a day, so new and updated events appear on their own without anyone pressing a button.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "sync_ticketmaster_events",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_events": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "importTicketmasterEvents",
+            "args": {
+              "pages": 3
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync Toronto events",
+            "description": "Ticketmaster refresh"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Sync Ticketmaster Events"
+}
