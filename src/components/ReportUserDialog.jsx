@@ -8,19 +8,20 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
-import { base44 } from "@/api/base44Client";
-import { getDisplayName } from "@/lib/userUtils";
 import { useAuth } from "@/lib/AuthContext";
+import { getDisplayName } from "@/lib/userUtils";
+import { submitReport } from "@/lib/safety";
 import { cn } from "@/lib/utils";
 
 const REASONS = [
   { value: "harassment", label: "Harassment or abuse" },
-  { value: "spam", label: "Spam or advertising" },
-  { value: "fake_profile", label: "Fake profile" },
-  { value: "no_show", label: "Didn't show up" },
-  { value: "safety", label: "Safety concern" },
   { value: "inappropriate", label: "Inappropriate content" },
+  { value: "spam", label: "Spam or advertising" },
+  { value: "impersonation", label: "Impersonation / fake profile" },
+  { value: "threats", label: "Threats or safety risk" },
+  { value: "no_show", label: "Didn't show up" },
   { value: "other", label: "Something else" },
 ];
 
@@ -29,26 +30,34 @@ export default function ReportUserDialog({ open, onOpenChange, reportedUser, con
   const { toast } = useToast();
   const [reason, setReason] = useState(null);
   const [details, setDetails] = useState("");
+  const [evidence, setEvidence] = useState("");
   const [sending, setSending] = useState(false);
+
+  const reset = () => {
+    setReason(null);
+    setDetails("");
+    setEvidence("");
+  };
 
   const submit = async () => {
     if (!reason || !reportedUser) return;
     setSending(true);
     try {
-      await base44.entities.Report.create({
-        reported_user_id: reportedUser.id,
-        reported_user_name: reportedUser.name,
-        reporter_name: getDisplayName(user),
+      const { updated } = await submitReport({
+        reportedUser: { ...reportedUser, reporterId: user.id },
         reason,
-        details: details.trim(),
+        details,
+        evidence,
         context: context || "crew",
+        reporterName: getDisplayName(user),
       });
       toast({
-        title: "Report sent",
-        description: "Our team will review it. Thanks for keeping RAVEUP safe.",
+        title: updated ? "Report updated" : "Report sent",
+        description: updated
+          ? "We updated your existing report. Only one report per person counts."
+          : "Our team will review it. Thanks for keeping RAVEUP safe.",
       });
-      setReason(null);
-      setDetails("");
+      reset();
       onOpenChange(false);
     } catch (e) {
       toast({ title: "Could not send report", description: e.message, variant: "destructive" });
@@ -58,12 +67,19 @@ export default function ReportUserDialog({ open, onOpenChange, reportedUser, con
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) reset();
+        onOpenChange(v);
+      }}
+    >
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="font-heading">Report {reportedUser?.name}</DialogTitle>
           <DialogDescription>
-            Reports are private. Only RAVEUP admins can see them.
+            Reports are private. Only RAVEUP admins can see them, and the person you report is never
+            told it was you.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,13 +101,32 @@ export default function ReportUserDialog({ open, onOpenChange, reportedUser, con
           ))}
         </div>
 
-        <Textarea
-          value={details}
-          onChange={(e) => setDetails(e.target.value)}
-          placeholder="Add details (optional)"
-          rows={3}
-          maxLength={500}
-        />
+        <div className="space-y-1.5">
+          <Label htmlFor="report-details">Details (optional)</Label>
+          <Textarea
+            id="report-details"
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            placeholder="What happened?"
+            rows={3}
+            maxLength={500}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="report-evidence">Evidence (optional)</Label>
+          <Textarea
+            id="report-evidence"
+            value={evidence}
+            onChange={(e) => setEvidence(e.target.value)}
+            placeholder="e.g. quote the message, or where/when it happened"
+            rows={2}
+            maxLength={500}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Describe what you saw — this helps admins review but isn't verified automatically.
+          </p>
+        </div>
 
         <Button
           onClick={submit}

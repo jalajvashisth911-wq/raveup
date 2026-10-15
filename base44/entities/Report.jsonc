@@ -15,16 +15,21 @@
       "type": "string",
       "enum": [
         "harassment",
+        "inappropriate",
         "spam",
-        "fake_profile",
+        "impersonation",
+        "threats",
         "no_show",
         "safety",
-        "inappropriate",
         "other"
       ]
     },
     "details": {
       "type": "string"
+    },
+    "evidence": {
+      "type": "string",
+      "description": "Optional context the reporter provides, e.g. a quote of the offending message or where it happened. Reporter-supplied, not verified."
     },
     "context": {
       "type": "string"

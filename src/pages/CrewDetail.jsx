@@ -6,7 +6,9 @@ import UserAvatar from "@/components/UserAvatar";
 import CrewChat from "@/components/CrewChat";
 import MemberSafetyMenu from "@/components/MemberSafetyMenu";
 import CrewLockBanner from "@/components/CrewLockBanner";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { isCrewLocked } from "@/lib/crewLock";
+import { getVerifiedUserIds } from "@/lib/safety";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -17,10 +19,11 @@ import { format } from "date-fns";
 export default function CrewDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, suspension } = useAuth();
   const { toast } = useToast();
   const [crew, setCrew] = useState(null);
   const [memberships, setMemberships] = useState([]);
+  const [verifiedIds, setVerifiedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -39,6 +42,12 @@ export default function CrewDetail() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (crew?.member_ids?.length) {
+      getVerifiedUserIds(crew.member_ids).then(setVerifiedIds).catch(() => {});
+    }
+  }, [crew?.id, crew?.member_ids]);
+
   const isMember = crew?.member_ids?.includes(user?.id);
   const isLeader = crew?.leader_id === user?.id;
   const myMembership = memberships.find((m) => m.created_by_id === user?.id);
@@ -47,6 +56,14 @@ export default function CrewDetail() {
   const crewLocked = isCrewLocked(crew?.event_date);
 
   const handleJoin = async () => {
+    if (suspension) {
+      toast({
+        title: "You can't join a crew right now",
+        description: "Your account is suspended. See your profile for details and to request a review.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       const existing = await base44.entities.CrewMembership.filter(
         { created_by_id: user.id, event_id: crew.event_id, status: { $in: ["pending", "accepted"] } },
@@ -206,7 +223,10 @@ export default function CrewDetail() {
                 <div key={mem.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50">
                   <UserAvatar name={mem.user_name} size="md" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{mem.user_name}</p>
+                    <p className="text-sm font-medium truncate flex items-center gap-1">
+                      {mem.user_name}
+                      {verifiedIds.has(mem.created_by_id) && <VerifiedBadge label="Email verified" />}
+                    </p>
                     <p className="text-xs text-muted-foreground capitalize">
                       {mem.going_as?.replace("-", " ")}
                     </p>

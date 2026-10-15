@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getDisplayName } from "@/lib/userUtils";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/lib/AuthContext";
 
 const VIBES = ["Energetic", "Chill", "Party", "Explorers", "First-Timers", "Music Lovers"];
 
@@ -18,8 +19,17 @@ export default function CreateCrewDialog({ open, onOpenChange, event, user, goin
   const [maxMembers, setMaxMembers] = useState(8);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { suspension } = useAuth();
 
   const handleCreate = async () => {
+    if (suspension) {
+      toast({
+        title: "You can't create a crew right now",
+        description: "Your account is suspended. See your profile for details.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!name.trim()) {
       toast({ title: "Give your crew a name", variant: "destructive" });
       return;

@@ -35,7 +35,7 @@ const GENRE_STYLES = {
 export default function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, suspension } = useAuth();
   const { toast } = useToast();
   const [event, setEvent] = useState(null);
   const [crews, setCrews] = useState([]);
@@ -76,6 +76,14 @@ export default function EventDetail() {
 
   const handleJoin = async (crew) => {
     if (!user) return;
+    if (suspension) {
+      toast({
+        title: "You can't join a crew right now",
+        description: "Your account is suspended. See your profile for details and to request a review.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       await base44.entities.CrewMembership.create({
         crew_id: crew.id,
@@ -260,12 +268,18 @@ export default function EventDetail() {
         {/* Create Crew */}
         <Button
           onClick={() => setShowCreate(true)}
-          disabled={crewLocked || hasActiveCrew}
+          disabled={crewLocked || hasActiveCrew || !!suspension}
           className="w-full gradient-primary text-white border-0"
           size="lg"
         >
           <Plus className="w-4 h-4 mr-2" />
-          {crewLocked ? "Crews Locked" : hasActiveCrew ? "Already in a crew" : "Create a Crew"}
+          {suspension
+            ? "Suspended"
+            : crewLocked
+            ? "Crews Locked"
+            : hasActiveCrew
+            ? "Already in a crew"
+            : "Create a Crew"}
         </Button>
 
         {/* Open Crews */}

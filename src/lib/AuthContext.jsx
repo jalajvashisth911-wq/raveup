@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
+import { getActiveSuspension } from '@/lib/safety';
 
 const AuthContext = createContext();
 
@@ -17,6 +18,7 @@ const normalizeUser = (u) => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [suspension, setSuspension] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
@@ -97,6 +99,7 @@ export const AuthProvider = ({ children }) => {
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);
+      getActiveSuspension(currentUser?.id).then(setSuspension).catch(() => {});
     } catch (error) {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);
@@ -117,7 +120,14 @@ export const AuthProvider = ({ children }) => {
     try {
       const currentUser = normalizeUser(await base44.auth.me());
       setUser(currentUser);
+      getActiveSuspension(currentUser?.id).then(setSuspension).catch(() => {});
     } catch (e) {}
+  };
+
+  const refreshSuspension = async () => {
+    const s = await getActiveSuspension(user?.id);
+    setSuspension(s);
+    return s;
   };
 
   const logout = (shouldRedirect = true) => {
@@ -141,6 +151,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{ 
       user, 
+      suspension,
       isAuthenticated, 
       isLoadingAuth,
       isLoadingPublicSettings,
@@ -151,7 +162,8 @@ export const AuthProvider = ({ children }) => {
       navigateToLogin,
       checkUserAuth,
       checkAppState,
-      refreshUser
+      refreshUser,
+      refreshSuspension
     }}>
       {children}
     </AuthContext.Provider>

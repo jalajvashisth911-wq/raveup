@@ -1,11 +1,19 @@
 import { useState, useEffect } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import UserAvatar from "@/components/UserAvatar";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
@@ -19,15 +27,40 @@ import {
   getProvinceLabel,
 } from "@/lib/canada";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Underground", "Mixed"];
 
 export default function Profile() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout, refreshUser, suspension, refreshSuspension } = useAuth();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [crewCount, setCrewCount] = useState(0);
+  const [appealOpen, setAppealOpen] = useState(false);
+  const [appealMessage, setAppealMessage] = useState("");
+  const [sendingAppeal, setSendingAppeal] = useState(false);
+
+  const submitAppeal = async () => {
+    if (!suspension || !appealMessage.trim()) return;
+    setSendingAppeal(true);
+    try {
+      await base44.entities.Appeal.create({
+        user_id: user.id,
+        user_name: getDisplayName(user),
+        action_id: suspension.id,
+        message: appealMessage.trim(),
+        status: "open",
+      });
+      toast({ title: "Appeal submitted", description: "RAVEUP admins will review your request." });
+      setAppealMessage("");
+      setAppealOpen(false);
+    } catch (e) {
+      toast({ title: "Could not submit", description: e.message, variant: "destructive" });
+    } finally {
+      setSendingAppeal(false);
+    }
+  };
   const [form, setForm] = useState({
     display_name: "",
     bio: "",
@@ -136,16 +169,58 @@ export default function Profile() {
         </div>
       </div>
 
-      {moderationStatus && moderationStatus !== "active" && (
+      {suspension && (
         <div className="mb-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/30">
-          <p className="text-sm font-semibold capitalize">Account {moderationStatus}</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            {moderationStatus === "warned"
-              ? "You've received a warning from the RAVEUP team. Please review the Community Guidelines."
-              : "Some features are limited while this is active. Contact support if you think this is a mistake."}
-          </p>
+          <p className="text-sm font-semibold">Account suspended</p>
+          {suspension.reason && <p className="text-xs text-muted-foreground mt-1">Reason: {suspension.reason}</p>}
+          {suspension.expires_at && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Expires {format(new Date(suspension.expires_at), "MMM d, yyyy")}. You can still browse events and
+              edit your profile, but you can't create or join crews until then.
+            </p>
+          )}
+          <Button
+            onClick={() => setAppealOpen(true)}
+            variant="secondary"
+            size="sm"
+            className="mt-3"
+          >
+            <MessageSquareWarning className="w-4 h-4 mr-1.5" />
+            Request review
+          </Button>
         </div>
       )}
+
+      {/* Verification */}
+      <div className="mb-6 p-4 rounded-2xl bg-card border border-border/50">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Verification</p>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm flex items-center gap-2">
+              <BadgeCheck className={cn("w-4 h-4", user?.is_verified ? "text-accent" : "text-muted-foreground")} />
+              Email
+            </span>
+            {user?.is_verified ? (
+              <span className="text-xs text-accent font-medium flex items-center gap-1">
+                Verified <VerifiedBadge label="Email verified" />
+              </span>
+            ) : (
+              <span className="text-xs text-muted-foreground">Not verified</span>
+            )}
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm flex items-center gap-2">
+              <BadgeCheck className="w-4 h-4 text-muted-foreground" />
+              Phone
+            </span>
+            <span className="text-xs text-muted-foreground">SMS verification not available yet</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground pt-1">
+            A verified badge only appears after successful verification. SMS verification needs a provider we
+            haven't connected yet.
+          </p>
+        </div>
+      </div>
 
       {editing ? (
         <div className="space-y-4">
@@ -326,6 +401,32 @@ export default function Profile() {
           </Button>
         </div>
       )}
+
+      <Dialog open={appealOpen} onOpenChange={setAppealOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Request review</DialogTitle>
+            <DialogDescription>
+              Tell the RAVEUP team why you think this suspension is a mistake. They'll review your appeal and get
+              back to you.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={appealMessage}
+            onChange={(e) => setAppealMessage(e.target.value)}
+            placeholder="Your message to the moderation team"
+            rows={4}
+            maxLength={1000}
+          />
+          <Button
+            onClick={submitAppeal}
+            disabled={!appealMessage.trim() || sendingAppeal}
+            className="w-full gradient-primary text-white border-0"
+          >
+            {sendingAppeal ? "Submitting..." : "Submit appeal"}
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

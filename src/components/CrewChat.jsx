@@ -6,8 +6,9 @@ import UserAvatar from "@/components/UserAvatar";
 import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
 import { isChatClosed } from "@/lib/crewLock";
-import { getBlockedUserIds } from "@/lib/safety";
+import { getBlockedUserIds, getVerifiedUserIds } from "@/lib/safety";
 import { getDisplayName } from "@/lib/userUtils";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -22,10 +23,15 @@ export default function CrewChat({ crew, user }) {
   const cameraInputRef = useRef(null);
   const { toast } = useToast();
   const [blockedIds, setBlockedIds] = useState([]);
+  const [verifiedIds, setVerifiedIds] = useState(new Set());
 
   useEffect(() => {
     getBlockedUserIds(user?.id).then(setBlockedIds).catch(() => {});
   }, [user?.id]);
+
+  useEffect(() => {
+    getVerifiedUserIds(crew.member_ids || []).then(setVerifiedIds).catch(() => {});
+  }, [crew.id, crew.member_ids]);
 
   useEffect(() => {
     loadMessages();
@@ -152,7 +158,12 @@ export default function CrewChat({ crew, user }) {
             <div key={msg.id} className={cn("flex gap-2", isMine ? "flex-row-reverse" : "")}>
               {!isMine && <UserAvatar name={msg.user_name} size="sm" />}
               <div className={cn("max-w-[75%]")}>
-                {!isMine && <p className="text-xs text-muted-foreground mb-1 ml-1">{msg.user_name}</p>}
+                {!isMine && (
+                  <p className="text-xs text-muted-foreground mb-1 ml-1 flex items-center gap-1">
+                    {msg.user_name}
+                    {verifiedIds.has(msg.created_by_id) && <VerifiedBadge label="Email verified" />}
+                  </p>
+                )}
                 {msg.type === "text" ? (
                   <div
                     className={cn(
