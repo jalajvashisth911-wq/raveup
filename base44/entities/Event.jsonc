@@ -140,6 +140,10 @@
     "description": {
       "type": "string"
     },
+    "entry_terms": {
+      "type": "string",
+      "description": "Entry terms for this event as confirmed from the official source: age and ID requirements, door and last-entry times, coat check, re-entry policy and other house rules."
+    },
     "venue_map_url": {
       "type": "string"
     },
