@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { MapPin, CalendarDays } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import EventImage from "@/components/EventImage";
 
 const GENRE_STYLES = {
   Techno: "bg-fuchsia-500/20 text-fuchsia-300",
@@ -23,10 +24,10 @@ export default function EventCard({ event, variant = "default" }) {
     return (
       <Link to={`/events/${event.id}`} className="shrink-0 w-72 group">
         <div className="relative h-44 rounded-2xl overflow-hidden">
-          <img
-            src={event.image_url}
-            alt={event.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          <EventImage
+            event={event}
+            className="w-full h-full"
+            imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
           <span className={cn("absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-sm", genreStyle)}>
@@ -66,7 +67,7 @@ export default function EventCard({ event, variant = "default" }) {
   return (
     <Link to={`/events/${event.id}`} className="flex gap-3 p-3 rounded-2xl bg-card border border-border/50 hover:border-primary/30 transition-colors">
       <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0">
-        <img src={event.image_url} alt={event.title} className="w-full h-full object-cover" />
+        <EventImage event={event} className="w-full h-full" imgClassName="w-full h-full object-cover" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">

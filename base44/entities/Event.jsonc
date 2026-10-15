@@ -49,6 +49,24 @@
     "image_url": {
       "type": "string"
     },
+    "image_source_url": {
+      "type": "string",
+      "description": "Official site or ticketing page where the cover image was found."
+    },
+    "image_attribution": {
+      "type": "string",
+      "description": "Attribution/credit text required by the image source, if any."
+    },
+    "image_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "found",
+        "not_found",
+        "removed"
+      ],
+      "default": "pending"
+    },
     "description": {
       "type": "string"
     },

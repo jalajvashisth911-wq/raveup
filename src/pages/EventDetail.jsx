@@ -13,6 +13,8 @@ import { getDisplayName } from "@/lib/userUtils";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import EnrichVenueButton from "@/components/EnrichVenueButton";
+import EventImage from "@/components/EventImage";
+import EventImageManager from "@/components/EventImageManager";
 
 const GOING_OPTIONS = [
   { value: "with-friends", icon: Users, title: "I'm going with friends", desc: "Create a crew and invite your group" },
@@ -123,7 +125,12 @@ export default function EventDetail() {
     <div>
       {/* Hero */}
       <div className="relative h-56 overflow-hidden">
-        <img src={event.image_url} alt={event.title} className="w-full h-full object-cover" />
+        <EventImage
+          event={event}
+          className="w-full h-full"
+          imgClassName="w-full h-full object-cover"
+          showTitle
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <button
           onClick={() => navigate(-1)}
@@ -195,6 +202,13 @@ export default function EventDetail() {
             </div>
           )}
         </div>
+
+        {user?.role === "admin" && (
+          <div className="p-4 rounded-2xl bg-card border border-border/50">
+            <p className="text-sm font-medium mb-2">Event Cover Image</p>
+            <EventImageManager event={event} onUpdated={loadData} />
+          </div>
+        )}
 
         {/* View Event Map */}
         <Button
