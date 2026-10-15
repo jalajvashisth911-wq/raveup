@@ -67,18 +67,14 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/50 to-background" />
         <div className="relative px-5 pt-16 pb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary mb-5">
-            <Sparkles className="w-3 h-3" />
-            RAVEUP
-          </div>
-          <h1 className="font-heading text-4xl font-bold leading-tight text-glow">
+          <h1 className="font-heading text-4xl font-bold leading-tight">
             Going to a rave alone?
           </h1>
           <p className="mt-3 text-muted-foreground text-lg leading-relaxed">
-            Find your people. Build your crew. Enjoy the event together.
+            Find your people. Build your crew.
           </p>
           <Link to="/events">
-            <Button className="mt-6 gradient-primary text-white border-0 glow-primary" size="lg">
+            <Button className="mt-6 gradient-primary text-white border-0" size="lg">
               Find Your Crew
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
@@ -160,21 +156,7 @@ export default function Home() {
           </section>
         )}
 
-        {/* Find • Join • Connect */}
-        <section>
-          <h2 className="font-heading text-xl font-bold mb-4">Find • Join • Connect</h2>
-          <div className="grid grid-cols-3 gap-2">
-            <Link to="/events" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
-              <p className="font-heading font-bold text-primary text-lg">Find</p>
-            </Link>
-            <Link to="/crew?tab=find" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
-              <p className="font-heading font-bold text-primary text-lg">Join</p>
-            </Link>
-            <Link to="/crew?tab=mine" className="block p-4 rounded-2xl bg-card border border-border/50 text-center transition-transform active:scale-95 hover:border-primary/40">
-              <p className="font-heading font-bold text-primary text-lg">Connect</p>
-            </Link>
-          </div>
-        </section>
+
       </div>
     </div>
   );
