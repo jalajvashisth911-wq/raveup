@@ -1,0 +1,41 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "auto_event_image",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "find_image": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "findEventImage",
+            "args": {
+              "event_id": "${ .trigger.entity_id }",
+              "force": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Find event image",
+            "description": "Web-search the official cover art"
+          }
+        }
+      }
+    ]
+  },
+  "description": "When a new event is created, automatically web-search its official cover art so event cards never show an empty box.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Event"
+    }
+  },
+  "name": "Auto Event Image"
+}
