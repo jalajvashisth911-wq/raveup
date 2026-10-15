@@ -62,6 +62,8 @@ Rules:
       if (Object.keys(updates).length === 0) {
         toast({ title: "No new venue details found", description: "The AI couldn't find additional verified info." });
       } else {
+        updates.map_source = "AI web research (Gemini)";
+        updates.map_updated_date = new Date().toISOString();
         await base44.entities.Event.update(event.id, updates);
         toast({ title: "Venue details enriched ✨", description: "Review the map — AI coordinates may need verification." });
         onUpdated?.();

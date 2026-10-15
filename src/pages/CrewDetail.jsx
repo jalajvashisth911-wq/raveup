@@ -260,8 +260,8 @@ export default function CrewDetail() {
             <CrewChat crew={crew} user={user} />
           </div>
 
-          {/* Map Link — opens this crew's specific event map */}
-          <Link to={`/map?crew=${crew.id}`}>
+          {/* Map Link — opens this crew's specific event floor plan/map */}
+          <Link to={`/events/${crew.event_id}/map?crew=${crew.id}`}>
             <Button variant="secondary" className="w-full mb-3">
               <MapPin className="w-4 h-4 mr-2" />
               Open Event Map

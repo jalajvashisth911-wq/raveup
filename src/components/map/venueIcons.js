@@ -21,20 +21,30 @@ export const buddyIcon = divIcon(
   [11, 11]
 );
 
-export const VENUE_EMOJI = {
-  stage: "🎵",
-  bathroom: "🚻",
-  medical: "✚",
-  water: "💧",
-  entrance: "🚪",
-  meeting: "📍",
-};
+// Single source of truth for venue categories: legend, filters and marker styles.
+export const VENUE_CATEGORIES = [
+  { key: "stage", label: "Stages", emoji: "🎵", color: "hsl(290 85% 60%)" },
+  { key: "entrance", label: "Entrances", emoji: "🚪", color: "hsl(140 65% 50%)" },
+  { key: "exit", label: "Exits", emoji: "↩️", color: "hsl(30 90% 55%)" },
+  { key: "bathroom", label: "Washrooms", emoji: "🚻", color: "hsl(200 80% 60%)" },
+  { key: "medical", label: "Medical", emoji: "✚", color: "hsl(0 80% 55%)" },
+  { key: "water", label: "Water", emoji: "💧", color: "hsl(190 90% 55%)" },
+  { key: "food", label: "Food", emoji: "🍔", color: "hsl(40 90% 55%)" },
+  { key: "bar", label: "Bars", emoji: "🍸", color: "hsl(330 80% 60%)" },
+  { key: "meeting", label: "Meeting Points", emoji: "📍", color: "hsl(270 60% 65%)" },
+];
 
-export const venueEmoji = (type) => VENUE_EMOJI[type] || "📌";
+const CATEGORY_MAP = Object.fromEntries(VENUE_CATEGORIES.map((c) => [c.key, c]));
 
-export const venueIcon = (type) =>
-  divIcon(
-    `<div style="display:flex;align-items:center;justify-content:center;font-size:15px;width:28px;height:28px;border-radius:50%;background:hsl(270 25% 12%);border:2px solid hsl(190 90% 50%);box-shadow:0 0 10px hsl(190 90% 40%);">${venueEmoji(type)}</div>`,
+export const venueEmoji = (type) => CATEGORY_MAP[type]?.emoji || "📌";
+export const venueColor = (type) => CATEGORY_MAP[type]?.color || "hsl(190 90% 50%)";
+export const venueLabel = (type) => CATEGORY_MAP[type]?.label || "Other";
+
+export const venueIcon = (type) => {
+  const color = venueColor(type);
+  return divIcon(
+    `<div style="display:flex;align-items:center;justify-content:center;font-size:15px;width:28px;height:28px;border-radius:50%;background:hsl(270 25% 12%);border:2px solid ${color};box-shadow:0 0 10px ${color};">${venueEmoji(type)}</div>`,
     [28, 28],
     [14, 14]
   );
+};

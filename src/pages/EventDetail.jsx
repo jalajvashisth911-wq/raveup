@@ -188,6 +188,16 @@ export default function EventDetail() {
           )}
         </div>
 
+        {/* View Event Map */}
+        <Button
+          onClick={() => navigate(`/events/${event.id}/map`)}
+          className="w-full gradient-primary text-white border-0"
+          size="lg"
+        >
+          <MapPin className="w-4 h-4 mr-2" />
+          View Event Map
+        </Button>
+
         {event.lineup?.length > 0 && (
           <div>
             <h2 className="font-heading text-lg font-bold mb-3">Lineup</h2>

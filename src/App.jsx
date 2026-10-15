@@ -15,6 +15,7 @@ import ResetPassword from '@/pages/ResetPassword';
 import Home from '@/pages/Home';
 import Events from '@/pages/Events';
 import EventDetail from '@/pages/EventDetail';
+import EventFloorPlan from '@/pages/EventFloorPlan';
 import MyCrew from '@/pages/MyCrew';
 import CrewDetail from '@/pages/CrewDetail';
 import EventMap from '@/pages/EventMap';
@@ -58,6 +59,7 @@ const AuthenticatedApp = () => {
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetail />} />
+          <Route path="/events/:id/map" element={<EventFloorPlan />} />
           <Route path="/crew" element={<MyCrew />} />
           <Route path="/crew/:id" element={<CrewDetail />} />
           <Route path="/map" element={<EventMap />} />

@@ -64,6 +64,13 @@
     "floor_plan_image_url": {
       "type": "string"
     },
+    "map_source": {
+      "type": "string"
+    },
+    "map_updated_date": {
+      "type": "string",
+      "format": "date-time"
+    },
     "status": {
       "type": "string",
       "enum": [
