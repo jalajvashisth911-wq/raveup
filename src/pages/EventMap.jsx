@@ -7,77 +7,54 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
 import { eventIcon } from "@/components/map/venueIcons";
-import { PROVINCES, getCities } from "@/lib/canada";
 import EventCard from "@/components/EventCard";
 import FilterDrawer from "@/components/FilterDrawer";
-import { format } from "date-fns";
+import EventTicketButton from "@/components/EventTicketButton";
+import { eventDateLong } from "@/lib/eventStatus";
 import "leaflet/dist/leaflet.css";
 
-const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Underground", "Mixed"];
+const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Psytrance", "Underground", "Mixed"];
 const DATE_PRESETS = [
   { value: "all", label: "All upcoming" },
   { value: "next-30", label: "Next 30 days" },
   { value: "next-90", label: "Next 90 days" },
 ];
 
-const SELECT_CLASS =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
-
-function buildQuery({ search, province, city, genre, datePreset, withCoords }) {
-  const q = { status: "upcoming" };
-  q.lat = withCoords ? { $exists: true } : { $exists: false };
-  if (province) q.province = province;
-  if (city) q.city = city;
-  if (genre) q.genre = genre;
-  if (search.trim()) q.title = { $regex: search.trim(), $options: "i" };
-  if (datePreset !== "all") {
-    const now = new Date();
-    const days = datePreset === "next-30" ? 30 : 90;
-    q.date = { $gte: now.toISOString(), $lt: new Date(now.getTime() + days * 86400000).toISOString() };
-  }
-  return q;
-}
+// Markers only ever use coordinates verified to be inside the City of Toronto,
+// so the map is centred there.
+const TORONTO_POSITION = [43.73, -79.45];
 
 export default function EventMap() {
   const [events, setEvents] = useState([]);
-  const [missingCount, setMissingCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [mode, setMode] = useState("map");
   const [search, setSearch] = useState("");
-  const [province, setProvince] = useState("");
-  const [city, setCity] = useState("");
   const [genre, setGenre] = useState("");
   const [datePreset, setDatePreset] = useState("all");
 
+  // Same server-side records, same eligibility rules, same expiration rules as
+  // the event list — markers can never disagree with the cards.
   const loadEvents = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await base44.entities.Event.filter(
-        buildQuery({ search, province, city, genre, datePreset, withCoords: true }),
-        { sort: "date", limit: 100 }
-      );
-      // Dedupe by event id so no event has duplicate markers.
+      const res = await base44.functions.invoke("getTorontoEvents", {
+        genre,
+        search,
+        datePreset,
+      });
+      const items = res.data?.events || [];
       const seen = new Map();
-      for (const ev of res.items) seen.set(ev.id, ev);
+      for (const item of items) seen.set(item.id, item);
       setEvents([...seen.values()]);
-
-      // Only count missing-coord events when no filters are active — avoids an
-      // extra SDK call on every search keystroke.
-      const hasFilters = search.trim() || province || city || genre || datePreset !== "all";
-      if (hasFilters) {
-        setMissingCount(0);
-      } else {
-        const mc = await base44.entities.Event.count(
-          buildQuery({ search, province, city, genre, datePreset, withCoords: false })
-        ).catch(() => 0);
-        setMissingCount(mc);
-      }
     } catch (e) {
+      setError("We couldn't load the event map right now. Please try again.");
       setEvents([]);
     } finally {
       setLoading(false);
     }
-  }, [search, province, city, genre, datePreset]);
+  }, [search, genre, datePreset]);
 
   useEffect(() => {
     const timer = setTimeout(loadEvents, 350);
@@ -89,41 +66,22 @@ export default function EventMap() {
     ? MAPBOX_TILE_URL
     : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
   const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
-  const cities = getCities(province);
 
   return (
     <div className="px-5 pt-12 pb-6">
-      <h1 className="font-heading text-2xl font-bold mb-1">Events Across Canada</h1>
+      <h1 className="font-heading text-2xl font-bold mb-1">Toronto Event Map</h1>
       <p className="text-sm text-muted-foreground mb-4">
-        Browse every RaveUp event on the map or as a list.
+        Verified RaveUp events across the City of Toronto.
       </p>
 
-      {/* Filters */}
       <div className="space-y-3 mb-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search events..."
+            placeholder="Search events, artists or venues..."
             className="pl-9"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <FilterDrawer
-            label="All provinces"
-            value={province}
-            options={[{ value: "", label: "All provinces" }, ...PROVINCES.map((p) => ({ value: p.value, label: p.label }))]}
-            onChange={(v) => {
-              setProvince(v);
-              setCity("");
-            }}
-          />
-          <FilterDrawer
-            label="All cities"
-            value={city}
-            options={[{ value: "", label: "All cities" }, ...cities.map((c) => ({ value: c, label: c }))]}
-            onChange={setCity}
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -142,42 +100,34 @@ export default function EventMap() {
         </div>
       </div>
 
-      {/* Mode toggle */}
       <div className="flex gap-2 mb-4">
-        <Button
-          size="sm"
-          variant={mode === "map" ? "default" : "secondary"}
-          onClick={() => setMode("map")}
-        >
+        <Button size="sm" variant={mode === "map" ? "default" : "secondary"} onClick={() => setMode("map")}>
           <MapIcon className="w-4 h-4 mr-1.5" />
           Map
         </Button>
-        <Button
-          size="sm"
-          variant={mode === "list" ? "default" : "secondary"}
-          onClick={() => setMode("list")}
-        >
+        <Button size="sm" variant={mode === "list" ? "default" : "secondary"} onClick={() => setMode("list")}>
           <List className="w-4 h-4 mr-1.5" />
           List
         </Button>
       </div>
 
-      {missingCount > 0 && (
-        <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-200">
-            {missingCount} event{missingCount === 1 ? "" : "s"} hidden — missing location data.
-          </p>
-        </div>
-      )}
-
       {loading ? (
         <div className="flex items-center justify-center py-24">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : error ? (
+        <div className="text-center py-14 px-4 rounded-2xl bg-card border border-border/50">
+          <AlertTriangle className="w-5 h-5 text-amber-500 mx-auto mb-2" />
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={loadEvents}>
+            Try again
+          </Button>
+        </div>
       ) : events.length === 0 ? (
-        <div className="text-center py-16 rounded-2xl bg-card border border-border/50">
-          <p className="text-sm text-muted-foreground">No events match your filters.</p>
+        <div className="text-center py-16 rounded-2xl bg-card border border-border/50 px-4">
+          <p className="text-sm text-muted-foreground">
+            No verified Toronto events match these filters, so there is nothing to map yet.
+          </p>
         </div>
       ) : mode === "list" ? (
         <div className="space-y-3">
@@ -191,7 +141,7 @@ export default function EventMap() {
             <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
               <p className="text-xs text-amber-200">
-                Showing free map tiles. Add a Mapbox public token in <code>src/lib/mapboxConfig.js</code> to
+                Showing free CARTO map tiles. Add a Mapbox public token in <code>src/lib/mapboxConfig.js</code> to
                 switch to Mapbox.
               </p>
             </div>
@@ -201,8 +151,8 @@ export default function EventMap() {
             style={{ height: "60vh", minHeight: "380px" }}
           >
             <MapContainer
-              center={[56.13, -106.35]}
-              zoom={4}
+              center={TORONTO_POSITION}
+              zoom={11}
               scrollWheelZoom
               zoomControl={false}
               style={{ height: "100%", width: "100%", background: "#0d0d1a" }}
@@ -214,50 +164,43 @@ export default function EventMap() {
                 zoomOffset={configured ? -1 : 0}
               />
               <ZoomControl position="bottomright" />
-              {events.map(
-                (ev) =>
-                  ev.lat &&
-                  ev.lng && (
-                    <Marker key={ev.id} position={[ev.lat, ev.lng]} icon={eventIcon}>
-                      <Popup>
-                        <div style={{ minWidth: "200px", color: "#333" }}>
-                          {ev.image_url && (
-                            <img
-                              src={ev.image_url}
-                              alt=""
-                              style={{
-                                width: "100%",
-                                height: "80px",
-                                objectFit: "cover",
-                                borderRadius: "8px",
-                                marginBottom: "6px",
-                              }}
-                            />
-                          )}
-                          <strong style={{ fontSize: "13px" }}>{ev.title}</strong>
-                          <div style={{ fontSize: "11px", color: "#666", marginTop: "2px" }}>
-                            {format(new Date(ev.date), "EEE, MMM d, yyyy")}
-                          </div>
-                          <div style={{ fontSize: "11px", color: "#666" }}>
-                            {ev.venue} · {ev.city}
-                          </div>
-                          <Link
-                            to={`/events/${ev.id}`}
-                            style={{
-                              display: "inline-block",
-                              marginTop: "6px",
-                              fontSize: "11px",
-                              color: "#7c3aed",
-                              fontWeight: 600,
-                            }}
-                          >
-                            View Event →
-                          </Link>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  )
-              )}
+              {events.map((ev) => (
+                <Marker key={ev.id} position={[ev.lat, ev.lng]} icon={eventIcon}>
+                  <Popup>
+                    <div style={{ minWidth: "200px", color: "#333" }}>
+                      {ev.image_url && (
+                        <img
+                          src={ev.image_url}
+                          alt=""
+                          style={{
+                            width: "100%",
+                            height: "80px",
+                            objectFit: "cover",
+                            borderRadius: "8px",
+                            marginBottom: "6px",
+                          }}
+                        />
+                      )}
+                      <strong style={{ fontSize: "13px" }}>{ev.title}</strong>
+                      <div style={{ fontSize: "11px", color: "#666", marginTop: "2px" }}>
+                        {eventDateLong(ev.date)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#666" }}>
+                        {ev.venue} · {ev.city}
+                      </div>
+                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap" }}>
+                        <Link
+                          to={`/events/${ev.id}`}
+                          style={{ fontSize: "11px", color: "#7c3aed", fontWeight: 600 }}
+                        >
+                          View Event →
+                        </Link>
+                        <EventTicketButton event={ev} />
+                      </div>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
             </MapContainer>
           </div>
           <p className="text-xs text-muted-foreground">

@@ -14,16 +14,27 @@
     },
     "end_date": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "description": "Verified end time. Overnight / multi-day events stay active until this time."
+    },
+    "timezone": {
+      "type": "string",
+      "default": "America/Toronto",
+      "description": "IANA timezone used to display the event dates and times."
     },
     "venue": {
       "type": "string"
     },
     "address": {
-      "type": "string"
+      "type": "string",
+      "description": "Full venue address, including the postal code when known."
     },
     "city": {
       "type": "string"
+    },
+    "municipality": {
+      "type": "string",
+      "description": "Verified municipality, e.g. Toronto. Used for Toronto-only eligibility."
     },
     "province": {
       "type": "string"
@@ -31,6 +42,12 @@
     "country": {
       "type": "string",
       "default": "Canada"
+    },
+    "lat": {
+      "type": "number"
+    },
+    "lng": {
+      "type": "number"
     },
     "genre": {
       "type": "string",
@@ -42,9 +59,56 @@
         "Dubstep",
         "Hardstyle",
         "EDM",
+        "Psytrance",
         "Underground",
         "Mixed"
       ]
+    },
+    "lineup": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "organizer": {
+      "type": "string",
+      "description": "Verified organizer / promoter name."
+    },
+    "event_url": {
+      "type": "string",
+      "description": "Official event page URL."
+    },
+    "ticket_url": {
+      "type": "string",
+      "description": "Official ticket purchase or registration URL."
+    },
+    "ticket_provider": {
+      "type": "string",
+      "description": "e.g. Ticketmaster, Eventbrite, Resident Advisor, organizer."
+    },
+    "ticket_status": {
+      "type": "string",
+      "enum": [
+        "unknown",
+        "not_started",
+        "on_sale",
+        "sold_out",
+        "free",
+        "registration",
+        "unavailable"
+      ],
+      "default": "unknown",
+      "description": "Only set when verified from the official source."
+    },
+    "price_min": {
+      "type": "number"
+    },
+    "price_max": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string",
+      "default": "CAD"
     },
     "image_url": {
       "type": "string"
@@ -63,18 +127,18 @@
         "pending",
         "found",
         "not_found",
+        "needs_review",
         "removed"
       ],
       "default": "pending"
     },
+    "artwork_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "An admin has confirmed the image is genuine event artwork for this event (not a venue or organizer logo)."
+    },
     "description": {
       "type": "string"
-    },
-    "lineup": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
     },
     "venue_map_url": {
       "type": "string"
@@ -89,11 +153,27 @@
       "type": "string",
       "format": "date-time"
     },
+    "publication_status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "pending_review",
+        "published",
+        "archived"
+      ],
+      "default": "pending_review",
+      "description": "Only published events are shown in the public feed."
+    },
     "status": {
       "type": "string",
       "enum": [
         "upcoming",
-        "past"
+        "past",
+        "postponed",
+        "cancelled",
+        "sold_out",
+        "expired",
+        "archived"
       ],
       "default": "upcoming"
     },
@@ -101,11 +181,22 @@
       "type": "boolean",
       "default": false
     },
-    "lat": {
-      "type": "number"
+    "source_id": {
+      "type": "string",
+      "description": "Stable identifier from the originating source, used for duplicate detection."
     },
-    "lng": {
-      "type": "number"
+    "source_name": {
+      "type": "string",
+      "description": "Which source this record came from, e.g. organizer site, Resident Advisor."
+    },
+    "source_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the record was last verified against an official source."
+    },
+    "last_refreshed_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

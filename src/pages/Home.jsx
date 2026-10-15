@@ -7,7 +7,6 @@ import CrewCard from "@/components/CrewCard";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
-import { COUNTRY, ALL_CITIES } from "@/lib/canada";
 
 export default function Home() {
   const { user } = useAuth();
@@ -22,20 +21,12 @@ export default function Home() {
 
   const loadData = async () => {
     try {
-      const events = await base44.entities.Event.filter(
-        { status: "upcoming", featured: true, country: COUNTRY },
-        { sort: "date", limit: 10 }
-      );
-      setFeaturedEvents(events.items);
-
-      const userCity = ALL_CITIES.includes(user?.data?.city) ? user.data.city : "";
-      if (userCity) {
-        const nearby = await base44.entities.Event.filter(
-          { status: "upcoming", country: COUNTRY, city: userCity },
-          { sort: "date", limit: 5 }
-        );
-        setNearbyEvents(nearby.items);
-      }
+      // The public feed comes from the server-side Toronto eligibility gate, so the
+      // homepage can never surface an unverified or out-of-region event.
+      const feed = await base44.functions.invoke("getTorontoEvents", {});
+      const eligible = feed.data?.events || [];
+      setFeaturedEvents(eligible.filter((event) => event.featured).slice(0, 10));
+      setNearbyEvents(eligible.filter((event) => !event.featured).slice(0, 5));
 
       if (user) {
         const memberships = await base44.entities.CrewMembership.filter(
@@ -117,6 +108,13 @@ export default function Home() {
                 <div key={i} className="w-72 h-44 rounded-2xl bg-card animate-pulse shrink-0" />
               ))}
             </div>
+          ) : featuredEvents.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-card border border-border/50">
+              <p className="text-sm text-muted-foreground">
+                No verified Toronto events yet. Events appear here once their venue, artwork and official
+                ticket link have been confirmed.
+              </p>
+            </div>
           ) : (
             <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5">
               {featuredEvents.map((event) => (
@@ -130,7 +128,7 @@ export default function Home() {
         {nearbyEvents.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-heading text-xl font-bold">Near You in {user.data.city}</h2>
+              <h2 className="font-heading text-xl font-bold">More in Toronto</h2>
               <Link to="/events" className="text-xs text-primary font-medium">
                 See all
               </Link>

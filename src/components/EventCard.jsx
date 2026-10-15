@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
 import { MapPin, CalendarDays } from "lucide-react";
-import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import EventImage from "@/components/EventImage";
+import EventTicketButton from "@/components/EventTicketButton";
+import { eventDateShort } from "@/lib/eventStatus";
 
 const GENRE_STYLES = {
   Techno: "bg-fuchsia-500/20 text-fuchsia-300",
@@ -39,24 +40,27 @@ export default function EventCard({ event, variant = "default" }) {
               <div className="flex items-center gap-3 text-xs text-white/80">
                 <span className="flex items-center gap-1">
                   <CalendarDays className="w-3 h-3" />
-                  {format(new Date(event.date), "MMM d")}
+                  {eventDateShort(event.date)}
                 </span>
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3 h-3" />
                   {event.city}
                 </span>
               </div>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  navigate(`/events/${event.id}/map`);
-                }}
-                className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/15 text-white border border-white/30 backdrop-blur-sm hover:bg-white/25 transition-colors"
-              >
-                <MapPin className="w-3 h-3" />
-                Map
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <EventTicketButton event={event} asButton />
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigate(`/events/${event.id}/map`);
+                  }}
+                  className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/15 text-white border border-white/30 backdrop-blur-sm hover:bg-white/25 transition-colors"
+                >
+                  <MapPin className="w-3 h-3" />
+                  Map
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -77,17 +81,18 @@ export default function EventCard({ event, variant = "default" }) {
           </span>
         </div>
         <p className="text-xs text-muted-foreground mt-1 truncate">{event.venue}</p>
-        <div className="flex items-center justify-between gap-2 mt-2">
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <CalendarDays className="w-3 h-3" />
-              {format(new Date(event.date), "MMM d, yyyy")}
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3" />
-              {event.city}
-            </span>
-          </div>
+        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <CalendarDays className="w-3 h-3" />
+            {eventDateShort(event.date)}
+          </span>
+          <span className="flex items-center gap-1 truncate">
+            <MapPin className="w-3 h-3" />
+            {event.city}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 mt-2">
+          <EventTicketButton event={event} asButton />
           <button
             onClick={(e) => {
               e.preventDefault();

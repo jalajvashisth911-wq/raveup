@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { MapPin, CalendarDays, Clock, Users, User, Compass, Plus, Check } from "lucide-react";
+import { MapPin, CalendarDays, Clock, Users, User, Compass, Plus, Check, AlertTriangle, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CreateCrewDialog from "@/components/CreateCrewDialog";
 import RsvpButtons from "@/components/RsvpButtons";
@@ -15,6 +15,18 @@ import { format } from "date-fns";
 import EnrichVenueButton from "@/components/EnrichVenueButton";
 import EventImage from "@/components/EventImage";
 import EventImageManager from "@/components/EventImageManager";
+import EventTicketButton from "@/components/EventTicketButton";
+import {
+  eventDateLong,
+  eventTime,
+  eventStatusNotice,
+  isEventFinished,
+  isValidExternalUrl,
+  mapsUrl,
+  priceLabel,
+  ticketCta,
+  ticketStatusLabel,
+} from "@/lib/eventStatus";
 
 const GOING_OPTIONS = [
   { value: "with-friends", icon: Users, title: "I'm going with friends", desc: "Create a crew and invite your group" },
@@ -119,7 +131,13 @@ export default function EventDetail() {
   }
 
   const crewLocked = isCrewLocked(event.date);
+  const eventFinished = isEventFinished(event);
   const hasActiveCrew = myMemberships.some((m) => m.status === "pending" || m.status === "accepted");
+  const statusNotice = eventStatusNotice(event);
+  const cta = ticketCta(event);
+  const price = priceLabel(event);
+  const ticketStatus = ticketStatusLabel(event);
+  const venueMapsUrl = mapsUrl(event);
 
   return (
     <div>
@@ -149,19 +167,36 @@ export default function EventDetail() {
           {event.subtitle && <p className="text-muted-foreground text-sm mt-1">{event.subtitle}</p>}
         </div>
 
+        {statusNotice && (
+          <div className={cn("p-3.5 rounded-2xl border flex items-start gap-2", statusNotice.className)}>
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-semibold">{statusNotice.label}</p>
+              <p className="text-xs opacity-80 mt-0.5">{statusNotice.message}</p>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2 text-muted-foreground">
             <CalendarDays className="w-4 h-4 text-primary" />
-            {format(new Date(event.date), "EEE, MMM d")}
+            {eventDateLong(event.date)}
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <Clock className="w-4 h-4 text-primary" />
-            {format(new Date(event.date), "h:mm a")}
+            {eventTime(event.date)}
+            {event.end_date ? ` – ${eventTime(event.end_date)}` : ""}
           </div>
           <div className="flex items-center gap-2 text-muted-foreground">
             <MapPin className="w-4 h-4 text-primary" />
             {event.venue}, {event.city}
           </div>
+          {event.organizer && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Users className="w-4 h-4 text-primary" />
+              {event.organizer}
+            </div>
+          )}
         </div>
 
         {event.description && (
@@ -181,16 +216,30 @@ export default function EventDetail() {
                 {event.city}
                 {event.province ? `, ${event.province}` : ""}
               </p>
-              {event.venue_map_url && (
-                <a
-                  href={event.venue_map_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-accent font-medium mt-2 hover:underline"
-                >
-                  Official venue map ↗
-                </a>
-              )}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
+                {venueMapsUrl && (
+                  <a
+                    href={venueMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Open address in Maps
+                  </a>
+                )}
+                {event.venue_map_url && (
+                  <a
+                    href={event.venue_map_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Official venue map
+                  </a>
+                )}
+              </div>
             </div>
           </div>
           {user?.role === "admin" && (
@@ -202,6 +251,57 @@ export default function EventDetail() {
             </div>
           )}
         </div>
+
+        {/* Tickets */}
+        {(cta || price || ticketStatus || event.ticket_provider) && (
+          <div className="p-4 rounded-2xl bg-card border border-border/50">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <p className="text-sm font-medium">Tickets</p>
+                <p className="text-xs text-muted-foreground">
+                  {price || ticketStatus || "Ticket information has not been verified yet"}
+                </p>
+              </div>
+              {event.ticket_provider && (
+                <span className="text-[10px] text-muted-foreground shrink-0 pt-0.5">{event.ticket_provider}</span>
+              )}
+            </div>
+            {cta ? (
+              <>
+                <EventTicketButton event={event} size="lg" className="w-full" />
+                <p className="text-[11px] text-muted-foreground mt-2">{cta.note}</p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Ticket availability could not be verified. Check the official event page before travelling.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3">
+              {isValidExternalUrl(event.event_url) && (
+                <a
+                  href={event.event_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Official event page
+                </a>
+              )}
+              {isValidExternalUrl(event.ticket_url) && (
+                <a
+                  href={event.ticket_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Ticket page
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
         {user?.role === "admin" && (
           <div className="p-4 rounded-2xl bg-card border border-border/50">
@@ -282,13 +382,15 @@ export default function EventDetail() {
         {/* Create Crew */}
         <Button
           onClick={() => setShowCreate(true)}
-          disabled={crewLocked || hasActiveCrew || !!suspension}
+          disabled={crewLocked || hasActiveCrew || !!suspension || eventFinished}
           className="w-full gradient-primary text-white border-0"
           size="lg"
         >
           <Plus className="w-4 h-4 mr-2" />
           {suspension
             ? "Suspended"
+            : eventFinished
+            ? "Event has ended"
             : crewLocked
             ? "Crews Locked"
             : hasActiveCrew
