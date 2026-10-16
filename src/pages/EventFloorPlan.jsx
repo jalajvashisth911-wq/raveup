@@ -19,12 +19,12 @@ import { getDisplayName } from "@/lib/userUtils";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
 import {
   eventIcon,
-  buddyIcon,
   venueIcon,
   meetupIcon,
   VENUE_CATEGORIES,
   venueLabel,
 } from "@/components/map/venueIcons";
+import { characterIcon } from "@/components/map/characterIcons";
 import { isChatClosed } from "@/lib/crewLock";
 import { mapsUrl, eventDateShort } from "@/lib/eventStatus";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
@@ -425,7 +425,12 @@ export default function EventFloorPlan() {
 
               {/* Crew members who are sharing their location right now */}
               {activeBuddies.map((loc) => (
-                <Marker key={loc.id} position={[loc.lat, loc.lng]} icon={buddyIcon}>
+                <Marker
+                  key={loc.id}
+                  position={[loc.lat, loc.lng]}
+                  icon={characterIcon(loc.avatar, { isSelf: loc.created_by_id === user?.id })}
+                  zIndexOffset={600}
+                >
                   <Popup>
                     <div style={{ color: "#333" }}>{loc.user_name}</div>
                   </Popup>

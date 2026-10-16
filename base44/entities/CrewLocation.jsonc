@@ -8,6 +8,10 @@
     "user_name": {
       "type": "string"
     },
+    "avatar": {
+      "type": "string",
+      "description": "Id of the 3D character this member picked for the map, so their crew sees the same character standing at their spot."
+    },
     "lat": {
       "type": "number"
     },

@@ -25,6 +25,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import UserAvatar from "@/components/UserAvatar";
+import CharacterPicker from "@/components/CharacterPicker";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -327,6 +328,9 @@ export default function Profile() {
           }}
         />
       </div>
+
+      {/* Map character */}
+      <CharacterPicker />
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 mb-6">

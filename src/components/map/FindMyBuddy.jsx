@@ -5,6 +5,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { isChatClosed } from "@/lib/crewLock";
+import { getCharacter } from "@/lib/characters";
+import { Image } from "@/components/ui/image";
 
 // Explicit, revocable crew location sharing ("Find My Buddy").
 // OFF by default, starts only on tap, scoped to this crew's members via the
@@ -45,6 +47,9 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
         const { latitude, longitude } = pos.coords;
         try {
           const members = crew.member_ids || [];
+          // The character they picked travels with the position, so the crew sees
+          // a face they recognise instead of a dot.
+          const avatar = user?.data?.character_avatar || null;
           const existing = await base44.entities.CrewLocation.filter(
             { crew_id: crew.id, created_by_id: user.id },
             { limit: 1 }
@@ -54,6 +59,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
               lat: latitude,
               lng: longitude,
               members,
+              avatar,
             });
           } else {
             await base44.entities.CrewLocation.create({
@@ -62,6 +68,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
               lat: latitude,
               lng: longitude,
               members,
+              avatar,
             });
           }
           toast({ title: "Location shared with your crew 📍" });
@@ -135,9 +142,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
         </div>
       ) : activeLocations.length === 0 ? (
         <div className="p-4 rounded-xl bg-card border border-border/50 text-center">
-          <p className="text-sm text-muted-foreground">
-            No crew members are sharing their location right now. Tap “Share My Location” to start.
-          </p>
+          <p className="text-sm text-muted-foreground">Nobody's sharing a location right now.</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -147,9 +152,19 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
               onClick={() => onLocationsChange?.(locations, loc)}
               className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50 hover:border-accent/30 transition-colors text-left"
             >
-              <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
-                <Navigation className="w-4 h-4 text-accent" />
-              </div>
+              {getCharacter(loc.avatar) ? (
+                <div className="w-9 h-9 rounded-full overflow-hidden border border-accent/40 shrink-0">
+                  <Image
+                    src={getCharacter(loc.avatar).image}
+                    alt={loc.user_name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
+                  <Navigation className="w-4 h-4 text-accent" />
+                </div>
+              )}
               <div className="flex-1">
                 <p className="text-sm font-medium">
                   {loc.user_name}
@@ -157,9 +172,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
                     <span className="text-xs text-muted-foreground ml-1">(you)</span>
                   )}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {loc.lat.toFixed(4)}, {loc.lng.toFixed(4)}
-                </p>
+                <p className="text-xs text-muted-foreground">Sharing now · tap to show them on the map</p>
               </div>
             </button>
           ))}

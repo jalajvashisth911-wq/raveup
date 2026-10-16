@@ -6,16 +6,15 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // decide which crews, pins and shared locations can be read at all, so a crew
 // the member does not belong to is never even looked at.
 //
-// The distances and compass directions are computed here, in code, because a
-// language model must never be asked to work out which way a member is from a
-// bar: the brief hands it facts it can repeat.
+// How close something is gets worked out here, in code, and handed over in plain
+// words ("a short walk from Stage B"). Deliberately vague: a member needs to know
+// which way to head, not a measurement, so no metres, bearings or coordinates
+// ever reach the agent or the member.
 
 const SHARING_HOURS_AFTER_EVENT = 24; // mirrors the app's Find My Buddy window
 const MAX_POINTS = 200;
 
-const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const toRad = (deg: number) => (deg * Math.PI) / 180;
-const toDeg = (rad: number) => (rad * 180) / Math.PI;
 
 function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const earth = 6371000;
@@ -27,46 +26,40 @@ function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number):
   return 2 * earth * Math.asin(Math.sqrt(h));
 }
 
-function bearingDegrees(aLat: number, aLng: number, bLat: number, bLng: number): number {
-  const y = Math.sin(toRad(bLng - aLng)) * Math.cos(toRad(bLat));
-  const x =
-    Math.cos(toRad(aLat)) * Math.sin(toRad(bLat)) -
-    Math.sin(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.cos(toRad(bLng - aLng));
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+// Round wording on purpose, never a figure.
+function sayProximity(meters: number): string {
+  if (meters < 40) return 'right by';
+  if (meters < 120) return 'a short walk from';
+  if (meters < 350) return 'a few minutes walk from';
+  return 'across the venue from';
 }
 
-// Rounded the way a person would say it out loud, never false precision.
-function sayDistance(meters: number): string {
-  if (meters < 100) return `${Math.max(5, Math.round(meters / 5) * 5)} m`;
-  if (meters < 1000) return `${Math.round(meters / 25) * 25} m`;
-  return `${(Math.round(meters / 100) / 10).toFixed(1)} km`;
+function sayAgo(minutes: number | null): string {
+  if (minutes === null) return 'at an unknown time';
+  if (minutes < 2) return 'just now';
+  if (minutes < 10) return 'a few minutes ago';
+  if (minutes < 45) return 'a while ago';
+  return 'over an hour ago';
 }
 
 function pointName(point: any): string {
   return point?.label || String(point?.type || 'venue point').replace(/_/g, ' ');
 }
 
-// Where a place sits relative to the venue point nearest to it.
+// How close a spot is to the venue place nearest to it, in plain words only.
 function nearestPoint(points: any[], lat: number, lng: number) {
   let best: any = null;
   for (const point of points) {
     if (typeof point.lat !== 'number' || typeof point.lng !== 'number') continue;
     const distance = distanceMeters(lat, lng, point.lat, point.lng);
-    if (!best || distance < best.distance_m) {
-      best = {
-        point,
-        distance_m: distance,
-        direction: COMPASS[Math.round(bearingDegrees(point.lat, point.lng, lat, lng) / 45) % 8],
-      };
-    }
+    if (!best || distance < best.distance) best = { point, distance };
   }
   if (!best) return null;
   return {
     venue_point: pointName(best.point),
     venue_point_type: best.point.type,
-    distance: sayDistance(best.distance_m),
-    direction: best.direction,
-    description: `${sayDistance(best.distance_m)} ${best.direction} of ${pointName(best.point)}`,
+    proximity: sayProximity(best.distance),
+    description: `${sayProximity(best.distance)} ${pointName(best.point)}`,
   };
 }
 
@@ -211,7 +204,7 @@ export default async function (req: Request): Promise<Response> {
     });
     if (crewPins.some((p) => p.placed_on === 'venue_map_image')) {
       notes.push(
-        'Some crew pins sit on the venue map image and have no coordinates, so they are described by map position instead of distance.'
+        'Some crew pins sit on the venue map image and have no coordinates, so they are described by the part of the map they are on.'
       );
     }
 
@@ -223,7 +216,7 @@ export default async function (req: Request): Promise<Response> {
         is_caller: loc.created_by_id === user.id,
         relation,
         updated: {
-          minutes_ago: minutes,
+          ago: sayAgo(minutes),
           stale: minutes === null || minutes > 15,
         },
       };
@@ -238,7 +231,7 @@ export default async function (req: Request): Promise<Response> {
     }));
 
     if (sharingOpen && locations.length === 0) {
-      notes.push('Nobody in this crew is sharing a live location right now.');
+      notes.push('Nobody in this crew is sharing a live position right now.');
     }
 
     return Response.json({
@@ -251,7 +244,6 @@ export default async function (req: Request): Promise<Response> {
         event_date: target.event_date || null,
         member_count: (target.member_ids || []).length,
         members,
-        not_sharing: members.filter((m) => !m.sharing_location).map((m) => m.name),
       },
       event: event
         ? {
@@ -280,8 +272,6 @@ export default async function (req: Request): Promise<Response> {
       sharing_window_open: sharingOpen,
       notes,
       your_crews: yourCrews,
-      how_to_be_found:
-        'A member becomes visible to their crew by tapping "Share My Location with Crew" on this event map.',
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
