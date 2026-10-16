@@ -288,7 +288,7 @@ export default function CrewDetail() {
           <Link to={`/events/${crew.event_id}/map?crew=${crew.id}`}>
             <Button className="w-full mb-3 gradient-primary text-white border-0">
               <MapPin className="w-4 h-4 mr-2" />
-              Event Map &amp; Crew Pins
+              Meetup &amp; Event Map
             </Button>
           </Link>
 

@@ -22,7 +22,11 @@
         "water",
         "food",
         "bar",
-        "meeting"
+        "meeting",
+        "info",
+        "coat_check",
+        "accessible",
+        "assembly"
       ],
       "default": "meeting"
     },
@@ -31,11 +35,19 @@
     },
     "x": {
       "type": "number",
-      "description": "Horizontal position on the official event map image, 0 to 1 from the left edge."
+      "description": "Horizontal position on the event's official map image, 0 to 1 from the left edge. Set for pins dropped on the map image."
     },
     "y": {
       "type": "number",
-      "description": "Vertical position on the official event map image, 0 to 1 from the top edge."
+      "description": "Vertical position on the event's official map image, 0 to 1 from the top edge. Set for pins dropped on the map image."
+    },
+    "lat": {
+      "type": "number",
+      "description": "Latitude of a pin dropped on the street map, for events with no official map image."
+    },
+    "lng": {
+      "type": "number",
+      "description": "Longitude of a pin dropped on the street map, for events with no official map image."
     },
     "user_name": {
       "type": "string"
@@ -50,9 +62,7 @@
   },
   "required": [
     "crew_id",
-    "event_id",
-    "x",
-    "y"
+    "event_id"
   ],
   "rls": {
     "read": {

@@ -16,7 +16,7 @@
       "ends_after_count": null
     }
   },
-  "description": "Finds the official map each event's venue or organiser publishes on their own site, so every event opens on a map of that event instead of a generic street map.",
+  "description": "Keeps every event mappable: resolves the coordinates of events whose source supplied none, then finds the official map the venue or organiser publishes on their own site. Runs every three hours.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -25,6 +25,22 @@
       "namespace": "base44"
     },
     "do": [
+      {
+        "resolve_coordinates": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "geocodeEventVenues",
+            "args": {
+              "limit": 5
+            }
+          },
+          "then": "find_maps",
+          "x-base44": {
+            "title": "Resolve venue coordinates",
+            "description": "Geocodes verified addresses"
+          }
+        }
+      },
       {
         "find_maps": {
           "call": "invoke_backend_function",

@@ -49,6 +49,21 @@
     "lng": {
       "type": "number"
     },
+    "geocode_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "geocoded",
+        "failed"
+      ],
+      "default": "pending",
+      "description": "Whether the venue coordinates came from the source, were resolved by geocoding the verified address, or could not be resolved and need an admin correction."
+    },
+    "geocoded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the venue address was last geocoded."
+    },
     "genre": {
       "type": "string",
       "enum": [
@@ -169,6 +184,15 @@
     "map_updated_date": {
       "type": "string",
       "format": "date-time"
+    },
+    "map_checked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time this event's map data was checked against its venue and address."
+    },
+    "map_venue_key": {
+      "type": "string",
+      "description": "The venue, address and coordinates the stored map was verified against. When they change the map is looked up again, so a map is never kept for a venue it no longer describes."
     },
     "publication_status": {
       "type": "string",

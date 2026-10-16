@@ -23,6 +23,7 @@ const BATCH_MAX = 8;
 const PAGE_SCAN_LIMIT = 3;
 const MIN_MAP_BYTES = 8000; // smaller than this is an icon, not a map
 const RECHECK_DAYS = 7;
+const STALE_SAMPLE = 10; // stored maps re-checked against their venue each run
 
 // A venue with no published map today is only worth searching again later —
 // venues and promoters do publish maps after the fact.
@@ -31,6 +32,15 @@ function isFreshMiss(event: any): boolean {
   const checkedAt = Date.parse(event.map_updated_date);
   if (Number.isNaN(checkedAt)) return false;
   return Date.now() - checkedAt < RECHECK_DAYS * 24 * 60 * 60 * 1000;
+}
+
+// The venue, address and coordinates a stored map was verified against. When any
+// of them changes — an admin correcting a venue, or the importer refreshing an
+// event that has moved — the key stops matching and the map is looked up again.
+function venueKey(event: any): string {
+  return [event?.venue, event?.address, event?.lat, event?.lng]
+    .map((value) => (value === null || value === undefined ? '' : String(value).trim().toLowerCase()))
+    .join('|');
 }
 
 function httpUrls(...values: any[]): string[] {
@@ -48,8 +58,13 @@ function httpUrls(...values: any[]): string[] {
 async function findMapImage(event: any, research: any, mapKind: string) {
   const pages = httpUrls(research?.map_page_url, event.event_url, event.ticket_url).slice(0, PAGE_SCAN_LIMIT);
 
-  // 1. A direct image URL from research, confirmed by fetching it.
-  const direct = httpUrls(research?.map_image_url)[0];
+  // 1. A direct image URL from research, confirmed by fetching it. Some venues
+  // publish a capacity chart or a poster next to the real map and research can
+  // offer that instead, so those are rejected here and the page scan below finds
+  // the actual map.
+  const direct = httpUrls(research?.map_image_url).filter(
+    (url) => !/(capacity|poster|flyer|hero|banner|photo|logo)/i.test(url)
+  )[0];
   if (direct) {
     const probe = await probeImage(direct);
     const bigEnough = probe.size === 0 || probe.size >= MIN_MAP_BYTES;
@@ -121,9 +136,12 @@ Hard rules:
   const kind = String(research?.map_kind || 'none').toLowerCase();
   const found = kind === 'none' ? null : await findMapImage(event, research, kind);
 
+  const checkedAt = new Date().toISOString();
   const updates: any = {
     map_status: found?.image ? 'found' : 'not_found',
-    map_updated_date: new Date().toISOString(),
+    map_updated_date: checkedAt,
+    map_checked_at: checkedAt,
+    map_venue_key: venueKey(event),
   };
 
   if (found?.image) {
@@ -171,13 +189,16 @@ export default async function (req: Request): Promise<Response> {
     const eventId = String(body?.event_id || '').trim();
     const limit = Math.min(Math.max(Number(body?.limit) || BATCH_DEFAULT, 1), BATCH_MAX);
 
-    let events: any[] = [];
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const byId = new Map<string, any>();
+    const mustResolve = new Set<string>();
+
     if (eventId) {
       const event = await base44.asServiceRole.entities.Event.get(eventId).catch(() => null);
       if (!event) return Response.json({ error: 'Event not found' }, { status: 404 });
-      events = [event];
+      byId.set(event.id, event);
+      if (force) mustResolve.add(event.id);
     } else {
-      const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const page = await base44.asServiceRole.entities.Event.filter(
         {
           publication_status: 'published',
@@ -185,17 +206,58 @@ export default async function (req: Request): Promise<Response> {
           map_status: { $ne: 'found' },
           date: { $gte: cutoff },
         },
-        // Over-read, then skip the ones already checked recently and found to
-        // have no published map, so no search credits are spent twice on them.
-        { sort: 'date', limit: limit * 3 }
+        // Over-read generously, then skip the ones already checked recently and
+        // found to have no published map: those are left at the front of the
+        // queue by date, and without the wide read they would starve every
+        // event behind them, so no search credits are spent twice on them.
+        { sort: 'date', limit: Math.min(limit * 10, 60) }
       );
-      events = (page?.items || []).filter((event) => !isFreshMiss(event)).slice(0, limit);
+      for (const event of (page?.items || []).filter((item) => !isFreshMiss(item)).slice(0, limit)) {
+        byId.set(event.id, event);
+      }
+
+      // A map that was already found can still go stale: an admin can correct a
+      // venue, or the importer can refresh an event that has moved. Each run
+      // re-checks the maps that have gone longest without a check, so a map is
+      // never kept for a venue it no longer describes.
+      const stale = await base44.asServiceRole.entities.Event.filter(
+        {
+          publication_status: 'published',
+          status: 'upcoming',
+          date: { $gte: cutoff },
+          map_status: { $in: ['found', 'not_found'] },
+        },
+        { sort: 'map_checked_at', limit: STALE_SAMPLE }
+      );
+
+      const unchanged = [];
+      for (const candidate of stale?.items || []) {
+        const keyMatches = candidate.map_venue_key && venueKey(candidate) === candidate.map_venue_key;
+        // Nothing stored and never searched under the current scheme: the queue
+        // above decides when to search it.
+        const neverSearched = !candidate.map_venue_key && !candidate.floor_plan_image_url;
+        if (keyMatches || neverSearched) {
+          unchanged.push({ id: candidate.id, map_checked_at: new Date().toISOString() });
+          continue;
+        }
+
+        await base44.asServiceRole.entities.Event.update(candidate.id, {
+          map_status: 'pending',
+          floor_plan_image_url: '',
+          venue_map_url: '',
+          map_source: '',
+        });
+        byId.set(candidate.id, { ...candidate, map_status: 'pending', floor_plan_image_url: '' });
+        mustResolve.add(candidate.id);
+      }
+      if (unchanged.length) await base44.asServiceRole.entities.Event.bulkUpdate(unchanged);
     }
 
+    const events = [...byId.values()];
     const results: any[] = [];
     for (const event of events) {
       try {
-        results.push(await resolveMap(base44, event, force));
+        results.push(await resolveMap(base44, event, force || mustResolve.has(event.id)));
       } catch (error) {
         results.push({ event_id: event.id, title: event.title, status: 'error', error: error.message });
       }

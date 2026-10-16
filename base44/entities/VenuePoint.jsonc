@@ -16,7 +16,11 @@
         "water",
         "food",
         "bar",
-        "meeting"
+        "meeting",
+        "info",
+        "coat_check",
+        "accessible",
+        "assembly"
       ]
     },
     "label": {

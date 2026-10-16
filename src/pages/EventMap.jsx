@@ -1,16 +1,15 @@
-import { useState, useEffect, useCallback } from "react";
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from "react-leaflet";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
 import { Search, List, Map as MapIcon, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
-import { eventIcon } from "@/components/map/venueIcons";
+import MapClusterLayer from "@/components/map/MapClusterLayer";
+import EventMapLegend from "@/components/map/EventMapLegend";
+import SelectedEventCard from "@/components/map/SelectedEventCard";
 import EventCard from "@/components/EventCard";
 import FilterDrawer from "@/components/FilterDrawer";
-import EventTicketButton from "@/components/EventTicketButton";
-import { eventDateLong } from "@/lib/eventStatus";
 import "leaflet/dist/leaflet.css";
 
 const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Psytrance", "Underground", "Mixed"];
@@ -32,6 +31,8 @@ export default function EventMap() {
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("");
   const [datePreset, setDatePreset] = useState("all");
+  const [selectedId, setSelectedId] = useState(null);
+  const reloadTimer = useRef(null);
 
   // Same server-side records, same eligibility rules, same expiration rules as
   // the event list — markers can never disagree with the cards.
@@ -61,6 +62,22 @@ export default function EventMap() {
     return () => clearTimeout(timer);
   }, [loadEvents]);
 
+  // An event that is imported, edited, cancelled or removed shows up here on its
+  // own: the feed is re-read from the server, which is the only place the
+  // publication rules are applied, so a cancelled event leaves the map too.
+  useEffect(() => {
+    const unsubscribe = base44.entities.Event.subscribe(() => {
+      clearTimeout(reloadTimer.current);
+      reloadTimer.current = setTimeout(loadEvents, 800);
+    });
+    return () => {
+      clearTimeout(reloadTimer.current);
+      unsubscribe();
+    };
+  }, [loadEvents]);
+
+  const selected = events.find((event) => event.id === selectedId) || null;
+
   const configured = isMapboxConfigured();
   const tileUrl = configured
     ? MAPBOX_TILE_URL
@@ -71,7 +88,7 @@ export default function EventMap() {
     <div className="px-5 pt-12 pb-6">
       <h1 className="font-heading text-2xl font-bold mb-1">Toronto Event Map</h1>
       <p className="text-sm text-muted-foreground mb-4">
-        Verified RaveUp events across the City of Toronto.
+        Verified RaveUp events across the City of Toronto, each placed at its real venue.
       </p>
 
       <div className="space-y-3 mb-4">
@@ -146,8 +163,9 @@ export default function EventMap() {
               </p>
             </div>
           )}
+
           <div
-            className="rounded-2xl overflow-hidden border border-border/50 mb-3"
+            className="rounded-2xl overflow-hidden border border-border/50"
             style={{ height: "60vh", minHeight: "380px" }}
           >
             <MapContainer
@@ -164,48 +182,17 @@ export default function EventMap() {
                 zoomOffset={configured ? -1 : 0}
               />
               <ZoomControl position="bottomright" />
-              {events.map((ev) => (
-                <Marker key={ev.id} position={[ev.lat, ev.lng]} icon={eventIcon}>
-                  <Popup>
-                    <div style={{ minWidth: "200px", color: "#333" }}>
-                      {ev.image_url && (
-                        <img
-                          src={ev.image_url}
-                          alt=""
-                          style={{
-                            width: "100%",
-                            height: "80px",
-                            objectFit: "cover",
-                            borderRadius: "8px",
-                            marginBottom: "6px",
-                          }}
-                        />
-                      )}
-                      <strong style={{ fontSize: "13px" }}>{ev.title}</strong>
-                      <div style={{ fontSize: "11px", color: "#666", marginTop: "2px" }}>
-                        {eventDateLong(ev.date)}
-                      </div>
-                      <div style={{ fontSize: "11px", color: "#666" }}>
-                        {ev.venue} · {ev.city}
-                      </div>
-                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap" }}>
-                        <Link
-                          to={`/events/${ev.id}`}
-                          style={{ fontSize: "11px", color: "#7c3aed", fontWeight: 600 }}
-                        >
-                          View Event →
-                        </Link>
-                        <EventTicketButton event={ev} />
-                      </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
+              <MapClusterLayer
+                events={events}
+                selectedId={selectedId}
+                onSelect={(event) => setSelectedId(event.id)}
+              />
             </MapContainer>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {events.length} event{events.length === 1 ? "" : "s"} shown. Tap a marker for a preview.
-          </p>
+
+          <SelectedEventCard event={selected} onClose={() => setSelectedId(null)} />
+
+          <EventMapLegend eventCount={events.length} />
         </>
       )}
     </div>
