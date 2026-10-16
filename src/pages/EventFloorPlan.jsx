@@ -31,6 +31,7 @@ import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
+import CrewLocatorSheet from "@/components/crewlocator/CrewLocatorSheet";
 import MapClickHandler from "@/components/map/MapClickHandler";
 import MapFocus from "@/components/map/MapFocus";
 import "leaflet/dist/leaflet.css";
@@ -461,6 +462,13 @@ export default function EventFloorPlan() {
             currentUserId={user?.id}
           />
         </>
+      )}
+
+      {/* Ask the locator where the crew is, at any of this venue's places */}
+      {crew && (
+        <div className="mt-4">
+          <CrewLocatorSheet event={event} crew={crew} />
+        </div>
       )}
 
       {/* Optional, consent-based location sharing within the crew */}
