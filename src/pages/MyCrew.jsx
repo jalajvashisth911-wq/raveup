@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Users, Plus, Clock, Sparkles, ChevronRight } from "lucide-react";
+import { Users, Plus, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CrewCard from "@/components/CrewCard";
 import { useAuth } from "@/lib/AuthContext";
@@ -131,19 +131,6 @@ export default function MyCrew() {
         </div>
       ) : (
         <div>
-          <Link
-            to="/crew-match"
-            className="flex items-center gap-3 p-4 mb-4 rounded-2xl border border-primary/40 bg-primary/10 hover:bg-primary/15 transition-colors"
-          >
-            <Sparkles className="w-5 h-5 text-primary shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold">Not sure who to join?</p>
-              <p className="text-xs text-muted-foreground">
-                Let the matchmaker pick a crew for you
-              </p>
-            </div>
-            <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </Link>
           {openCrews.length === 0 ? (
             <div className="text-center py-16 rounded-2xl bg-card border border-border/50">
               <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
