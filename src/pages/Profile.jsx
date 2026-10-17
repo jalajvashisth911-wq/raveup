@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Camera, Loader2, Eye, EyeOff, CalendarDays, MapPinned } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff, CalendarDays, MapPinned } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import UserAvatar from "@/components/UserAvatar";
 import CharacterPicker from "@/components/CharacterPicker";
+import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -55,6 +56,7 @@ export default function Profile() {
   const [appealMessage, setAppealMessage] = useState("");
   const [sendingAppeal, setSendingAppeal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [pic, setPic] = useState(null);
   const [picLoading, setPicLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -273,9 +275,9 @@ export default function Profile() {
       <div className="flex flex-col items-center mb-6">
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => setAvatarOpen(true)}
           disabled={uploading}
-          aria-label="Change profile picture"
+          aria-label="Change avatar"
           className="relative mb-3 rounded-full group"
         >
           {uploading ? (
@@ -283,10 +285,15 @@ export default function Profile() {
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
             </div>
           ) : (
-            <UserAvatar name={displayName} avatar_url={pic?.url} size="xl" />
+            <UserAvatar
+              name={displayName}
+              avatar_url={pic?.url}
+              characterId={user?.data?.character_avatar}
+              size="xl"
+            />
           )}
           <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center border-2 border-background">
-            <Camera className="w-4 h-4" />
+            <Pencil className="w-4 h-4" />
           </span>
         </button>
         <h2 className="font-heading text-xl font-bold">{displayName}</h2>
@@ -299,22 +306,32 @@ export default function Profile() {
               Show my picture to other users
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              When off, others see your default avatar. You always see your own picture.
+              When off, others see your chosen avatar or your initials. You always see your own picture.
             </p>
           </div>
           <Switch checked={pic ? !!pic.visible : visiblePref} disabled={uploading} onCheckedChange={handleToggleVisible} />
         </div>
 
-        {pic && (
+        <div className="flex items-center gap-4 mt-2">
           <button
             type="button"
-            onClick={handleRemove}
+            onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="mt-2 text-xs text-destructive hover:underline"
+            className="text-xs text-primary hover:underline"
           >
-            Remove picture
+            {pic ? "Replace photo" : "Upload a photo"}
           </button>
-        )}
+          {pic && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              disabled={uploading}
+              className="text-xs text-destructive hover:underline"
+            >
+              Remove picture
+            </button>
+          )}
+        </div>
 
         <input
           ref={fileInputRef}
@@ -330,7 +347,7 @@ export default function Profile() {
       </div>
 
       {/* Map character */}
-      <CharacterPicker />
+      <CharacterPicker onOpen={() => setAvatarOpen(true)} />
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 mb-6">
@@ -641,6 +658,8 @@ export default function Profile() {
           </AlertDialog>
         </div>
       )}
+
+      <AvatarPickerDialog open={avatarOpen} onOpenChange={setAvatarOpen} />
 
       <Dialog open={appealOpen} onOpenChange={setAppealOpen}>
         <DialogContent className="max-w-md">

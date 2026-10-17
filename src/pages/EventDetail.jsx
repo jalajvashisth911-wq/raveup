@@ -106,6 +106,7 @@ export default function EventDetail() {
         event_title: event.title,
         event_image_url: event.image_url,
         user_name: getDisplayName(user),
+        user_avatar: user?.data?.character_avatar || null,
         status: "pending",
         role: "member",
         going_as: goingAs || "looking-for-crew",

@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { isChatClosed } from "@/lib/crewLock";
 import { getCharacter } from "@/lib/characters";
-import { Image } from "@/components/ui/image";
+import AvatarArtwork from "@/components/avatar/AvatarArtwork";
 
 // Explicit, revocable crew location sharing ("Find My Buddy").
 // OFF by default, starts only on tap, scoped to this crew's members via the
@@ -153,13 +153,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
               className="w-full flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50 hover:border-accent/30 transition-colors text-left"
             >
               {getCharacter(loc.avatar) ? (
-                <div className="w-9 h-9 rounded-full overflow-hidden border border-accent/40 shrink-0">
-                  <Image
-                    src={getCharacter(loc.avatar).image}
-                    alt={loc.user_name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                <AvatarArtwork character={getCharacter(loc.avatar)} size="md" />
               ) : (
                 <div className="w-9 h-9 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
                   <Navigation className="w-4 h-4 text-accent" />

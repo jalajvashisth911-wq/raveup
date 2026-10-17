@@ -74,12 +74,8 @@ export function getCategory(categoryKey) {
   return AVATAR_CATEGORIES.find((c) => c.key === categoryKey) || null;
 }
 
-// Licensed characters without artwork yet: they still work, they just show a
-// monogram tile in their collection's colour.
-export function hasArtwork(character) {
-  return Boolean(character?.image);
-}
-
+// Licensed characters without artwork yet still work: they show a monogram tile
+// in their collection's colour instead of an image.
 export function categoryTint(character) {
   return getCategory(character?.category)?.tint || "from-primary/35 to-primary/10";
 }

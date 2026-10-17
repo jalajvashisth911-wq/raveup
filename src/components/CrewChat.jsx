@@ -14,7 +14,7 @@ import CrewMembersDropdown from "@/components/CrewMembersDropdown";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
-export default function CrewChat({ crew, user }) {
+export default function CrewChat({ crew, user, memberAvatars = {} }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
@@ -111,6 +111,7 @@ export default function CrewChat({ crew, user }) {
         type: "text",
         text: body,
         user_name: getDisplayName(user),
+        user_avatar: user?.data?.character_avatar || null,
         members: crew.member_ids,
       });
       setMessages((prev) => {
@@ -149,6 +150,7 @@ export default function CrewChat({ crew, user }) {
         type: "image",
         image_uri: file_uri,
         user_name: getDisplayName(user),
+        user_avatar: user?.data?.character_avatar || null,
         members: crew.member_ids,
       });
       setSignedUrls((prev) => ({ ...prev, [created.id]: previewUrl }));
@@ -200,7 +202,14 @@ export default function CrewChat({ crew, user }) {
           const isMine = msg.created_by_id === user.id;
           return (
             <div key={msg.id} className={cn("flex gap-2", isMine ? "flex-row-reverse" : "")}>
-              {!isMine && <UserAvatar name={msg.user_name} avatar_url={avatars[msg.created_by_id]} size="sm" />}
+              {!isMine && (
+                <UserAvatar
+                  name={msg.user_name}
+                  avatar_url={avatars[msg.created_by_id]}
+                  characterId={msg.user_avatar || memberAvatars[msg.created_by_id]}
+                  size="sm"
+                />
+              )}
               <div className={cn("max-w-[75%]")}>
                 {!isMine && (
                   <p className="text-xs text-muted-foreground mb-1 ml-1 flex items-center gap-1">

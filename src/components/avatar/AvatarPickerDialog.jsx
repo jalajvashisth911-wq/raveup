@@ -28,13 +28,18 @@ export default function AvatarPickerDialog({ open, onOpenChange }) {
     setSavingId(nextId || "none");
     try {
       await base44.auth.updateMe({ character_avatar: nextId });
-      // Anything that already carries their avatar follows the new choice: their
-      // live spot on the crew map and the member listings of crews they are in.
+      // Everything that already carries their avatar follows the new choice: their
+      // live spot on the crew map, their crew listings and their past messages, so
+      // the new character appears everywhere at once.
       await base44.entities.CrewLocation.updateMany(
         { created_by_id: user.id },
         { $set: { avatar: nextId } }
       ).catch(() => {});
       await base44.entities.CrewMembership.updateMany(
+        { created_by_id: user.id },
+        { $set: { user_avatar: nextId } }
+      ).catch(() => {});
+      await base44.entities.ChatMessage.updateMany(
         { created_by_id: user.id },
         { $set: { user_avatar: nextId } }
       ).catch(() => {});

@@ -58,6 +58,7 @@ export default function CreateCrewDialog({ open, onOpenChange, event, user, goin
         event_title: event.title,
         event_image_url: event.image_url,
         user_name: userName,
+        user_avatar: user?.data?.character_avatar || null,
         status: "accepted",
         role: "leader",
         going_as: goingAs,

@@ -39,7 +39,12 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
             ) : (
               memberships.map((mem) => (
                 <div key={mem.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary">
-                  <UserAvatar name={mem.user_name} avatar_url={avatars[mem.created_by_id]} size="sm" />
+                  <UserAvatar
+                    name={mem.user_name}
+                    avatar_url={avatars[mem.created_by_id]}
+                    characterId={mem.user_avatar}
+                    size="sm"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate flex items-center gap-1">
                       {mem.user_name || "Unknown"}

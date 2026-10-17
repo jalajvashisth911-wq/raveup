@@ -58,6 +58,11 @@ export default function CrewDetail() {
   const acceptedMembers = memberships.filter((m) => m.status === "accepted");
   const pendingMembers = memberships.filter((m) => m.status === "pending");
   const crewLocked = isCrewLocked(crew?.event_date);
+  // The avatar each member chose, carried on their membership so every member
+  // listing and the chat show the same character.
+  const memberAvatars = Object.fromEntries(
+    memberships.filter((m) => m.user_avatar).map((m) => [m.created_by_id, m.user_avatar])
+  );
 
   const handleJoin = async () => {
     if (suspension) {
@@ -84,6 +89,7 @@ export default function CrewDetail() {
         event_title: crew.event_title,
         event_image_url: crew.event_image_url,
         user_name: getDisplayName(user),
+        user_avatar: user?.data?.character_avatar || null,
         status: "pending",
         role: "member",
         going_as: "looking-for-crew",
@@ -225,7 +231,12 @@ export default function CrewDetail() {
             <div className="space-y-2">
               {acceptedMembers.map((mem) => (
                 <div key={mem.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/50">
-                  <UserAvatar name={mem.user_name} avatar_url={avatars[mem.created_by_id]} size="md" />
+                  <UserAvatar
+                    name={mem.user_name}
+                    avatar_url={avatars[mem.created_by_id]}
+                    characterId={mem.user_avatar}
+                    size="md"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate flex items-center gap-1">
                       {mem.user_name}
@@ -281,7 +292,7 @@ export default function CrewDetail() {
           {/* Chat */}
           <div className="mb-5">
             <h2 className="font-heading text-lg font-bold mb-3">Crew Chat</h2>
-            <CrewChat crew={crew} user={user} />
+            <CrewChat crew={crew} user={user} memberAvatars={memberAvatars} />
           </div>
 
           {/* Map Link — opens this crew's specific event floor plan/map */}

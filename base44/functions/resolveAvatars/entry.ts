@@ -1,9 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
-// For a list of user ids, returns the avatar each of them has chosen from the
-// collection (their stable avatar id, public information) alongside a signed URL
-// for their uploaded picture when they are allowed to share it. The frontend uses
-// the avatar id first, then the picture, then initials.
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -20,28 +16,14 @@ export default async function(req) {
     const userIds = Array.isArray(body?.user_ids)
       ? body.user_ids.map((id) => String(id || '')).filter(Boolean)
       : [];
-    if (userIds.length === 0) return Response.json({ avatars: {}, characters: {} });
+    if (userIds.length === 0) return Response.json({ avatars: {} });
 
-    // Service role bypasses RLS so we can read the records of every requested user.
-    const [picturesRes, usersRes] = await Promise.allSettled([
-      base44.asServiceRole.entities.ProfilePicture.filter(
-        { user_id: { $in: userIds } },
-        { limit: 100 }
-      ),
-      base44.asServiceRole.entities.User.filter({ id: { $in: userIds } }, { limit: 100 }),
-    ]);
-
-    const records = picturesRes.status === 'fulfilled' ? picturesRes.value.items || [] : [];
-
-    // Which avatar each user chose. Public on purpose: it is the character they
-    // chose to show in front of their crews.
-    const characters = {};
-    if (usersRes.status === 'fulfilled') {
-      for (const record of usersRes.value?.items || []) {
-        const avatarId = record?.character_avatar || record?.data?.character_avatar;
-        if (record?.id && avatarId) characters[record.id] = avatarId;
-      }
-    }
+    // Service role bypasses RLS so we can read every requested user's picture record.
+    const res = await base44.asServiceRole.entities.ProfilePicture.filter(
+      { user_id: { $in: userIds } },
+      { limit: 100 }
+    );
+    const records = res.items || [];
 
     const avatars = {};
     await Promise.allSettled(
@@ -61,7 +43,7 @@ export default async function(req) {
       })
     );
 
-    return Response.json({ avatars, characters });
+    return Response.json({ avatars });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
