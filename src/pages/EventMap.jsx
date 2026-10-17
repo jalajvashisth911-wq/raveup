@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
 import MapClusterLayer from "@/components/map/MapClusterLayer";
-import EventMapLegend from "@/components/map/EventMapLegend";
+
 import SelectedEventCard from "@/components/map/SelectedEventCard";
 import EventCard from "@/components/EventCard";
 import FilterDrawer from "@/components/FilterDrawer";
@@ -191,8 +191,6 @@ export default function EventMap() {
           </div>
 
           <SelectedEventCard event={selected} onClose={() => setSelectedId(null)} />
-
-          <EventMapLegend eventCount={events.length} />
         </>
       )}
     </div>
