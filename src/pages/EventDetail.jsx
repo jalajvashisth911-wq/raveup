@@ -15,7 +15,6 @@ import { format } from "date-fns";
 import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
-import EventVenueLegend from "@/components/EventVenueLegend";
 import {
   eventDateLong,
   eventTime,
@@ -240,9 +239,6 @@ export default function EventDetail() {
           </div>
 
         </div>
-
-        {/* The venue's own published places, pinnable for the crew */}
-        <EventVenueLegend event={event} />
 
         {/* Tickets */}
         {(cta || price || ticketStatus || event.ticket_provider) && (
