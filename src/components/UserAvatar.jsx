@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import { getInitials, getAvatarGradient } from "@/lib/userUtils";
+import AvatarArtwork from "@/components/avatar/AvatarArtwork";
+import { getCharacter } from "@/lib/characters";
 
 const SIZES = {
   sm: "w-8 h-8 text-xs",
@@ -8,9 +10,14 @@ const SIZES = {
   xl: "w-20 h-20 text-2xl",
 };
 
-export default function UserAvatar({ name, avatar_url, size = "md", className }) {
-  const initials = getInitials(name);
-  const gradient = getAvatarGradient(name);
+// A user's picture, in the order the app treats it: the avatar they chose from the
+// collection, then their own uploaded photo, then their initials.
+export default function UserAvatar({ name, avatar_url, characterId, size = "md", className }) {
+  const character = getCharacter(characterId);
+
+  if (character) {
+    return <AvatarArtwork character={character} size={size} className={className} />;
+  }
 
   if (avatar_url) {
     return (
@@ -21,6 +28,9 @@ export default function UserAvatar({ name, avatar_url, size = "md", className })
       />
     );
   }
+
+  const initials = getInitials(name);
+  const gradient = getAvatarGradient(name);
 
   return (
     <div

@@ -1,95 +1,44 @@
-import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import AvatarArtwork from "@/components/avatar/AvatarArtwork";
 import { useAuth } from "@/lib/AuthContext";
-import { useToast } from "@/components/ui/use-toast";
-import { CHARACTERS, getCharacter } from "@/lib/characters";
-import { Image } from "@/components/ui/image";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Loader2, Sparkles } from "lucide-react";
+import { getCharacter } from "@/lib/characters";
 
-const NONE = "none";
-
-// Pick the character that stands for you on the crew map. Kept to a single
-// dropdown so it takes almost no room on the profile, and saved straight onto
-// the account so it follows you to every event.
-export default function CharacterPicker() {
-  const { user, refreshUser } = useAuth();
-  const { toast } = useToast();
-  const [saving, setSaving] = useState(false);
-  const chosen = user?.data?.character_avatar || NONE;
-
-  const choose = async (value) => {
-    const next = value === NONE ? null : value;
-    setSaving(true);
-    try {
-      await base44.auth.updateMe({ character_avatar: next });
-      // A spot they are already sharing should switch to the new character too,
-      // otherwise their own marker stays a plain dot until they share again.
-      await base44.entities.CrewLocation.updateMany(
-        { created_by_id: user.id },
-        { $set: { avatar: next } }
-      ).catch(() => {});
-      await refreshUser();
-      const picked = getCharacter(next);
-      toast({
-        title: picked ? `${picked.name} is you 🎮` : "Character cleared",
-        description: picked ? "Your crew sees them at your spot on the map." : undefined,
-      });
-    } catch (e) {
-      toast({ title: "Could not save", description: e.message, variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
-  };
+// The avatar card on the profile. It only ever shows what is saved on the account;
+// the gallery it opens does the saving.
+export default function CharacterPicker({ onOpen }) {
+  const { user } = useAuth();
+  const character = getCharacter(user?.data?.character_avatar);
 
   return (
     <div className="mb-6 p-4 rounded-2xl bg-card border border-border/50">
       <div className="flex items-center gap-2">
         <Sparkles className="w-4 h-4 text-primary shrink-0" />
-        <p className="text-sm font-semibold">Your map character</p>
+        <p className="text-sm font-semibold">Your avatar</p>
       </div>
-      <p className="text-xs text-muted-foreground mt-1 mb-3">
-        This is who stands at your spot on your crew's map.
-      </p>
 
-      <Select value={chosen} onValueChange={choose} disabled={saving}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder="Choose a character" />
-        </SelectTrigger>
-        <SelectContent className="max-h-72">
-          <SelectItem value={NONE}>
-            <span className="text-muted-foreground">No character — just a dot</span>
-          </SelectItem>
-          {CHARACTERS.map((character) => (
-            <SelectItem key={character.id} value={character.id}>
-              <span className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full overflow-hidden border border-border/60 inline-block shrink-0">
-                  <Image
-                    src={character.image}
-                    alt={character.name}
-                    className="w-full h-full object-cover"
-                  />
-                </span>
-                <span>{character.name}</span>
-                <span className="text-xs text-muted-foreground">{character.group}</span>
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {saving && (
-        <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
-          <Loader2 className="w-3 h-3 animate-spin" />
-          Saving…
-        </p>
-      )}
+      <div className="flex items-center gap-3 mt-3">
+        {character ? (
+          <AvatarArtwork character={character} size="lg" />
+        ) : (
+          <div className="w-14 h-14 rounded-full bg-secondary border border-border/40 flex items-center justify-center text-[10px] text-muted-foreground text-center leading-tight shrink-0">
+            No
+            <br />
+            avatar
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium truncate">{character ? character.name : "None chosen yet"}</p>
+          <p className="text-xs text-muted-foreground">
+            {character
+              ? "Shown on your profile, in crew chats and on the crew map."
+              : "Pick a character to stand out in your crews."}
+          </p>
+        </div>
+        <Button size="sm" variant="secondary" onClick={onOpen} className="shrink-0">
+          {character ? "Change" : "Choose"}
+        </Button>
+      </div>
     </div>
   );
 }
