@@ -1,0 +1,91 @@
+{
+  "name": "Venue",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The venue name exactly as events at it are recorded, so every event at this venue finds the same verified map."
+    },
+    "address": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "province": {
+      "type": "string"
+    },
+    "lat": {
+      "type": "number"
+    },
+    "lng": {
+      "type": "number"
+    },
+    "map_type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "floor_plan",
+        "site_map"
+      ],
+      "default": "none",
+      "description": "floor_plan for an indoor layout, site_map for outdoor festival grounds, none when only the geographic location is known."
+    },
+    "map_image_url": {
+      "type": "string",
+      "description": "Official venue floor plan or event site map, from the venue, the organiser or an authorised source."
+    },
+    "map_source_url": {
+      "type": "string",
+      "description": "The official page the map is published on, kept for attribution."
+    },
+    "map_attribution": {
+      "type": "string",
+      "description": "Credit line required by whoever published the map."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "verified",
+        "outdated"
+      ],
+      "default": "unverified",
+      "description": "Whether an admin has confirmed this map matches the venue's current layout."
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_checked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last time this venue's map was checked against the venue and address."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Layouts, rooms or stage configurations this map does not cover, so it is not reused wrongly."
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

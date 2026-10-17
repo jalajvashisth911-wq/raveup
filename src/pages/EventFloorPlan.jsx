@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Map as MapIcon,
   Navigation,
+  RotateCw,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 import { characterIcon } from "@/components/map/characterIcons";
 import { isChatClosed } from "@/lib/crewLock";
 import { mapsUrl, eventDateShort } from "@/lib/eventStatus";
+import { findVenueForEvent } from "@/lib/venueMatch";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
@@ -62,6 +64,9 @@ export default function EventFloorPlan() {
   const [draftLabel, setDraftLabel] = useState("");
   const [selectedPinId, setSelectedPinId] = useState(null);
   const [focus, setFocus] = useState(null);
+  const [venue, setVenue] = useState(null);
+  const [venueMarkers, setVenueMarkers] = useState([]);
+  const [floorFailed, setFloorFailed] = useState(false);
 
   useEffect(() => {
     loadEvent();
@@ -69,12 +74,23 @@ export default function EventFloorPlan() {
 
   const loadEvent = async () => {
     setLoading(true);
+    setFloorFailed(false);
     try {
       const evt = await base44.entities.Event.get(id);
       setEvent(evt);
       const vpRes = await base44.entities.VenuePoint.filter({ event_id: id }, { limit: 200 });
       setVenuePoints(vpRes.items);
-      setView(evt.floor_plan_image_url ? "floor" : "street");
+
+      // The venue's own verified map is stored once and shared, so an event with
+      // no published map of its own still opens on the venue it is held at.
+      const foundVenue = await findVenueForEvent(evt);
+      const markerRes = foundVenue
+        ? await base44.entities.VenueMarker.filter({ venue_id: foundVenue.id }, { limit: 200 })
+        : { items: [] };
+      setVenue(foundVenue);
+      setVenueMarkers(markerRes.items);
+
+      setView(evt.floor_plan_image_url || foundVenue?.map_image_url ? "floor" : "street");
 
       // Find the user's crew for this event (an explicit ?crew= takes priority).
       if (user) {
@@ -187,7 +203,11 @@ export default function EventFloorPlan() {
     : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
   const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
 
-  const hasFloorPlan = !!event.floor_plan_image_url;
+  // The event's own published map wins. Otherwise the venue's verified map is
+  // used, so the same floor plan serves every event held at that venue.
+  const floorSrc = event.floor_plan_image_url || venue?.map_image_url || null;
+  const hasFloorPlan = !!floorSrc;
+  const currentView = floorFailed ? "street" : view;
   const hasCoords = typeof event.lat === "number" && typeof event.lng === "number";
   const directions = mapsUrl(event);
   const floorPins = crewPins.filter((pin) => typeof pin.x === "number" && typeof pin.y === "number");
@@ -196,6 +216,27 @@ export default function EventFloorPlan() {
   const sharingClosed = event.date ? isChatClosed(event.date) : false;
   const activeBuddies = sharingClosed ? [] : buddyLocations;
   const checkedLabel = event.map_checked_at ? eventDateShort(event.map_checked_at) : null;
+
+  // What this map is, named honestly: the event's own map, the venue's shared map,
+  // or the venue's verified location when no detailed map is available.
+  const mapLabel = event.floor_plan_image_url
+    ? `Event map · ${event.map_source || "official venue source"}`
+    : venue?.map_image_url
+    ? `${venue.map_type === "site_map" ? "Festival site map" : "Venue floor plan"} · ${venue.name}`
+    : "Venue Location Map · verified venue coordinates";
+
+  // Admin-only diagnostics, so a missing or failed map is a diagnosis rather than
+  // a surprise. Regular users never see this.
+  const isAdmin = user?.role === "admin";
+  const mapDiagnostic = event.floor_plan_image_url
+    ? "Detailed map verified"
+    : venue?.map_image_url
+    ? `Detailed venue map verified · ${venue.name}`
+    : floorFailed
+    ? "Map asset failed to load · geographic fallback active"
+    : !hasCoords
+    ? "Venue data needs correction · no verified position"
+    : "Detailed map unavailable · geographic fallback active";
 
   const selectStreetPin = (pinId) => {
     setSelectedPinId(pinId);
@@ -247,22 +288,33 @@ export default function EventFloorPlan() {
             )}
           </div>
           <p className="text-[11px] text-muted-foreground mt-1.5">
-            {hasFloorPlan
-              ? `Event map · ${event.map_source || "official venue source"}`
-              : "Venue Location Map · verified venue coordinates"}
+            {mapLabel}
             {checkedLabel ? ` · checked ${checkedLabel}` : ""}
           </p>
+          {isAdmin && <p className="text-[11px] text-muted-foreground mt-1">Admin · {mapDiagnostic}</p>}
         </div>
       </div>
 
       {/* This event's own published map, or the street map of its venue */}
       {hasFloorPlan && (
         <div className="flex gap-2 mb-4">
-          <Button size="sm" variant={view === "floor" ? "default" : "secondary"} onClick={() => setView("floor")}>
+          <Button
+            size="sm"
+            variant={currentView === "floor" ? "default" : "secondary"}
+            onClick={() => setView("floor")}
+          >
             <ImageIcon className="w-4 h-4 mr-1.5" />
-            Event Map
+            {event.floor_plan_image_url
+              ? "Event Map"
+              : venue?.map_type === "site_map"
+              ? "Festival Site Map"
+              : "Venue Floor Plan"}
           </Button>
-          <Button size="sm" variant={view === "street" ? "default" : "secondary"} onClick={() => setView("street")}>
+          <Button
+            size="sm"
+            variant={currentView === "street" ? "default" : "secondary"}
+            onClick={() => setView("street")}
+          >
             <MapIcon className="w-4 h-4 mr-1.5" />
             Venue Location Map
           </Button>
@@ -294,26 +346,29 @@ export default function EventFloorPlan() {
             </div>
           </div>
         </div>
-      ) : view === "floor" && hasFloorPlan ? (
+      ) : currentView === "floor" && hasFloorPlan ? (
         <>
           <FloorPlanViewer
-            src={event.floor_plan_image_url}
+            src={floorSrc}
             alt={`${event.title} map at ${event.venue}`}
             pins={floorPins}
+            markers={venueMarkers}
             selectedPinId={selectedPinId}
             onSelectPin={setSelectedPinId}
             placing={placing}
             onPlace={handlePlacePin}
             onCancelPlacing={() => setPlacing(false)}
+            onFailure={() => {
+              // A map that will not load is never left on screen as a broken image:
+              // the venue's location map takes over and the reason is logged.
+              console.error("[RaveUp] event map failed to load", {
+                event_id: event.id,
+                venue: event.venue,
+                src: floorSrc,
+              });
+              setFloorFailed(true);
+            }}
           />
-
-          <div className="mt-3 p-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-            <p className="text-xs text-muted-foreground">
-              This is the official map published by the venue or organiser. Pinch or scroll to zoom, drag to
-              pan, tap a pin to open it, and drop your own pins so the crew knows exactly where to meet.
-            </p>
-          </div>
 
           <CrewMapPanel
             mapKind="floor"
@@ -334,13 +389,22 @@ export default function EventFloorPlan() {
         </>
       ) : (
         <>
-          {!hasFloorPlan && (
-            <div className="mb-3 p-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-              <p className="text-xs text-muted-foreground">
-                Venue Location Map. No detailed indoor or festival floor plan has been verified for this event,
-                so this is the venue's verified location on the street map.
-              </p>
+          {floorFailed && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card border border-border/50 px-3 py-2">
+              <span className="text-xs text-muted-foreground">
+                The detailed map didn't load. Showing the venue's verified location instead.
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setFloorFailed(false);
+                  setView("floor");
+                }}
+              >
+                <RotateCw className="w-3.5 h-3.5 mr-1.5" />
+                Retry
+              </Button>
             </div>
           )}
 

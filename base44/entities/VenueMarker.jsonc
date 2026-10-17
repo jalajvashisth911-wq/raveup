@@ -1,0 +1,66 @@
+{
+  "name": "VenueMarker",
+  "type": "object",
+  "properties": {
+    "venue_id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "stage",
+        "entrance",
+        "exit",
+        "bathroom",
+        "medical",
+        "water",
+        "food",
+        "bar",
+        "meeting",
+        "info",
+        "coat_check",
+        "accessible",
+        "assembly"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "description": "The venue's own name for this place, e.g. Main Room or Smoking Area."
+    },
+    "description": {
+      "type": "string"
+    },
+    "x": {
+      "type": "number",
+      "description": "Horizontal position on the venue's map image, 0 to 1 from the left edge."
+    },
+    "y": {
+      "type": "number",
+      "description": "Vertical position on the venue's map image, 0 to 1 from the top edge."
+    }
+  },
+  "required": [
+    "venue_id",
+    "type",
+    "x",
+    "y"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

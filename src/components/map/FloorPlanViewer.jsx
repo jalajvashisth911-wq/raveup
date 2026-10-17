@@ -1,13 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ZoomIn, ZoomOut, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { venueColor, venueEmoji } from "@/components/map/venueIcons";
+import { venueColor, venueEmoji, venueLabel } from "@/components/map/venueIcons";
 import { cn } from "@/lib/utils";
 
-// Interactive viewer for one event's own official map: zoom, pan, and crew pins
-// anchored to the image itself. Tapping the map (once armed) drops a pin, and
-// tapping a pin opens it. Positions are stored relative to the image, so pins
-// stay exactly where they were placed at any screen size or zoom level.
+// Interactive viewer for one event's own official map: zoom, pan, and markers
+// anchored to the image itself. Positions are stored relative to the image, so
+// markers stay exactly where they were placed at any screen size, zoom level or
+// device rotation.
+//
+// Two kinds of marker share the image: the venue's own verified places (read
+// only, filled with their category colour, tap to read them) and the crew's pins
+// (outlined, selectable, dropped by tapping the map once arming is on).
 const MIN_SCALE = 1;
 const MAX_SCALE = 6;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -16,15 +20,18 @@ export default function FloorPlanViewer({
   src,
   alt,
   pins = [],
+  markers = [],
   selectedPinId,
   onSelectPin,
   placing,
   onPlace,
   onCancelPlacing,
+  onFailure,
 }) {
   const [scale, setScale] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [fit, setFit] = useState(null);
+  const [activeMarker, setActiveMarker] = useState(null);
   const containerRef = useRef(null);
   const layerRef = useRef(null);
   const imgRef = useRef(null);
@@ -38,7 +45,7 @@ export default function FloorPlanViewer({
     setPos({ x: 0, y: 0 });
   };
 
-  // Fit the image inside the frame so the pin layer sits exactly over the
+  // Fit the image inside the frame so the marker layer sits exactly over the
   // painted image and fractions stay truthful at any container size.
   const measure = useCallback(() => {
     const el = containerRef.current;
@@ -141,9 +148,43 @@ export default function FloorPlanViewer({
             alt={alt}
             draggable={false}
             onLoad={measure}
+            onError={() => onFailure?.()}
             className="w-full h-full object-contain pointer-events-none"
           />
 
+          {/* The venue's own verified places, from the venue's map or its record */}
+          {markers.map((marker) => {
+            const color = venueColor(marker.type);
+            const active = activeMarker?.id === marker.id;
+            return (
+              <button
+                key={marker.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveMarker(active ? null : marker);
+                }}
+                title={marker.label || venueLabel(marker.type)}
+                className={cn(
+                  "absolute flex items-center justify-center rounded-full border-2 border-white/90 z-20 text-[13px]",
+                  active && "z-30"
+                )}
+                style={{
+                  left: `${clamp(Number(marker.x) || 0, 0, 1) * 100}%`,
+                  top: `${clamp(Number(marker.y) || 0, 0, 1) * 100}%`,
+                  transform: `translate(-50%, -50%) scale(${1 / scale})`,
+                  width: active ? 32 : 28,
+                  height: active ? 32 : 28,
+                  background: color,
+                  boxShadow: `0 0 12px ${color}`,
+                }}
+              >
+                {venueEmoji(marker.type)}
+              </button>
+            );
+          })}
+
+          {/* The crew's own pins */}
           {pins.map((pin) => {
             const selected = pin.id === selectedPinId;
             const color = venueColor(pin.type);
@@ -158,7 +199,7 @@ export default function FloorPlanViewer({
                 title={pin.label || ""}
                 className={cn(
                   "absolute flex items-center justify-center rounded-full border-2 bg-card/90 text-[13px] transition-shadow",
-                  selected ? "w-8 h-8 z-30" : "w-7 h-7 z-20"
+                  selected ? "w-8 h-8 z-40" : "w-7 h-7 z-30"
                 )}
                 style={{
                   left: `${clamp(Number(pin.x) || 0, 0, 1) * 100}%`,
@@ -174,7 +215,7 @@ export default function FloorPlanViewer({
           })}
         </div>
 
-        <div className="absolute top-2 right-2 flex flex-col gap-1.5 z-40">
+        <div className="absolute top-2 right-2 flex flex-col gap-1.5 z-50">
           <Button size="icon" variant="secondary" onClick={() => setScale((s) => clamp(s * 1.3, MIN_SCALE, MAX_SCALE))} aria-label="Zoom in">
             <ZoomIn className="w-4 h-4" />
           </Button>
@@ -186,8 +227,36 @@ export default function FloorPlanViewer({
           </Button>
         </div>
 
+        {/* Tapping a venue place names it, with the venue's own description */}
+        {activeMarker && (
+          <div className="absolute inset-x-2 bottom-2 z-50 rounded-xl bg-card/95 border border-border/60 px-3 py-2">
+            <div className="flex items-start gap-2">
+              <span className="text-base">{venueEmoji(activeMarker.type)}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold truncate">
+                  {activeMarker.label || venueLabel(activeMarker.type)}
+                </p>
+                <p className="text-[11px]" style={{ color: venueColor(activeMarker.type) }}>
+                  {venueLabel(activeMarker.type)}
+                </p>
+                {activeMarker.description && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{activeMarker.description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveMarker(null)}
+                aria-label="Close"
+                className="p-1 rounded-full text-muted-foreground hover:bg-secondary"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {placing && (
-          <div className="absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-primary/90 px-3 py-2 text-primary-foreground">
+          <div className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-2 bg-primary/90 px-3 py-2 text-primary-foreground">
             <span className="text-xs font-medium">Tap the map to drop your pin</span>
             <button
               type="button"
