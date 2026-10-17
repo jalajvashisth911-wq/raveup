@@ -47,6 +47,11 @@
       "type": "string",
       "description": "Credit line required by whoever published the map."
     },
+    "floor_plan_needed": {
+      "type": "boolean",
+      "default": false,
+      "description": "An admin has flagged this venue as still needing a verified floor plan. Events here keep their geographic map until one is uploaded, and the venue stays on the admin review list."
+    },
     "verification_status": {
       "type": "string",
       "enum": [

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { base44 } from "@/api/base44Client";
 import VenueMarkersEditor from "@/components/admin/VenueMarkersEditor";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export default function VenueMapEditor({ initial, onSaved }) {
     map_source_url: initial?.map_source_url || "",
     map_attribution: initial?.map_attribution || "",
     verification_status: initial?.verification_status || "unverified",
+    floor_plan_needed: !!initial?.floor_plan_needed,
     notes: initial?.notes || "",
   });
   const [record, setRecord] = useState(initial?.id ? initial : null);
@@ -95,6 +97,9 @@ export default function VenueMapEditor({ initial, onSaved }) {
         lat: form.lat === "" ? null : Number(form.lat),
         lng: form.lng === "" ? null : Number(form.lng),
         last_checked_at: now,
+        // An uploaded map answers the flag by itself, so it never lingers once a
+        // floor plan has actually been attached.
+        floor_plan_needed: form.map_image_url ? false : !!form.floor_plan_needed,
       };
       if (form.verification_status === "verified") payload.verified_at = now;
 
@@ -197,6 +202,22 @@ export default function VenueMapEditor({ initial, onSaved }) {
               {option.label}
             </button>
           ))}
+        </div>
+      </Field>
+
+      <Field label="Floor plan status">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-secondary/60 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">Still needs a verified floor plan</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Flagged so the venue stays on the review list. Every event here keeps using the venue's verified
+              geographic map until a real floor plan is uploaded above.
+            </p>
+          </div>
+          <Switch
+            checked={form.floor_plan_needed}
+            onCheckedChange={(checked) => setValue("floor_plan_needed", checked)}
+          />
         </div>
       </Field>
 

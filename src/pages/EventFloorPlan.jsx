@@ -236,6 +236,8 @@ export default function EventFloorPlan() {
     ? "Map asset failed to load · geographic fallback active"
     : !hasCoords
     ? "Venue data needs correction · no verified position"
+    : venue?.floor_plan_needed
+    ? "Verified floor plan required · geographic fallback active"
     : "Detailed map unavailable · geographic fallback active";
 
   const selectStreetPin = (pinId) => {
@@ -506,13 +508,17 @@ export default function EventFloorPlan() {
             </MapContainer>
           </div>
 
-          <VenuePointsLegend
-            points={venuePoints}
-            activeCats={activeCats}
-            onToggle={toggleCat}
-            onFocus={setFocus}
-            selectedId={focus?.id}
-          />
+          {/* The legend lists the venue's verified places. A venue that has none
+              shows no legend at all, rather than an empty notice under the map. */}
+          {venuePoints.length > 0 && (
+            <VenuePointsLegend
+              points={venuePoints}
+              activeCats={activeCats}
+              onToggle={toggleCat}
+              onFocus={setFocus}
+              selectedId={focus?.id}
+            />
+          )}
 
           <CrewMapPanel
             mapKind="street"

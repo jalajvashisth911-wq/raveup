@@ -132,6 +132,13 @@ export default function AdminVenues() {
         hint: "Add the verified address and coordinates before attaching a map.",
       };
     }
+    if (row.venue.floor_plan_needed) {
+      return {
+        label: "Floor plan required",
+        className: "bg-amber-500/15 text-amber-300",
+        hint: row.venue.notes || "Flagged for a verified floor plan. Events here use the venue's geographic map.",
+      };
+    }
     return {
       label: "Geographic fallback active",
       className: "bg-secondary text-muted-foreground",
