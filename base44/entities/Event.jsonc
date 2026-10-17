@@ -167,6 +167,18 @@
       "type": "string",
       "description": "Official venue or event map image for this event, taken from the venue or organiser site."
     },
+    "map_type": {
+      "type": "string",
+      "enum": [
+        "floor_plan",
+        "site_map"
+      ],
+      "description": "What kind of detailed map the stored image is: an indoor venue layout, or outdoor festival grounds."
+    },
+    "map_attribution": {
+      "type": "string",
+      "description": "Credit line for the stored map image, taken from whoever published it."
+    },
     "map_source": {
       "type": "string"
     },
@@ -193,6 +205,10 @@
     "map_venue_key": {
       "type": "string",
       "description": "The venue, address and coordinates the stored map was verified against. When they change the map is looked up again, so a map is never kept for a venue it no longer describes."
+    },
+    "source_venue_id": {
+      "type": "string",
+      "description": "The venue's stable identifier from the originating source, so every event held at one venue resolves to the same venue record in the map library."
     },
     "publication_status": {
       "type": "string",

@@ -181,6 +181,9 @@ function toEventRecord(item: any, nowIso: string, genericImages: Set<string>) {
         ? 'postponed'
         : 'upcoming',
     source_id: String(item?.id || ''),
+    // The provider's own venue id: every event at one venue carries the same id,
+    // which is what lets the venue map library match them reliably.
+    source_venue_id: String(venue?.id || ''),
     source_name: 'Ticketmaster',
     source_verified_at: nowIso,
     last_refreshed_at: nowIso,

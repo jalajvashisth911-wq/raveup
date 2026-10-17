@@ -6,6 +6,8 @@ import {
   hostName,
   probeImage,
 } from '../../shared/webScrape.ts';
+import { secrets } from 'base44:runtime';
+import { lookupProviderVenue } from '../../shared/providerVenueData.ts';
 
 // Brings each event's own official map into the app.
 //
@@ -55,8 +57,16 @@ function httpUrls(...values: any[]): string[] {
 
 // Confirms a researched image URL really is an image map, and falls back to
 // scanning the pages that are allowed to carry the map.
-async function findMapImage(event: any, research: any, mapKind: string) {
-  const pages = httpUrls(research?.map_page_url, event.event_url, event.ticket_url).slice(0, PAGE_SCAN_LIMIT);
+async function findMapImage(event: any, research: any, mapKind: string, officialVenuePages: string[] = []) {
+  // The venue's own official page — the one the ticketing provider publishes for
+  // the venue — is scanned alongside the pages research returned, because that is
+  // where a venue most often publishes its own layout.
+  const pages = httpUrls(
+    research?.map_page_url,
+    ...officialVenuePages,
+    event.event_url,
+    event.ticket_url
+  ).slice(0, PAGE_SCAN_LIMIT);
 
   // 1. A direct image URL from research, confirmed by fetching it. Some venues
   // publish a capacity chart or a poster next to the real map and research can
@@ -99,6 +109,17 @@ async function resolveMap(base44: any, event: any, force: boolean) {
     return { event_id: event.id, title: event.title, status: 'skipped', map_image_url: event.floor_plan_image_url };
   }
 
+  // What the provider itself publishes about this venue is checked first: its
+  // stable venue id, its verified address and coordinates, and the venue's own
+  // official page. The provider publishes no floor plans of its own, so this is
+  // what identifies the venue and supplies the official page worth scanning.
+  const providerVenue = await lookupProviderVenue({
+    apiKey: secrets.get('TICKETMASTER_API_KEY'),
+    name: event.venue,
+    city: event.city,
+    country: event.country,
+  }).catch(() => null);
+
   const prompt = `You are a research assistant for a Canadian electronic music events app.
 Find the official map that this venue or event has published: a club floor plan, a festival grounds map, a venue site map or an indoor layout plan.
 
@@ -134,7 +155,10 @@ Hard rules:
   });
 
   const kind = String(research?.map_kind || 'none').toLowerCase();
-  const found = kind === 'none' ? null : await findMapImage(event, research, kind);
+  const found =
+    kind === 'none'
+      ? null
+      : await findMapImage(event, research, kind, providerVenue?.url ? [providerVenue.url] : []);
 
   const checkedAt = new Date().toISOString();
   const updates: any = {
@@ -144,10 +168,16 @@ Hard rules:
     map_venue_key: venueKey(event),
   };
 
+  // The provider's venue id is written onto the event so every event held at this
+  // venue resolves to one record in the map library.
+  if (providerVenue?.id && !event.source_venue_id) updates.source_venue_id = providerVenue.id;
+
   if (found?.image) {
     const host = hostName(found.pageUrl || found.image);
     updates.floor_plan_image_url = found.image;
     updates.venue_map_url = found.pageUrl || event.venue_map_url || '';
+    updates.map_type = kind;
+    updates.map_attribution = host ? `Map via ${host}` : '';
     updates.map_source = `${kind === 'site_map' ? 'Official site map' : 'Official floor plan'}${host ? ` · ${host}` : ''}`;
   }
 
@@ -246,6 +276,8 @@ export default async function (req: Request): Promise<Response> {
           floor_plan_image_url: '',
           venue_map_url: '',
           map_source: '',
+          map_type: '',
+          map_attribution: '',
         });
         byId.set(candidate.id, { ...candidate, map_status: 'pending', floor_plan_image_url: '' });
         mustResolve.add(candidate.id);

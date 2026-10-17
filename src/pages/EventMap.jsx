@@ -154,16 +154,6 @@ export default function EventMap() {
         </div>
       ) : (
         <>
-          {!configured && (
-            <div className="mb-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-200">
-                Showing free CARTO map tiles. Add a Mapbox public token in <code>src/lib/mapboxConfig.js</code> to
-                switch to Mapbox.
-              </p>
-            </div>
-          )}
-
           <div
             className="rounded-2xl overflow-hidden border border-border/50"
             style={{ height: "60vh", minHeight: "380px" }}

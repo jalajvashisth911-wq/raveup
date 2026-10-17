@@ -21,6 +21,10 @@
     "lng": {
       "type": "number"
     },
+    "source_venue_id": {
+      "type": "string",
+      "description": "The same venue id the ticketing source uses for this venue. When it is set, every event carrying that id resolves to this record whatever the name is spelled like."
+    },
     "map_type": {
       "type": "string",
       "enum": [

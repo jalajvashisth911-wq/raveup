@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import VenueMapEditor from "@/components/admin/VenueMapEditor";
+import MapReviewQueue from "@/components/admin/MapReviewQueue";
 import { cn } from "@/lib/utils";
 
 // The venue map library, for admins.
@@ -67,7 +68,11 @@ export default function AdminVenues() {
     setActive({ name: row.name, initial: { name: row.name } });
     const res = await base44.entities.Event.filter(
       { venue: row.name },
-      { sort: "-created_date", limit: 1, fields: ["address", "city", "province", "lat", "lng"] }
+      {
+        sort: "-created_date",
+        limit: 1,
+        fields: ["address", "city", "province", "lat", "lng", "source_venue_id"],
+      }
     );
     const event = res.items[0];
     if (!event) return;
@@ -82,6 +87,7 @@ export default function AdminVenues() {
               province: event.province || "",
               lat: event.lat,
               lng: event.lng,
+              source_venue_id: event.source_venue_id || "",
             },
           }
         : current
@@ -146,6 +152,8 @@ export default function AdminVenues() {
         One verified map per venue, reused by every event held there. Only maps published by the venue, the
         organiser or an authorised source are attached, and the places positioned on a map are the venue's own.
       </p>
+
+      {!loading && <MapReviewQueue onChanged={load} />}
 
       {loading ? (
         <div className="space-y-3">
