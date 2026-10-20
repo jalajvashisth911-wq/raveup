@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Image } from "@/components/ui/image";
 import EventCard from "@/components/EventCard";
 import CrewCard from "@/components/CrewCard";
 import { base44 } from "@/api/base44Client";
@@ -63,9 +64,13 @@ export default function Home() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/50 to-background" />
         <div className="relative px-5 pt-16 pb-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary mb-5">
-            <Sparkles className="w-3 h-3" />
-            RAVEUP
+          <div className="mb-5">
+            <Image
+              src="https://media.base44.com/images/public/6ac691ff0914150aa0597654/b8d630723_logo.png"
+              alt="RAVEUP"
+              fittingType="fit"
+              className="h-16 w-16"
+            />
           </div>
           <h1 className="font-heading text-4xl font-bold leading-tight text-glow">
             Going to a rave alone?
