@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import EventCard from "@/components/EventCard";
@@ -94,9 +94,12 @@ export default function Home() {
             to="/profile"
             className="block p-4 rounded-2xl bg-accent/10 border border-accent/30 flex items-center gap-3"
           >
-            <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-accent" />
-            </div>
+            <Image
+              src={LOGO_URL}
+              alt="RAVEUP"
+              fittingType="fit"
+              className="h-10 w-10 shrink-0"
+            />
             <div>
               <p className="text-sm font-medium">Complete your profile</p>
               <p className="text-xs text-muted-foreground">Help others find and connect with you</p>
