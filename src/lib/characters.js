@@ -7,7 +7,6 @@
 // insignia, never real people or licensed characters.
 export const AVATAR_CATEGORIES = [
   { key: "professions", label: "Professions", tint: "from-fuchsia-500/35 to-violet-700/45" },
-  { key: "dinosaurs", label: "Dinosaurs", tint: "from-emerald-400/35 to-teal-700/45" },
   { key: "rockstars", label: "Rockstar Dinosaurs", tint: "from-amber-400/35 to-fuchsia-700/45" },
 ];
 
@@ -32,17 +31,6 @@ export const CHARACTERS = [
   { id: "pro-construction-worker", name: "Construction Worker", category: "professions", image: `${ART}184254434_generated_image.png` },
   { id: "pro-secret-agent", name: "Secret Agent", category: "professions", image: `${ART}4909faf2d_generated_image.png` },
   { id: "pro-rock-star", name: "Rock Star", category: "professions", image: `${ART}e3b44eb9e_generated_image.png` },
-
-  // Dinosaurs - funky cyberpunk neon series.
-  { id: "dino-t-rex", name: "T-Rex", category: "dinosaurs", image: `${ART}620a91f44_generated_image.png` },
-  { id: "dino-tyrannosaurus-rex", name: "Tyrannosaurus rex", category: "dinosaurs", image: `${ART}5b607ff9a_generated_image.png` },
-  { id: "dino-triceratops", name: "Triceratops", category: "dinosaurs", image: `${ART}631bf4aa6_generated_image.png` },
-  { id: "dino-velociraptor", name: "Velociraptor", category: "dinosaurs", image: `${ART}f8e6fbdc1_generated_image.png` },
-  { id: "dino-stegosaurus", name: "Stegosaurus", category: "dinosaurs", image: `${ART}2d215a4b2_generated_image.png` },
-  { id: "dino-ankylosaurus", name: "Ankylosaurus", category: "dinosaurs", image: `${ART}17e383e79_generated_image.png` },
-  { id: "dino-spinosaurus", name: "Spinosaurus", category: "dinosaurs", image: `${ART}6a7a8a352_generated_image.png` },
-  { id: "dino-brachiosaurus", name: "Brachiosaurus", category: "dinosaurs", image: `${ART}1ca56ec61_generated_image.png` },
-  { id: "dino-pteranodon", name: "Pteranodon", category: "dinosaurs", image: `${ART}0bb614060_generated_image.png` },
 
   // Rockstar Dinosaurs - the supplied 20-image rock band series, one file each.
   { id: "rock-t-rex", name: "T-Rex Rockstar", category: "rockstars", image: `${ART}bdfcacb5e_t_rex_rockstar.png` },
