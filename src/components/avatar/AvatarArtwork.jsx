@@ -30,7 +30,7 @@ export default function AvatarArtwork({ character, size = "md", rounded = "round
         <Image
           src={character.image}
           alt={character.name}
-          className="w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover object-center scale-[0.88]"
         />
       ) : (
         <div
