@@ -21,7 +21,6 @@ import {
   eventTime,
   eventStatusNotice,
   isEventFinished,
-  isValidExternalUrl,
   mapsUrl,
   priceLabel,
   ticketCta,
@@ -269,30 +268,6 @@ export default function EventDetail() {
                 Ticket availability could not be verified. Check the official event page before travelling.
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3">
-              {isValidExternalUrl(event.event_url) && (
-                <a
-                  href={event.event_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  Official event page
-                </a>
-              )}
-              {isValidExternalUrl(event.ticket_url) && (
-                <a
-                  href={event.ticket_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  Ticket page
-                </a>
-              )}
-            </div>
           </div>
         )}
 
