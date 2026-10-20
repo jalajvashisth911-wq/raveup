@@ -24,6 +24,7 @@ import Profile from '@/pages/Profile';
 import SafetyCenter from '@/pages/SafetyCenter';
 import AdminModeration from '@/pages/AdminModeration';
 import AdminVenues from '@/pages/AdminVenues';
+import AdminEvents from '@/pages/AdminEvents';
 import Welcome from '@/pages/Welcome';
 // Add page imports here
 
@@ -67,6 +68,7 @@ const AuthenticatedApp = () => {
           <Route path="/safety" element={<SafetyCenter />} />
           <Route path="/admin/moderation" element={<AdminModeration />} />
           <Route path="/admin/venues" element={<AdminVenues />} />
+          <Route path="/admin/events" element={<AdminEvents />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
