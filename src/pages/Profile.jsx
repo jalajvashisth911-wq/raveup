@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import UserAvatar from "@/components/UserAvatar";
 import CharacterPicker from "@/components/CharacterPicker";
+import FriendsPanel from "@/components/FriendsPanel";
 import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
@@ -362,6 +363,8 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
         </div>
       </div>
+
+      <FriendsPanel user={user} />
 
       {suspension && (
         <div className="mb-6 p-4 rounded-2xl bg-destructive/10 border border-destructive/30">

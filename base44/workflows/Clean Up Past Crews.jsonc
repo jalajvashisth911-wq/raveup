@@ -1,0 +1,45 @@
+{
+  "name": "Clean Up Past Crews",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "clean_up_past_crews",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "delete_past_crews": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "cleanupPastCrews",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Delete crews from past events",
+            "description": "Chat, members, pins and locations too"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Every night, deletes the whole crew - chat, memberships, meet-up pins and shared locations - for events that finished more than a day ago.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 4 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}

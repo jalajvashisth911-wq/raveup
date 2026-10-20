@@ -2,12 +2,19 @@ import { useState, useEffect } from "react";
 import { Users, Crown, ChevronDown } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import FriendRequestButton from "@/components/FriendRequestButton";
+import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
+import { loadFriendLinks, sendFriendRequest, respondToFriendRequest } from "@/lib/friends";
 import { cn } from "@/lib/utils";
 
 export default function CrewMembersDropdown({ crew, user, avatars = {}, verifiedIds = new Set() }) {
   const [open, setOpen] = useState(false);
   const [memberships, setMemberships] = useState([]);
+  const [links, setLinks] = useState({ state: {}, incoming: [], friends: [] });
+  const [linksLoaded, setLinksLoaded] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     base44.entities.CrewMembership
@@ -16,7 +23,50 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
       .catch(() => {});
   }, [crew.id]);
 
+  useEffect(() => {
+    if (!open || !user?.id) return;
+    setLinksLoaded(false);
+    loadFriendLinks(user.id)
+      .then((data) => {
+        setLinks(data);
+        setLinksLoaded(true);
+      })
+      .catch(() => setLinksLoaded(true));
+  }, [open, user?.id]);
+
   const count = memberships.length || crew.member_ids?.length || 0;
+
+  const addFriend = async (mem) => {
+    setBusyId(mem.id);
+    try {
+      await sendFriendRequest({ user, member: mem, crew });
+      setLinks((prev) => ({ ...prev, state: { ...prev.state, [mem.created_by_id]: "outgoing" } }));
+      toast({ title: `Friend request sent to ${mem.user_name || "them"}` });
+    } catch (e) {
+      toast({ title: "Could not send the request", variant: "destructive" });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const acceptFriend = async (mem) => {
+    const request = links.incoming.find((r) => r.created_by_id === mem.created_by_id);
+    if (!request) return;
+    setBusyId(mem.id);
+    try {
+      await respondToFriendRequest(request.id, "accepted");
+      setLinks((prev) => ({
+        ...prev,
+        state: { ...prev.state, [mem.created_by_id]: "friends" },
+        incoming: prev.incoming.filter((r) => r.id !== request.id),
+      }));
+      toast({ title: `You and ${mem.user_name || "they"} are now friends` });
+    } catch (e) {
+      toast({ title: "Could not accept the request", variant: "destructive" });
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <div className="relative mb-3">
@@ -58,6 +108,14 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
                     </p>
                   </div>
                   {mem.role === "leader" && <Crown className="w-4 h-4 text-yellow-500 shrink-0" />}
+                  {linksLoaded && mem.created_by_id !== user?.id && (
+                    <FriendRequestButton
+                      state={links.state[mem.created_by_id]}
+                      busy={busyId === mem.id}
+                      onAdd={() => addFriend(mem)}
+                      onAccept={() => acceptFriend(mem)}
+                    />
+                  )}
                 </div>
               ))
             )}

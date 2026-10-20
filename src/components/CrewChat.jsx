@@ -184,7 +184,7 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
       <CrewMembersDropdown crew={crew} user={user} avatars={avatars} verifiedIds={verifiedIds} />
       <div className="flex-1 overflow-y-auto no-scrollbar space-y-3 px-1">
         <div className="text-[11px] leading-snug text-center px-3 py-2 rounded-xl bg-accent/10 border border-accent/20 text-muted-foreground mb-3">
-          👋 This crew chat will automatically close after the event and be deleted the following day.
+          👋 This crew and its chat are deleted the day after the event. Use Add on a member above to stay friends after that.
         </div>
         {visibleMessages.length === 0 && (
           <p className="text-center text-sm text-muted-foreground py-8">
@@ -250,7 +250,7 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
       {closed ? (
         <div className="pt-3 border-t border-border/50">
           <p className="text-center text-xs text-muted-foreground py-2">
-            This crew chat has closed. Chats are deleted the day after the event.
+            This crew chat has closed. The crew, its chat and its meet-up pins are deleted after the event.
           </p>
         </div>
       ) : (
