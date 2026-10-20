@@ -203,9 +203,23 @@ export default function EventFloorPlan() {
     : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
   const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
 
-  // The event's own published map wins. Otherwise the venue's verified map is
-  // used, so the same floor plan serves every event held at that venue.
-  const floorSrc = event.floor_plan_image_url || venue?.map_image_url || null;
+  // Which detailed map is shown: once an admin has confirmed the venue's map
+  // describes that venue, it is the default for every event held there, so the
+  // whole calendar opens on one verified floor plan. Until then the event's own
+  // published map is used, and a venue map found for the venue is still shared
+  // with events that have no map of their own.
+  // Which detailed map is shown: once an admin has confirmed that the venue's map
+  // describes that venue, it is the default for every event held there, so the whole
+  // calendar opens on one verified floor plan instead of a copy per event. Two maps
+  // still take precedence: an event's own published map until the venue's is
+  // confirmed, and a festival-style site map, which describes that event's grounds
+  // rather than the venue's building.
+  const venueMapVerified = venue?.verification_status === "verified" && !!venue?.map_image_url;
+  const eventSiteMap = event.map_type === "site_map" && !!event.floor_plan_image_url;
+  const usingVenueMap = venueMapVerified && !eventSiteMap;
+  const floorSrc = usingVenueMap
+    ? venue.map_image_url
+    : event.floor_plan_image_url || venue?.map_image_url || null;
   const hasFloorPlan = !!floorSrc;
   const currentView = floorFailed ? "street" : view;
   const hasCoords = typeof event.lat === "number" && typeof event.lng === "number";
@@ -219,19 +233,21 @@ export default function EventFloorPlan() {
 
   // What this map is, named honestly: the event's own map, the venue's shared map,
   // or the venue's verified location when no detailed map is available.
-  const mapLabel = event.floor_plan_image_url
+  const mapLabel = usingVenueMap
+    ? `${venue.map_type === "site_map" ? "Festival site map" : "Venue floor plan"} · ${venue.name}${
+        venueMapVerified ? "" : " · shared by this venue"
+      }`
+    : event.floor_plan_image_url
     ? `Event map · ${event.map_source || "official venue source"}`
-    : venue?.map_image_url
-    ? `${venue.map_type === "site_map" ? "Festival site map" : "Venue floor plan"} · ${venue.name}`
     : "Venue Location Map · verified venue coordinates";
 
   // Admin-only diagnostics, so a missing or failed map is a diagnosis rather than
   // a surprise. Regular users never see this.
   const isAdmin = user?.role === "admin";
-  const mapDiagnostic = event.floor_plan_image_url
-    ? "Detailed map verified"
-    : venue?.map_image_url
-    ? `Detailed venue map verified · ${venue.name}`
+  const mapDiagnostic = usingVenueMap
+    ? `Detailed venue map ${venueMapVerified ? "verified" : "on file, awaiting review"} · ${venue.name}`
+    : event.floor_plan_image_url
+    ? `Event map · ${event.map_source || "official source"}`
     : floorFailed
     ? "Map asset failed to load · geographic fallback active"
     : !hasCoords
@@ -306,11 +322,11 @@ export default function EventFloorPlan() {
             onClick={() => setView("floor")}
           >
             <ImageIcon className="w-4 h-4 mr-1.5" />
-            {event.floor_plan_image_url
-              ? "Event Map"
-              : venue?.map_type === "site_map"
-              ? "Festival Site Map"
-              : "Venue Floor Plan"}
+            {usingVenueMap
+              ? venue?.map_type === "site_map"
+                ? "Festival Site Map"
+                : "Venue Floor Plan"
+              : "Event Map"}
           </Button>
           <Button
             size="sm"

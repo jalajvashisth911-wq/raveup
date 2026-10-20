@@ -8,6 +8,7 @@ import {
 } from '../../shared/webScrape.ts';
 import { secrets } from 'base44:runtime';
 import { lookupProviderVenue } from '../../shared/providerVenueData.ts';
+import { findVenueRecord, saveVenueMap } from '../../shared/venueLibrary.ts';
 
 // Brings each event's own official map into the app.
 //
@@ -24,6 +25,10 @@ const BATCH_DEFAULT = 5;
 const BATCH_MAX = 8;
 const PAGE_SCAN_LIMIT = 3;
 const MIN_MAP_BYTES = 8000; // smaller than this is an icon, not a map
+// A capacity chart, a poster or the venue's logo sits beside the real map on the
+// same page and is often the larger image, so it is never accepted as a map: what
+// gets stored has to be the layout itself, published by the venue or the organiser.
+const NOT_A_MAP_ASSET = /(capacity|poster|flyer|hero|banner|photo|logo|ticket|schedule)/i;
 const RECHECK_DAYS = 7;
 const STALE_SAMPLE = 10; // stored maps re-checked against their venue each run
 
@@ -68,13 +73,8 @@ async function findMapImage(event: any, research: any, mapKind: string, official
     event.ticket_url
   ).slice(0, PAGE_SCAN_LIMIT);
 
-  // 1. A direct image URL from research, confirmed by fetching it. Some venues
-  // publish a capacity chart or a poster next to the real map and research can
-  // offer that instead, so those are rejected here and the page scan below finds
-  // the actual map.
-  const direct = httpUrls(research?.map_image_url).filter(
-    (url) => !/(capacity|poster|flyer|hero|banner|photo|logo)/i.test(url)
-  )[0];
+  // 1. A direct image URL from research, confirmed by fetching it.
+  const direct = httpUrls(research?.map_image_url).filter((url) => !NOT_A_MAP_ASSET.test(url))[0];
   if (direct) {
     const probe = await probeImage(direct);
     const bigEnough = probe.size === 0 || probe.size >= MIN_MAP_BYTES;
@@ -94,6 +94,9 @@ async function findMapImage(event: any, research: any, mapKind: string, official
     for (const raw of extractMapImageCandidates(result.value)) {
       const abs = absoluteUrl(pageUrl, raw);
       if (!abs) continue;
+      // The same rule as above: a capacity chart or a poster on the page is not the
+      // map, however large it is.
+      if (NOT_A_MAP_ASSET.test(abs)) continue;
       const probe = await probeImage(abs);
       if (!probe.valid) continue;
       if (probe.size > 0 && probe.size < MIN_MAP_BYTES) continue;
@@ -105,8 +108,56 @@ async function findMapImage(event: any, research: any, mapKind: string, official
 }
 
 async function resolveMap(base44: any, event: any, force: boolean) {
+  const checkedAt = new Date().toISOString();
+
+  // An event that already has a map keeps it as it is. Its venue may still be
+  // missing from the library, so the map is copied there on the way past and every
+  // other event at that venue reuses it instead of searching for one again.
   if (!force && event.map_status === 'found' && event.floor_plan_image_url) {
+    await saveVenueMap(base44, {
+      event,
+      map: {
+        image: event.floor_plan_image_url,
+        pageUrl: event.venue_map_url || '',
+        kind: event.map_type || 'floor_plan',
+        attribution: event.map_attribution || '',
+      },
+    });
     return { event_id: event.id, title: event.title, status: 'skipped', map_image_url: event.floor_plan_image_url };
+  }
+
+  // The venue library is consulted next, from what the event itself already
+  // carries, so a venue's map is reused by every event held there without spending
+  // a search per event. One club's floor plan serves its whole calendar.
+  const libraryVenue = await findVenueRecord(base44, event).catch(() => null);
+  if (!force && libraryVenue?.map_image_url) {
+    const kind = libraryVenue.map_type === 'site_map' ? 'site_map' : 'floor_plan';
+    const shared: any = {
+      map_status: 'found',
+      floor_plan_image_url: libraryVenue.map_image_url,
+      venue_map_url: libraryVenue.map_source_url || event.venue_map_url || '',
+      map_type: kind,
+      map_attribution: libraryVenue.map_attribution || '',
+      map_source: `Venue ${kind === 'site_map' ? 'site map' : 'floor plan'} · shared by ${
+        libraryVenue.name || event.venue
+      }`,
+      map_updated_date: checkedAt,
+      map_checked_at: checkedAt,
+      map_venue_key: venueKey(event),
+    };
+    if (libraryVenue.source_venue_id && !event.source_venue_id) {
+      shared.source_venue_id = libraryVenue.source_venue_id;
+    }
+    await base44.asServiceRole.entities.Event.update(event.id, shared);
+    return {
+      event_id: event.id,
+      title: event.title,
+      status: 'reused',
+      venue: libraryVenue.name || event.venue,
+      kind,
+      map_image_url: libraryVenue.map_image_url,
+      source: shared.map_source,
+    };
   }
 
   // What the provider itself publishes about this venue is checked first: its
@@ -160,7 +211,6 @@ Hard rules:
       ? null
       : await findMapImage(event, research, kind, providerVenue?.url ? [providerVenue.url] : []);
 
-  const checkedAt = new Date().toISOString();
   const updates: any = {
     map_status: found?.image ? 'found' : 'not_found',
     map_updated_date: checkedAt,
@@ -182,6 +232,22 @@ Hard rules:
   }
 
   await base44.asServiceRole.entities.Event.update(event.id, updates);
+
+  // A confirmed map is stored once for the venue, not once per event: the next
+  // event held here reuses it, and an admin only has to review it a single time.
+  if (found?.image) {
+    await saveVenueMap(base44, {
+      event: { ...event, source_venue_id: updates.source_venue_id || event.source_venue_id },
+      providerVenue,
+      map: {
+        image: found.image,
+        pageUrl: found.pageUrl || updates.venue_map_url,
+        kind,
+        attribution: updates.map_attribution,
+      },
+      existing: libraryVenue,
+    });
+  }
 
   return {
     event_id: event.id,
@@ -229,17 +295,21 @@ export default async function (req: Request): Promise<Response> {
       byId.set(event.id, event);
       if (force) mustResolve.add(event.id);
     } else {
+      // Only events that are actually due are read: one never searched, or one whose
+      // venue published nothing when it was last looked at. The rest are being left
+      // alone by design for a week, and reading them here would spend the run's
+      // slots on them while the events behind them were never reached at all.
+      const freshMissCutoff = new Date(Date.now() - RECHECK_DAYS * 24 * 60 * 60 * 1000).toISOString();
       const page = await base44.asServiceRole.entities.Event.filter(
         {
           publication_status: 'published',
           status: 'upcoming',
-          map_status: { $ne: 'found' },
           date: { $gte: cutoff },
+          $or: [
+            { map_status: { $nin: ['found', 'not_found'] } },
+            { map_status: 'not_found', map_updated_date: { $lt: freshMissCutoff } },
+          ],
         },
-        // Over-read generously, then skip the ones already checked recently and
-        // found to have no published map: those are left at the front of the
-        // queue by date, and without the wide read they would starve every
-        // event behind them, so no search credits are spent twice on them.
         { sort: 'date', limit: Math.min(limit * 10, 60) }
       );
       for (const event of (page?.items || []).filter((item) => !isFreshMiss(item)).slice(0, limit)) {
@@ -298,6 +368,8 @@ export default async function (req: Request): Promise<Response> {
     return Response.json({
       checked: events.length,
       found: results.filter((r) => r.status === 'found').length,
+      reusedFromVenueLibrary: results.filter((r) => r.status === 'reused').length,
+      alreadyStored: results.filter((r) => r.status === 'skipped').length,
       notFound: results.filter((r) => r.status === 'not_found').length,
       results,
     });

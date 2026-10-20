@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import VenueMapEditor from "@/components/admin/VenueMapEditor";
 import MapReviewQueue from "@/components/admin/MapReviewQueue";
+import VenueLibrarySummary from "@/components/admin/VenueLibrarySummary";
 import { cn } from "@/lib/utils";
 
 // The venue map library, for admins.
@@ -159,6 +160,8 @@ export default function AdminVenues() {
         One verified map per venue, reused by every event held there. Only maps published by the venue, the
         organiser or an authorised source are attached, and the places positioned on a map are the venue's own.
       </p>
+
+      {!loading && rows.length > 0 && <VenueLibrarySummary venues={rows} />}
 
       {!loading && <MapReviewQueue onChanged={load} />}
 
