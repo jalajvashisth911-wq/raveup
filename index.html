@@ -6,9 +6,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="/manifest.json" />
     <title>Base44 APP</title>
+    <style>
+      /* Dark page from the very first paint, with the RAVEUP mark breathing while
+         the app bundle loads. React replaces this the moment it mounts. */
+      html, body { margin: 0; background: #0a060e; }
+      @keyframes b44-logo-in { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: scale(1); } }
+      @keyframes b44-logo-pulse {
+        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(211, 66, 240, 0.45)); }
+        50% { transform: scale(1.05); filter: drop-shadow(0 0 34px rgba(211, 66, 240, 0.85)); }
+      }
+      @keyframes b44-halo-spin { to { transform: rotate(360deg); } }
+      #b44-splash-logo {
+        animation: b44-logo-in 0.7s ease-out both, b44-logo-pulse 2.6s ease-in-out 0.7s infinite;
+      }
+      #b44-splash-halo {
+        background: conic-gradient(
+          from 0deg,
+          transparent 0%,
+          rgba(211, 66, 240, 0.55) 25%,
+          transparent 50%,
+          rgba(56, 220, 230, 0.45) 75%,
+          transparent 100%
+        );
+        filter: blur(22px);
+        animation: b44-halo-spin 4s linear infinite;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="b44-splash" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a060e">
+        <div style="position:relative;width:224px;height:224px;display:flex;align-items:center;justify-content:center">
+          <div id="b44-splash-halo" style="position:absolute;inset:0;border-radius:9999px"></div>
+          <img
+            id="b44-splash-logo"
+            src="https://media.base44.com/images/public/6ac691ff0914150aa0597654/6d8ce4612_raveup-logo.png"
+            alt="RAVEUP"
+            style="position:relative;height:160px;width:auto"
+          />
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

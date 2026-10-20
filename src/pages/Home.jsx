@@ -8,6 +8,7 @@ import CrewCard from "@/components/CrewCard";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
+import { LOGO_URL } from "@/lib/brand";
 
 export default function Home() {
   const { user } = useAuth();
@@ -66,7 +67,7 @@ export default function Home() {
         <div className="relative px-5 pt-16 pb-10">
           <div className="mb-5">
             <Image
-              src="https://media.base44.com/images/public/6ac691ff0914150aa0597654/b8d630723_logo.png"
+              src={LOGO_URL}
               alt="RAVEUP"
               fittingType="fit"
               className="h-16 w-16"

@@ -139,3 +139,35 @@
     background: radial-gradient(ellipse at top, hsl(290 60% 15%), hsl(270 40% 4%));
   }
 }
+
+/* Launch splash: the mark breathes over a slowly turning halo while the app boots. */
+@keyframes splash-logo-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splash-logo-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px hsl(var(--primary) / 0.45)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 0 34px hsl(var(--primary) / 0.85)); }
+}
+
+@keyframes splash-halo-spin {
+  to { transform: rotate(360deg); }
+}
+
+.splash-logo {
+  animation: splash-logo-in 0.7s ease-out both, splash-logo-pulse 2.6s ease-in-out 0.7s infinite;
+}
+
+.splash-halo {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    hsl(var(--primary) / 0.55) 25%,
+    transparent 50%,
+    hsl(var(--accent) / 0.45) 75%,
+    transparent 100%
+  );
+  filter: blur(22px);
+  animation: splash-halo-spin 4s linear infinite;
+}
