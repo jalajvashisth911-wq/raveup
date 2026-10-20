@@ -27,11 +27,9 @@ import {
 } from "@/components/map/venueIcons";
 import { characterIcon } from "@/components/map/characterIcons";
 import { isChatClosed } from "@/lib/crewLock";
-import { mapsUrl, eventDateShort } from "@/lib/eventStatus";
+import { mapsUrl } from "@/lib/eventStatus";
 import { findVenueForEvent } from "@/lib/venueMatch";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
-import MapStatusBadge from "@/components/map/MapStatusBadge";
-import { deriveMapStatus } from "@/lib/mapStatus";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
@@ -234,17 +232,6 @@ export default function EventFloorPlan() {
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
   const sharingClosed = event.date ? isChatClosed(event.date) : false;
   const activeBuddies = sharingClosed ? [] : buddyLocations;
-  const checkedLabel = event.map_checked_at ? eventDateShort(event.map_checked_at) : null;
-
-  // What this map is, named honestly: the event's own map, the venue's shared map,
-  // or the venue's verified location when no detailed map is available.
-  const mapLabel = usingVenueMap
-    ? `${venue.map_type === "site_map" ? "Festival site map" : "Venue floor plan"} · ${venue.name}${
-        venueMapVerified ? "" : " · shared by this venue"
-      }`
-    : event.floor_plan_image_url
-    ? `Event map · ${event.map_source || "official venue source"}`
-    : "Venue Location Map · verified venue coordinates";
 
   const selectStreetPin = (pinId) => {
     setSelectedPinId(pinId);
@@ -295,11 +282,6 @@ export default function EventFloorPlan() {
               </a>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1.5">
-            {mapLabel}
-            {checkedLabel ? ` · checked ${checkedLabel}` : ""}
-          </p>
-          <MapStatusBadge status={deriveMapStatus(event, venue)} className="mt-1.5" />
         </div>
       </div>
 
