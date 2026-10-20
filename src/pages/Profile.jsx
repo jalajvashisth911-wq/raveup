@@ -26,7 +26,7 @@ import ProfileAvatarSwipe from "@/components/profile/ProfileAvatarSwipe";
 import CharacterPicker from "@/components/CharacterPicker";
 import FriendsPanel from "@/components/FriendsPanel";
 import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
-import ProfileDetailsForm from "@/components/profile/ProfileDetailsForm";
+import ProfileHeaderMenu from "@/components/profile/ProfileHeaderMenu";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -189,6 +189,7 @@ export default function Profile() {
     <div className="px-5 pt-12 pb-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="font-heading text-2xl font-bold">Profile</h1>
+        <ProfileHeaderMenu />
       </div>
 
       {/* Avatar + Name */}
@@ -314,8 +315,6 @@ export default function Profile() {
           </p>
         </div>
       </div>
-
-      <ProfileDetailsForm />
 
       <div className="space-y-2 mt-4">
         <Link
