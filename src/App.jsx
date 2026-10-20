@@ -23,8 +23,8 @@ import EventMap from '@/pages/EventMap';
 import Profile from '@/pages/Profile';
 import SafetyCenter from '@/pages/SafetyCenter';
 import AdminModeration from '@/pages/AdminModeration';
-import AdminEventReview from '@/pages/AdminEventReview';
 import AdminVenues from '@/pages/AdminVenues';
+import Welcome from '@/pages/Welcome';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -53,7 +53,8 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+      <Route path="/welcome" element={<Welcome />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/welcome" replace />} />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
@@ -65,7 +66,6 @@ const AuthenticatedApp = () => {
           <Route path="/profile" element={<Profile />} />
           <Route path="/safety" element={<SafetyCenter />} />
           <Route path="/admin/moderation" element={<AdminModeration />} />
-          <Route path="/admin/events" element={<AdminEventReview />} />
           <Route path="/admin/venues" element={<AdminVenues />} />
         </Route>
       </Route>

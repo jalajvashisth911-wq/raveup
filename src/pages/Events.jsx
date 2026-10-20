@@ -137,11 +137,6 @@ export default function Events() {
               genuine event artwork, and an official event or ticket page is on file.
             </p>
           )}
-          {user?.role === "admin" && (
-            <Link to="/admin/events" className="inline-block mt-4 text-xs text-primary font-medium">
-              Open the event review queue
-            </Link>
-          )}
         </div>
       ) : (
         <div className="space-y-3">

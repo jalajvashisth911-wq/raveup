@@ -12,7 +12,9 @@ import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Register() {
-  const [email, setEmail] = useState("");
+  // An email left at the welcome gate is carried over so it is not typed twice.
+  const urlParams = new URLSearchParams(window.location.search);
+  const [email, setEmail] = useState(() => urlParams.get("email") || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");

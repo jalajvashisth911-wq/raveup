@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff, CalendarDays } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -583,20 +583,6 @@ export default function Profile() {
                 <div className="flex-1">
                   <p className="text-sm font-medium">Moderation</p>
                   <p className="text-xs text-muted-foreground">Review reports and take action</p>
-                </div>
-              </Link>
-            )}
-            {user?.role === "admin" && (
-              <Link
-                to="/admin/events"
-                className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
-              >
-                <CalendarDays className="w-5 h-5 text-primary shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Event Review</p>
-                  <p className="text-xs text-muted-foreground">
-                    Import Toronto events and publish them
-                  </p>
                 </div>
               </Link>
             )}

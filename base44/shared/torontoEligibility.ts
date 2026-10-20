@@ -1,7 +1,7 @@
 // Toronto-only event eligibility.
 //
-// Single source of truth used by every server-side event query (getTorontoEvents,
-// reviewEvents). An event is only eligible for the public feed when its venue is
+// Single source of truth used by every server-side event query (getTorontoEvents).
+// An event is only eligible for the public feed when its venue is
 // verified to be physically inside the City of Toronto, its date is still active,
 // its artwork has been confirmed as genuine event artwork, and an official event
 // or ticket page is on file.

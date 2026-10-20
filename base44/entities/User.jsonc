@@ -36,6 +36,10 @@
       "type": "string",
       "description": "Stable id of the avatar this user chose from the RAVEUP collection, e.g. dino-triceratops. Kept on the account so the same avatar is shown on their profile, in crew lists and chats, and on the crew map."
     },
+    "contact_phone": {
+      "type": "string",
+      "description": "Phone number the member left at the welcome gate, kept as a contact number for them."
+    },
     "moderation_status": {
       "type": "string",
       "enum": [
