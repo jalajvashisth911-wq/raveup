@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
-import { Search, List, Map as MapIcon, AlertTriangle } from "lucide-react";
+import { Search, List, Map as MapIcon, AlertTriangle, Moon } from "lucide-react";
+import { isTonight } from "@/lib/eventStatus";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -34,6 +35,7 @@ export default function EventMap() {
   const { search, genre, datePreset, setSearch, setGenre, setDatePreset } = useEventFilters();
   const [selectedId, setSelectedId] = useState(null);
   const [bounds, setBounds] = useState(null);
+  const [tonightOnly, setTonightOnly] = useState(false);
   const reloadTimer = useRef(null);
   const handleViewport = useCallback((next) => setBounds(next), []);
 
@@ -79,12 +81,15 @@ export default function EventMap() {
     };
   }, [loadEvents]);
 
-  const selected = events.find((event) => event.id === selectedId) || null;
+  // The night filter narrows both the pins and the list, so the two always agree.
+  const mapEvents = tonightOnly ? events.filter(isTonight) : events;
+
+  const selected = mapEvents.find((event) => event.id === selectedId) || null;
 
   // Only the events the map is actually looking at, so the list beside it matches
   // the pins on screen. Before the map has reported a view, everything is listed.
   const visibleEvents = bounds
-    ? events.filter(
+    ? mapEvents.filter(
         (event) =>
           typeof event.lat === "number" &&
           typeof event.lng === "number" &&
@@ -93,7 +98,7 @@ export default function EventMap() {
           event.lng >= bounds.west &&
           event.lng <= bounds.east
       )
-    : events;
+    : mapEvents;
 
   const configured = isMapboxConfigured();
   const tileUrl = configured
@@ -143,6 +148,15 @@ export default function EventMap() {
           <List className="w-4 h-4 mr-1.5" />
           List
         </Button>
+        <Button
+          size="sm"
+          variant={tonightOnly ? "default" : "secondary"}
+          onClick={() => setTonightOnly((value) => !value)}
+          className="ml-auto"
+        >
+          <Moon className="w-4 h-4 mr-1.5" />
+          Tonight
+        </Button>
       </div>
 
       {loading ? (
@@ -157,15 +171,17 @@ export default function EventMap() {
             Try again
           </Button>
         </div>
-      ) : events.length === 0 ? (
+      ) : mapEvents.length === 0 ? (
         <div className="text-center py-16 rounded-2xl bg-card border border-border/50 px-4">
           <p className="text-sm text-muted-foreground">
-            No verified Toronto events match these filters, so there is nothing to map yet.
+            {tonightOnly
+              ? "Nothing on tonight in Toronto with these filters. Turn off Tonight to see the rest of the calendar."
+              : "No verified Toronto events match these filters, so there is nothing to map yet."}
           </p>
         </div>
       ) : mode === "list" ? (
         <div className="space-y-3">
-          {events.map((ev) => (
+          {mapEvents.map((ev) => (
             <EventCard key={ev.id} event={ev} />
           ))}
         </div>
@@ -191,7 +207,7 @@ export default function EventMap() {
               <ZoomControl position="bottomright" />
               <MapViewportWatcher onChange={handleViewport} />
               <MapClusterLayer
-                events={events}
+                events={mapEvents}
                 selectedId={selectedId}
                 onSelect={(event) => setSelectedId(event.id)}
               />
@@ -202,7 +218,7 @@ export default function EventMap() {
 
           <VisibleEventsPanel
             events={visibleEvents}
-            total={events.length}
+            total={mapEvents.length}
             selectedId={selectedId}
             onSelect={(event) => setSelectedId(event.id)}
           />

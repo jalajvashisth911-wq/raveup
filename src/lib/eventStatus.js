@@ -86,6 +86,23 @@ export function ticketCta(event) {
   }
 }
 
+// "Tonight" means the event is on today's Toronto calendar day, or it is running
+// right now (which covers a night that started yesterday and runs past midnight).
+export function isTonight(event) {
+  if (!event?.date) return false;
+  const start = new Date(event.date);
+  if (Number.isNaN(start.getTime())) return false;
+
+  const dayKey = (value) =>
+    formatToronto(value, { year: "numeric", month: "2-digit", day: "2-digit" });
+  const now = new Date();
+  if (dayKey(start) === dayKey(now)) return true;
+
+  const end = event.end_date ? new Date(event.end_date) : null;
+  const running = start.getTime() <= now.getTime() && (!end || end.getTime() >= now.getTime());
+  return running;
+}
+
 export function isEventFinished(event) {
   if (!event) return false;
   const end = event.end_date || event.date;
