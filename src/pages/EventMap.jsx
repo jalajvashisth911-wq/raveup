@@ -10,6 +10,7 @@ import MapClusterLayer from "@/components/map/MapClusterLayer";
 import SelectedEventCard from "@/components/map/SelectedEventCard";
 import EventCard from "@/components/EventCard";
 import FilterDrawer from "@/components/FilterDrawer";
+import useEventFilters from "@/lib/useEventFilters";
 import "leaflet/dist/leaflet.css";
 
 const GENRES = ["Techno", "House", "Trance", "Drum & Bass", "Dubstep", "Hardstyle", "EDM", "Psytrance", "Underground", "Mixed"];
@@ -28,9 +29,7 @@ export default function EventMap() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [mode, setMode] = useState("map");
-  const [search, setSearch] = useState("");
-  const [genre, setGenre] = useState("");
-  const [datePreset, setDatePreset] = useState("all");
+  const { search, genre, datePreset, setSearch, setGenre, setDatePreset } = useEventFilters();
   const [selectedId, setSelectedId] = useState(null);
   const reloadTimer = useRef(null);
 

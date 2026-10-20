@@ -7,6 +7,7 @@ import EventCard from "@/components/EventCard";
 import FilterDrawer from "@/components/FilterDrawer";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import useEventFilters from "@/lib/useEventFilters";
 import { cn } from "@/lib/utils";
 
 const GENRES = [
@@ -34,9 +35,9 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [search, setSearch] = useState("");
-  const [genre, setGenre] = useState("All");
-  const [datePreset, setDatePreset] = useState("all");
+  const { search, genre, datePreset, setSearch, setGenre, setDatePreset } = useEventFilters({
+    genre: "All",
+  });
 
   // Every result comes from the server-side Toronto eligibility gate, so search
   // and filters can never surface an unverified, expired or out-of-region event.
