@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import UserAvatar from "@/components/UserAvatar";
+import ProfileAvatarSwipe from "@/components/profile/ProfileAvatarSwipe";
 import CharacterPicker from "@/components/CharacterPicker";
 import FriendsPanel from "@/components/FriendsPanel";
 import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
@@ -274,29 +274,16 @@ export default function Profile() {
 
       {/* Avatar + Name */}
       <div className="flex flex-col items-center mb-6">
-        <button
-          type="button"
-          onClick={() => setAvatarOpen(true)}
-          disabled={uploading}
-          aria-label="Change avatar"
-          className="relative mb-3 rounded-full group"
-        >
-          {uploading ? (
-            <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : (
-            <UserAvatar
-              name={displayName}
-              avatar_url={pic?.url}
-              characterId={user?.data?.character_avatar}
-              size="xl"
-            />
-          )}
-          <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center border-2 border-background">
-            <Pencil className="w-4 h-4" />
-          </span>
-        </button>
+        <div className="mb-3">
+          <ProfileAvatarSwipe
+            name={displayName}
+            photoUrl={pic?.url}
+            characterId={user?.data?.character_avatar}
+            uploading={uploading}
+            onPickPhoto={() => fileInputRef.current?.click()}
+            onPickAvatar={() => setAvatarOpen(true)}
+          />
+        </div>
         <h2 className="font-heading text-xl font-bold">{displayName}</h2>
         <p className="text-sm text-muted-foreground">{user?.email}</p>
 
@@ -313,26 +300,16 @@ export default function Profile() {
           <Switch checked={pic ? !!pic.visible : visiblePref} disabled={uploading} onCheckedChange={handleToggleVisible} />
         </div>
 
-        <div className="flex items-center gap-4 mt-2">
+        {pic && (
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={handleRemove}
             disabled={uploading}
-            className="text-xs text-primary hover:underline"
+            className="text-xs text-destructive hover:underline mt-2"
           >
-            {pic ? "Replace photo" : "Upload a photo"}
+            Remove picture
           </button>
-          {pic && (
-            <button
-              type="button"
-              onClick={handleRemove}
-              disabled={uploading}
-              className="text-xs text-destructive hover:underline"
-            >
-              Remove picture
-            </button>
-          )}
-        </div>
+        )}
 
         <input
           ref={fileInputRef}
