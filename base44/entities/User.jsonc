@@ -8,7 +8,14 @@
       "enum": [
         "admin",
         "user"
-      ]
+      ],
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "display_name": {
       "type": "string"
