@@ -22,6 +22,7 @@ import {
   eventStatusNotice,
   isEventFinished,
   isValidExternalUrl,
+  mapsUrl,
   priceLabel,
   ticketCta,
   ticketStatusLabel,
@@ -137,6 +138,7 @@ export default function EventDetail() {
   const cta = ticketCta(event);
   const price = priceLabel(event);
   const ticketStatus = ticketStatusLabel(event);
+  const venueMapsUrl = mapsUrl(event);
 
   return (
     <div>
@@ -212,6 +214,17 @@ export default function EventDetail() {
                 {event.province ? `, ${event.province}` : ""}
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
+                {venueMapsUrl && (
+                  <a
+                    href={venueMapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Directions
+                  </a>
+                )}
                 {event.venue_map_url && (
                   <a
                     href={event.venue_map_url}

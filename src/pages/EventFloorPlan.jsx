@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   Image as ImageIcon,
   Map as MapIcon,
+  Navigation,
   RotateCw,
   X,
 } from "lucide-react";
@@ -26,7 +27,7 @@ import {
 } from "@/components/map/venueIcons";
 import { characterIcon } from "@/components/map/characterIcons";
 import { isChatClosed } from "@/lib/crewLock";
-import { eventDateShort } from "@/lib/eventStatus";
+import { mapsUrl, eventDateShort } from "@/lib/eventStatus";
 import { findVenueForEvent } from "@/lib/venueMatch";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
@@ -222,6 +223,7 @@ export default function EventFloorPlan() {
   const hasFloorPlan = !!floorSrc;
   const currentView = floorFailed ? "street" : view;
   const hasCoords = typeof event.lat === "number" && typeof event.lng === "number";
+  const directions = mapsUrl(event);
   const floorPins = crewPins.filter((pin) => typeof pin.x === "number" && typeof pin.y === "number");
   const streetPins = crewPins.filter((pin) => typeof pin.lat === "number" && typeof pin.lng === "number");
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
@@ -280,6 +282,17 @@ export default function EventFloorPlan() {
             {[event.city, event.province].filter(Boolean).join(", ")}
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
+            {directions && (
+              <a
+                href={directions}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-accent font-medium hover:underline"
+              >
+                <Navigation className="w-3 h-3" />
+                Directions
+              </a>
+            )}
             {event.venue_map_url && (
               <a
                 href={event.venue_map_url}
@@ -337,6 +350,17 @@ export default function EventFloorPlan() {
                 It has been flagged for review. The verified address is below.
               </p>
               {event.address && <p className="text-sm mt-2">{event.address}</p>}
+              {directions && (
+                <a
+                  href={directions}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-accent font-medium mt-2 hover:underline"
+                >
+                  <Navigation className="w-3 h-3" />
+                  Open the verified address in Maps
+                </a>
+              )}
             </div>
           </div>
         </div>
