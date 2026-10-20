@@ -4,8 +4,8 @@ import AvatarArtwork from "@/components/avatar/AvatarArtwork";
 import { ARTWORK_NOTICE, AVATAR_CATEGORIES, getCharactersByCategory } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
-// The avatar collection: one tab per collection, a clean grid of characters with
-// their names, and the current choice clearly marked. Selecting saves immediately.
+// The avatar collection: one tab per collection, a clean grid of characters with the
+// current choice clearly marked. Selecting saves immediately.
 export default function AvatarGallery({ selectedId, savingId, onSelect }) {
   const [category, setCategory] = useState(AVATAR_CATEGORIES[0].key);
   const characters = getCharactersByCategory(category);
@@ -63,7 +63,6 @@ export default function AvatarGallery({ selectedId, savingId, onSelect }) {
                   </span>
                 )}
               </div>
-              <span className="mt-1.5 text-[11px] leading-tight">{character.name}</span>
             </button>
           );
         })}
