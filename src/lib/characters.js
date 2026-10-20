@@ -2,55 +2,39 @@
 // stable id, so the same character follows them to their profile, their crews'
 // member lists, the crew chat and the crew map.
 //
-// Artwork policy: only artwork we are allowed to publish is attached to an entry.
-// The licensed collections (Toy Story, Naruto, Avatar: The Last Airbender) ship as
-// clearly marked placeholder tiles until authorised artwork is supplied - drop the
-// licensed image URL into an entry's `image` field and it appears everywhere with no
-// other change. The dinosaur collection is original artwork drawn for RAVEUP.
+// Artwork policy: every avatar here is an original RAVEUP illustration made for
+// this app. The professions are imagined characters with invented uniforms and
+// insignia, never real people or licensed characters.
 export const AVATAR_CATEGORIES = [
-  { key: "toy-story", label: "Toy Story", tint: "from-amber-400/35 to-orange-600/45" },
-  { key: "naruto", label: "Naruto", tint: "from-orange-500/35 to-rose-600/45" },
-  { key: "airbender", label: "Avatar: The Last Airbender", tint: "from-sky-400/35 to-indigo-600/45" },
+  { key: "professions", label: "Professions", tint: "from-fuchsia-500/35 to-violet-700/45" },
   { key: "dinosaurs", label: "Dinosaurs", tint: "from-emerald-400/35 to-teal-700/45" },
 ];
 
 const ART = "https://media.base44.com/images/public/6ac691ff0914150aa0597654/";
 
 export const ARTWORK_NOTICE =
-  "Licensed characters show a placeholder tile until authorised artwork is added. The dinosaur avatars are original RAVEUP artwork.";
+  "Every avatar is an original RAVEUP illustration, drawn for this app.";
 
 export const CHARACTERS = [
-  // Toy Story - licensed characters, placeholder tiles until authorised art is supplied.
-  { id: "toy-story-woody", name: "Woody", category: "toy-story", image: null },
-  { id: "toy-story-buzz-lightyear", name: "Buzz Lightyear", category: "toy-story", image: null },
-  { id: "toy-story-jessie", name: "Jessie", category: "toy-story", image: null },
-  { id: "toy-story-rex", name: "Rex", category: "toy-story", image: null },
-  { id: "toy-story-hamm", name: "Hamm", category: "toy-story", image: null },
-  { id: "toy-story-bo-peep", name: "Bo Peep", category: "toy-story", image: null },
-  { id: "toy-story-slinky-dog", name: "Slinky Dog", category: "toy-story", image: null },
-  { id: "toy-story-lotso", name: "Lotso", category: "toy-story", image: null },
+  // Professions - original characters, drawn as one consistent series.
+  { id: "pro-police-officer", name: "Police Officer", category: "professions", image: `${ART}aae5e4282_generated_image.png` },
+  { id: "pro-doctor", name: "Doctor", category: "professions", image: `${ART}381b163af_generated_image.png` },
+  { id: "pro-chef", name: "Chef", category: "professions", image: `${ART}b5913add6_generated_image.png` },
+  { id: "pro-pilot", name: "Pilot", category: "professions", image: `${ART}ca92cab7b_generated_image.png` },
+  { id: "pro-prisoner", name: "Prisoner", category: "professions", image: `${ART}a7d2482f6_generated_image.png` },
+  { id: "pro-astronaut", name: "Astronaut", category: "professions", image: `${ART}1ceca9099_generated_image.png` },
+  { id: "pro-firefighter", name: "Firefighter", category: "professions", image: `${ART}1896473b9_generated_image.png` },
+  { id: "pro-paramedic", name: "Paramedic", category: "professions", image: `${ART}831e8e1dd_generated_image.png` },
+  { id: "pro-dj", name: "DJ", category: "professions", image: `${ART}53b493143_generated_image.png` },
+  { id: "pro-photographer", name: "Photographer", category: "professions", image: `${ART}8ca47a1ab_generated_image.png` },
+  { id: "pro-mechanic", name: "Mechanic", category: "professions", image: `${ART}051d619b6_generated_image.png` },
+  { id: "pro-athlete", name: "Athlete", category: "professions", image: `${ART}0b45427ca_generated_image.png` },
+  { id: "pro-scientist", name: "Scientist", category: "professions", image: `${ART}99bbe77ca_generated_image.png` },
+  { id: "pro-construction-worker", name: "Construction Worker", category: "professions", image: `${ART}184254434_generated_image.png` },
+  { id: "pro-secret-agent", name: "Secret Agent", category: "professions", image: `${ART}4909faf2d_generated_image.png` },
+  { id: "pro-rock-star", name: "Rock Star", category: "professions", image: `${ART}e3b44eb9e_generated_image.png` },
 
-  // Naruto - licensed characters, placeholder tiles until authorised art is supplied.
-  { id: "naruto-uzumaki", name: "Naruto Uzumaki", category: "naruto", image: null },
-  { id: "naruto-sasuke-uchiha", name: "Sasuke Uchiha", category: "naruto", image: null },
-  { id: "naruto-sakura-haruno", name: "Sakura Haruno", category: "naruto", image: null },
-  { id: "naruto-kakashi-hatake", name: "Kakashi Hatake", category: "naruto", image: null },
-  { id: "naruto-itachi-uchiha", name: "Itachi Uchiha", category: "naruto", image: null },
-  { id: "naruto-hinata-hyuga", name: "Hinata Hyuga", category: "naruto", image: null },
-  { id: "naruto-shikamaru-nara", name: "Shikamaru Nara", category: "naruto", image: null },
-  { id: "naruto-gaara", name: "Gaara", category: "naruto", image: null },
-
-  // Avatar: The Last Airbender - licensed characters, placeholder tiles until authorised art is supplied.
-  { id: "airbender-aang", name: "Aang", category: "airbender", image: null },
-  { id: "airbender-katara", name: "Katara", category: "airbender", image: null },
-  { id: "airbender-zuko", name: "Zuko", category: "airbender", image: null },
-  { id: "airbender-toph-beifong", name: "Toph Beifong", category: "airbender", image: null },
-  { id: "airbender-sokka", name: "Sokka", category: "airbender", image: null },
-  { id: "airbender-appa", name: "Appa", category: "airbender", image: null },
-  { id: "airbender-iroh", name: "Iroh", category: "airbender", image: null },
-  { id: "airbender-azula", name: "Azula", category: "airbender", image: null },
-
-  // Dinosaurs - original RAVEUP artwork, ready to use.
+  // Dinosaurs - original RAVEUP artwork, kept exactly as they were.
   { id: "dino-tyrannosaurus-rex", name: "Tyrannosaurus rex", category: "dinosaurs", image: `${ART}016f2cab3_generated_image.png` },
   { id: "dino-triceratops", name: "Triceratops", category: "dinosaurs", image: `${ART}3a09425f8_generated_image.png` },
   { id: "dino-velociraptor", name: "Velociraptor", category: "dinosaurs", image: `${ART}5d95ee22f_generated_image.png` },
@@ -74,8 +58,8 @@ export function getCategory(categoryKey) {
   return AVATAR_CATEGORIES.find((c) => c.key === categoryKey) || null;
 }
 
-// Licensed characters without artwork yet still work: they show a monogram tile
-// in their collection's colour instead of an image.
+// A character that ever ships without artwork still works: it shows a monogram
+// tile in its collection's colour instead of an empty image box.
 export function categoryTint(character) {
   return getCategory(character?.category)?.tint || "from-primary/35 to-primary/10";
 }
