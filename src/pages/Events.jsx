@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Search, CalendarDays, AlertTriangle } from "lucide-react";
+import { Search, CalendarDays, AlertTriangle, Map as MapIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import EventCard from "@/components/EventCard";
@@ -68,10 +68,20 @@ export default function Events() {
 
   return (
     <div className="px-5 pt-12 pb-6">
-      <h1 className="font-heading text-2xl font-bold mb-1">Toronto Events</h1>
-      <p className="text-xs text-muted-foreground mb-5">
-        Verified electronic music events inside the City of Toronto
-      </p>
+      <div className="flex items-start justify-between gap-3 mb-5">
+        <div>
+          <h1 className="font-heading text-2xl font-bold mb-1">Toronto Events</h1>
+          <p className="text-xs text-muted-foreground">
+            Verified electronic music events inside the City of Toronto
+          </p>
+        </div>
+        <Button asChild size="sm" variant="secondary" className="shrink-0">
+          <Link to="/map">
+            <MapIcon className="w-4 h-4 mr-1.5" />
+            Explore Map
+          </Link>
+        </Button>
+      </div>
 
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

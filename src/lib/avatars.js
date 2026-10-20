@@ -54,7 +54,11 @@ export function useAvatars(userIds) {
 export async function getOwnProfilePicture(userId) {
   if (!userId) return null;
   try {
-    const res = await base44.entities.ProfilePicture.filter({ user_id: userId }, { limit: 1 });
+    // Newest record wins, so a replaced picture is the one that comes back.
+    const res = await base44.entities.ProfilePicture.filter(
+      { user_id: userId },
+      { sort: "-updated_date", limit: 1 }
+    );
     const rec = res.items?.[0];
     if (!rec || !rec.file_uri) return null;
     let url = null;

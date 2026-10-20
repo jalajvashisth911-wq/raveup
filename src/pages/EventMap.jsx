@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { MAPBOX_TILE_URL, MAPBOX_ATTRIBUTION, isMapboxConfigured } from "@/lib/mapboxConfig";
 import MapClusterLayer from "@/components/map/MapClusterLayer";
+import MapViewportWatcher from "@/components/map/MapViewportWatcher";
+import VisibleEventsPanel from "@/components/map/VisibleEventsPanel";
 
 import SelectedEventCard from "@/components/map/SelectedEventCard";
 import EventCard from "@/components/EventCard";
@@ -31,7 +33,9 @@ export default function EventMap() {
   const [mode, setMode] = useState("map");
   const { search, genre, datePreset, setSearch, setGenre, setDatePreset } = useEventFilters();
   const [selectedId, setSelectedId] = useState(null);
+  const [bounds, setBounds] = useState(null);
   const reloadTimer = useRef(null);
+  const handleViewport = useCallback((next) => setBounds(next), []);
 
   // Same server-side records, same eligibility rules, same expiration rules as
   // the event list — markers can never disagree with the cards.
@@ -76,6 +80,20 @@ export default function EventMap() {
   }, [loadEvents]);
 
   const selected = events.find((event) => event.id === selectedId) || null;
+
+  // Only the events the map is actually looking at, so the list beside it matches
+  // the pins on screen. Before the map has reported a view, everything is listed.
+  const visibleEvents = bounds
+    ? events.filter(
+        (event) =>
+          typeof event.lat === "number" &&
+          typeof event.lng === "number" &&
+          event.lat >= bounds.south &&
+          event.lat <= bounds.north &&
+          event.lng >= bounds.west &&
+          event.lng <= bounds.east
+      )
+    : events;
 
   const configured = isMapboxConfigured();
   const tileUrl = configured
@@ -171,6 +189,7 @@ export default function EventMap() {
                 zoomOffset={configured ? -1 : 0}
               />
               <ZoomControl position="bottomright" />
+              <MapViewportWatcher onChange={handleViewport} />
               <MapClusterLayer
                 events={events}
                 selectedId={selectedId}
@@ -180,6 +199,13 @@ export default function EventMap() {
           </div>
 
           <SelectedEventCard event={selected} onClose={() => setSelectedId(null)} />
+
+          <VisibleEventsPanel
+            events={visibleEvents}
+            total={events.length}
+            selectedId={selectedId}
+            onSelect={(event) => setSelectedId(event.id)}
+          />
         </>
       )}
     </div>
