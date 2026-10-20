@@ -13,9 +13,6 @@ export const AVATAR_CATEGORIES = [
 // Original illustration files, served from the app's public storage.
 const ART = "https://media.base44.com/images/public/6ac691ff0914150aa0597654/";
 
-export const ARTWORK_NOTICE =
-  "Every avatar is an original RAVEUP illustration, drawn for this app.";
-
 export const CHARACTERS = [
   // Professions - original characters, drawn as one consistent series.
   { id: "pro-police-officer", name: "Police Officer", category: "professions", image: `${ART}81eadff83_police_officer.png` },
@@ -35,16 +32,16 @@ export const CHARACTERS = [
   { id: "pro-secret-agent", name: "Secret Agent", category: "professions", image: `${ART}4909faf2d_generated_image.png` },
   { id: "pro-rock-star", name: "Rock Star", category: "professions", image: `${ART}e3b44eb9e_generated_image.png` },
 
-  // Dinosaurs - original RAVEUP artwork, plus the new T-Rex illustration.
-  { id: "dino-t-rex", name: "T-Rex", category: "dinosaurs", image: `${ART}e83b1ea49_dinosaur_trex.png` },
-  { id: "dino-tyrannosaurus-rex", name: "Tyrannosaurus rex", category: "dinosaurs", image: `${ART}016f2cab3_generated_image.png` },
-  { id: "dino-triceratops", name: "Triceratops", category: "dinosaurs", image: `${ART}3a09425f8_generated_image.png` },
-  { id: "dino-velociraptor", name: "Velociraptor", category: "dinosaurs", image: `${ART}5d95ee22f_generated_image.png` },
-  { id: "dino-stegosaurus", name: "Stegosaurus", category: "dinosaurs", image: `${ART}b3cfe4949_generated_image.png` },
-  { id: "dino-ankylosaurus", name: "Ankylosaurus", category: "dinosaurs", image: `${ART}24fade6ba_generated_image.png` },
-  { id: "dino-spinosaurus", name: "Spinosaurus", category: "dinosaurs", image: `${ART}85931109a_generated_image.png` },
-  { id: "dino-brachiosaurus", name: "Brachiosaurus", category: "dinosaurs", image: `${ART}b7c361add_generated_image.png` },
-  { id: "dino-pteranodon", name: "Pteranodon", category: "dinosaurs", image: `${ART}6f6b3d97d_generated_image.png` },
+  // Dinosaurs - funky cyberpunk neon series.
+  { id: "dino-t-rex", name: "T-Rex", category: "dinosaurs", image: `${ART}620a91f44_generated_image.png` },
+  { id: "dino-tyrannosaurus-rex", name: "Tyrannosaurus rex", category: "dinosaurs", image: `${ART}5b607ff9a_generated_image.png` },
+  { id: "dino-triceratops", name: "Triceratops", category: "dinosaurs", image: `${ART}631bf4aa6_generated_image.png` },
+  { id: "dino-velociraptor", name: "Velociraptor", category: "dinosaurs", image: `${ART}f8e6fbdc1_generated_image.png` },
+  { id: "dino-stegosaurus", name: "Stegosaurus", category: "dinosaurs", image: `${ART}2d215a4b2_generated_image.png` },
+  { id: "dino-ankylosaurus", name: "Ankylosaurus", category: "dinosaurs", image: `${ART}17e383e79_generated_image.png` },
+  { id: "dino-spinosaurus", name: "Spinosaurus", category: "dinosaurs", image: `${ART}6a7a8a352_generated_image.png` },
+  { id: "dino-brachiosaurus", name: "Brachiosaurus", category: "dinosaurs", image: `${ART}1ca56ec61_generated_image.png` },
+  { id: "dino-pteranodon", name: "Pteranodon", category: "dinosaurs", image: `${ART}0bb614060_generated_image.png` },
 ];
 
 export function getCharacter(id) {

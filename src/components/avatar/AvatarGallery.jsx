@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import AvatarArtwork from "@/components/avatar/AvatarArtwork";
-import { ARTWORK_NOTICE, AVATAR_CATEGORIES, getCharactersByCategory } from "@/lib/characters";
+import { AVATAR_CATEGORIES, getCharactersByCategory } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
 // The avatar collection: one tab per collection, a clean grid of characters with the
@@ -67,8 +67,6 @@ export default function AvatarGallery({ selectedId, savingId, onSelect }) {
           );
         })}
       </div>
-
-      <p className="text-[11px] text-muted-foreground mt-3">{ARTWORK_NOTICE}</p>
     </div>
   );
 }
