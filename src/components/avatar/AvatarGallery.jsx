@@ -2,9 +2,6 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import AvatarArtwork from "@/components/avatar/AvatarArtwork";
 import { AVATAR_CATEGORIES, getCharactersByCategory } from "@/lib/characters";
-
-// The Rockstar Dinosaurs collection names each character under its portrait.
-const NAMED_CATEGORY = "rockstars";
 import { cn } from "@/lib/utils";
 
 // The avatar collection: one tab per collection, a clean grid of characters with the
@@ -66,11 +63,9 @@ export default function AvatarGallery({ selectedId, savingId, onSelect }) {
                   </span>
                 )}
               </div>
-              {category === NAMED_CATEGORY && (
-                <span className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
-                  {character.name}
-                </span>
-              )}
+              <span className="mt-1.5 text-[10px] leading-tight text-muted-foreground">
+                {character.name}
+              </span>
             </button>
           );
         })}

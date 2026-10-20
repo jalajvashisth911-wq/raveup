@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AvatarArtwork from "@/components/avatar/AvatarArtwork";
@@ -20,6 +20,12 @@ export default function ProfileAvatarSwipe({
   const startX = useRef(null);
   const dragged = useRef(false);
   const character = getCharacter(characterId);
+
+  // Choosing an avatar (or arriving with one saved) shows it straight away, so the
+  // pick is visible without having to swipe for it.
+  useEffect(() => {
+    if (characterId) setIndex(1);
+  }, [characterId]);
 
   const handlePointerDown = (e) => {
     startX.current = e.clientX;
