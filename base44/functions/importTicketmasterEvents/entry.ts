@@ -299,7 +299,30 @@ export default async function (req: Request): Promise<Response> {
       bySourceId.set(record.source_id, { record, reasons: verdict.reasons });
     }
 
-    const candidates = [...bySourceId.values()];
+    // A manually managed RaveUp event owns its details. Importing the provider's
+    // copy of the same night would put a duplicate on FIND and overwrite what an
+    // admin wrote, so those imports are skipped.
+    const adminManaged = await base44.asServiceRole.entities.Event.filter(
+      { source_name: 'RaveUp admin' },
+      { limit: 300, sort: '-date' }
+    );
+    const adminRecords = adminManaged.items || [];
+    const clashesWithAdmin = (record: any) =>
+      adminRecords.some((manual: any) => {
+        const sameTitle =
+          String(manual.title || '').trim().toLowerCase() === String(record.title || '').trim().toLowerCase();
+        if (!sameTitle) return false;
+        const a = Date.parse(String(manual.date || ''));
+        const b = Date.parse(String(record.date || ''));
+        return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 18 * 3600 * 1000;
+      });
+
+    const manualDuplicates: string[] = [];
+    const candidates = [...bySourceId.values()].filter((entry) => {
+      if (!clashesWithAdmin(entry.record)) return true;
+      manualDuplicates.push(entry.record.title);
+      return false;
+    });
     const publishedSamples: string[] = [];
     const pendingSamples: { title: string; reasons: string[] }[] = [];
     let published = 0;
@@ -335,6 +358,8 @@ export default async function (req: Request): Promise<Response> {
       pendingReview,
       skippedOutsideRegion: skipped.length,
       skippedSamples: skipped.slice(0, 8),
+      skippedAdminManaged: manualDuplicates.length,
+      adminManagedSamples: manualDuplicates.slice(0, 8),
       publishedSamples,
       pendingSamples,
       syncedAt: nowIso,

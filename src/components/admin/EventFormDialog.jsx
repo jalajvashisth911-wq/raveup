@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Eye, Loader2, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import EventDetailsFields from "@/components/admin/EventDetailsFields";
 import EventImageUpload from "@/components/admin/EventImageUpload";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
-import { isoToTorontoInput, torontoInputToIso } from "@/lib/eventStatus";
+import { eventLifecycle, isoToTorontoInput, torontoInputToIso } from "@/lib/eventStatus";
 
 const BLANK = {
   title: "",
@@ -17,14 +18,20 @@ const BLANK = {
   address: "",
   ticket_url: "",
   organizer: "",
+  organizer_contact: "",
+  age_restriction: "",
   description: "",
   image_url: "",
   floor_plan_image_url: "",
+  map_type: "floor_plan",
+  status: "draft",
 };
 
 function toForm(record) {
   if (!record) return { ...BLANK };
+  const lifecycle = eventLifecycle(record);
   return {
+    ...BLANK,
     title: record.title || "",
     genre: record.genre || "Mixed",
     date: isoToTorontoInput(record.date),
@@ -33,9 +40,13 @@ function toForm(record) {
     address: record.address || "",
     ticket_url: record.ticket_url || "",
     organizer: record.organizer || "",
+    organizer_contact: record.organizer_contact || "",
+    age_restriction: record.age_restriction || "",
     description: record.description || "",
     image_url: record.image_url || "",
     floor_plan_image_url: record.floor_plan_image_url || "",
+    map_type: record.map_type === "site_map" ? "site_map" : "floor_plan",
+    status: lifecycle.key === "expired" ? "expired" : record.publication_status === "published" ? "published" : "draft",
   };
 }
 
@@ -50,6 +61,7 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
   const asEvent = {
     ...values,
     date: torontoInputToIso(values.date),
+    end_date: torontoInputToIso(values.end_date),
   };
 
   const required = ["title", "date", "venue", "address", "ticket_url"];
@@ -77,12 +89,36 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
           address: values.address,
           ticket_url: values.ticket_url,
           organizer: values.organizer,
+          organizer_contact: values.organizer_contact,
+          age_restriction: values.age_restriction,
           description: values.description,
           image_url: values.image_url,
           floor_plan_image_url: values.floor_plan_image_url,
+          ...(values.floor_plan_image_url ? { map_type: values.map_type } : {}),
         },
       });
-      onSaved(res.data?.event, res.data?.issues || []);
+
+      const saved = res.data?.event;
+      const issues = res.data?.issues || [];
+
+      // The status chosen here is applied by the same server action the manager
+      // buttons use, so publication is always re-checked against the live rules.
+      if (saved && !issues.length && values.status !== "expired") {
+        const wantsPublished = values.status === "published";
+        const isPublished = saved.publication_status === "published";
+        if (wantsPublished !== isPublished) {
+          const toggle = await base44.functions.invoke("adminEvents", {
+            action: wantsPublished ? "publish" : "unpublish",
+            id: saved.id,
+          });
+          if (wantsPublished && toggle.data?.published === false) {
+            onSaved(toggle.data?.event || saved, [...(toggle.data?.issues || []), ...(toggle.data?.reasons || [])]);
+            return;
+          }
+        }
+      }
+
+      onSaved(saved, issues);
     } catch (e) {
       setError("That could not be saved. Please try again.");
     } finally {
@@ -97,9 +133,31 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
           <DialogHeader>
             <DialogTitle className="text-base">{record ? "Edit event" : "Add event"}</DialogTitle>
             <DialogDescription>
-              Saved events stay in the app's database. Publish it from the manager when it is ready.
+              Saved events stay in the app's database. Publish from here when it is ready to go live in FIND.
             </DialogDescription>
           </DialogHeader>
+
+          <div>
+            <p className="text-xs font-medium mb-1.5">Event status</p>
+            {values.status === "expired" ? (
+              <p className="text-xs text-amber-200">
+                Expired — this event has finished. It can be reviewed and corrected, but not published again.
+              </p>
+            ) : (
+              <Select value={values.status} onValueChange={(value) => update("status", value)} disabled={saving}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft — hidden from FIND</SelectItem>
+                  <SelectItem value="published">Published — live in FIND</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Unpublished events stay on file with their crews; they are simply hidden from users.
+            </p>
+          </div>
 
           <EventDetailsFields values={values} update={update} disabled={saving} />
 
@@ -113,11 +171,26 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
 
           <EventImageUpload
             label="Event map (optional)"
-            hint="Floor plan or site map. Without one the event opens on its street map."
+            hint="Official floor plan or site map from the promoter. Without one the event opens on its street map."
             value={values.floor_plan_image_url}
             onChange={(url) => update("floor_plan_image_url", url)}
             disabled={saving}
           />
+
+          {values.floor_plan_image_url && (
+            <div>
+              <p className="text-xs font-medium mb-1.5">Map type</p>
+              <Select value={values.map_type} onValueChange={(value) => update("map_type", value)} disabled={saving}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="floor_plan">Indoor floor plan</SelectItem>
+                  <SelectItem value="site_map">Outdoor site map</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {error && <p className="text-xs text-destructive">{error}</p>}
 

@@ -52,13 +52,18 @@ export default function EventDetailsFields({ values, update, disabled }) {
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Starts (Toronto time)">
+        <Field label="Date and start time">
           <Input type="datetime-local" value={values.date} onChange={set("date")} disabled={disabled} />
         </Field>
-        <Field label="Ends (optional)">
+        <Field label="End time">
           <Input type="datetime-local" value={values.end_date} onChange={set("end_date")} disabled={disabled} />
         </Field>
       </div>
+
+      <p className="text-[11px] text-muted-foreground -mt-1">
+        Times are event-local: America/Toronto. Leave the end time empty and the event ends 6 hours after it
+        starts — either way it expires on its own once it is over.
+      </p>
 
       <Field label="Venue">
         <Input value={values.venue} onChange={set("venue")} placeholder="The Opera House" disabled={disabled} />
@@ -85,6 +90,24 @@ export default function EventDetailsFields({ values, update, disabled }) {
 
       <Field label="Promoter">
         <Input value={values.organizer} onChange={set("organizer")} placeholder="Promoter or organizer name" disabled={disabled} />
+      </Field>
+
+      <Field label="Promoter contact" hint="Email or phone for the promoter. Only the admin team sees this.">
+        <Input
+          value={values.organizer_contact}
+          onChange={set("organizer_contact")}
+          placeholder="bookings@promoter.com"
+          disabled={disabled}
+        />
+      </Field>
+
+      <Field label="Age restriction">
+        <Input
+          value={values.age_restriction}
+          onChange={set("age_restriction")}
+          placeholder="19+ with valid ID"
+          disabled={disabled}
+        />
       </Field>
 
       <Field label="Description">

@@ -216,6 +216,12 @@ export default function EventDetail() {
               {event.organizer}
             </div>
           )}
+          {event.age_restriction && (
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <User className="w-4 h-4 text-primary" />
+              {event.age_restriction}
+            </div>
+          )}
         </div>
 
         {/* Venue details */}
@@ -453,6 +459,10 @@ export default function EventDetail() {
                       ) : hasActiveCrew ? (
                         <Button disabled variant="secondary" className="w-full" size="sm">
                           Already in a crew
+                        </Button>
+                      ) : eventFinished ? (
+                        <Button disabled variant="secondary" className="w-full" size="sm">
+                          Event has ended
                         </Button>
                       ) : crewLocked ? (
                         <Button disabled variant="secondary" className="w-full" size="sm">

@@ -103,11 +103,34 @@ export function isTonight(event) {
   return running;
 }
 
+const DEFAULT_DURATION_MS = 6 * 3600 * 1000;
+
+// When the event is really over: its verified end time, or — for a record with no
+// end time on file — the app's default duration after the start.
+export function eventEndDate(event) {
+  const start = event?.date ? new Date(event.date) : null;
+  const end = event?.end_date ? new Date(event.end_date) : null;
+  const hasStart = start && !Number.isNaN(start.getTime());
+  const hasEnd = end && !Number.isNaN(end.getTime());
+  if (hasStart && hasEnd) return end.getTime() >= start.getTime() ? end : new Date(start.getTime() + DEFAULT_DURATION_MS);
+  if (hasStart) return new Date(start.getTime() + DEFAULT_DURATION_MS);
+  return hasEnd ? end : null;
+}
+
 export function isEventFinished(event) {
-  if (!event) return false;
-  const end = event.end_date || event.date;
+  const end = eventEndDate(event);
   if (!end) return false;
-  return new Date(end).getTime() < Date.now();
+  return end.getTime() < Date.now();
+}
+
+// What the Event Manager shows for a record: whether the live feed is showing it,
+// or whether it has run its course.
+export function eventLifecycle(event) {
+  if (event?.status === "expired" || isEventFinished(event)) {
+    return { key: "expired", label: "Expired" };
+  }
+  if (event?.publication_status === "published") return { key: "active", label: "Published" };
+  return { key: "draft", label: "Draft" };
 }
 
 export function eventStatusNotice(event) {

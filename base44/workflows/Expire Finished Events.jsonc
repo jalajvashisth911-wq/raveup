@@ -1,0 +1,45 @@
+{
+  "name": "Expire Finished Events",
+  "description": "Every hour, marks any event whose verified end time has passed as expired, so it drops out of FIND and can no longer be published. Records, crews and chats are kept.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "expire_finished_events",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "expire_events": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "expireEvents",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Expire finished events",
+            "description": "End time passed or default duration reached"
+          }
+        }
+      }
+    ]
+  }
+}

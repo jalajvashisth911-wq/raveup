@@ -15,7 +15,7 @@
     "end_date": {
       "type": "string",
       "format": "date-time",
-      "description": "Verified end time. Overnight / multi-day events stay active until this time."
+      "description": "Verified end time. Overnight / multi-day events stay active until this time, and it is what the expiry job uses."
     },
     "timezone": {
       "type": "string",
@@ -89,6 +89,10 @@
       "type": "string",
       "description": "Verified organizer / promoter name."
     },
+    "organizer_contact": {
+      "type": "string",
+      "description": "How the promoter can be reached about this event. Kept for the admin team, never shown in the public app."
+    },
     "event_url": {
       "type": "string",
       "description": "Official event page URL."
@@ -158,6 +162,10 @@
     "entry_terms": {
       "type": "string",
       "description": "Entry terms for this event as confirmed from the official source: age and ID requirements, door and last-entry times, coat check, re-entry policy and other house rules."
+    },
+    "age_restriction": {
+      "type": "string",
+      "description": "Door age policy as published by the organizer, e.g. 19+, All ages, 21+ with ID."
     },
     "venue_map_url": {
       "type": "string",
@@ -243,6 +251,11 @@
         "archived"
       ],
       "default": "upcoming"
+    },
+    "expired_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the expiry job marked this event as finished, kept so admins can review the history."
     },
     "featured": {
       "type": "boolean",

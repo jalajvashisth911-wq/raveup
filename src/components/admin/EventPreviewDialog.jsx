@@ -26,6 +26,7 @@ export default function EventPreviewDialog({ open, onOpenChange, event }) {
               <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <CalendarDays className="w-3.5 h-3.5" />
                 {eventDateLong(event.date)} · {eventTime(event.date)}
+                {event.end_date ? ` – ${eventTime(event.end_date)}` : ""}
               </p>
             )}
             {event?.venue && (
@@ -41,6 +42,12 @@ export default function EventPreviewDialog({ open, onOpenChange, event }) {
               <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" />
                 {event.organizer}
+              </p>
+            )}
+            {event?.age_restriction && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" />
+                {event.age_restriction}
               </p>
             )}
             {event?.description && (

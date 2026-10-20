@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { evaluateEventEligibility } from '../../shared/torontoEligibility.ts';
 import { geocodeAddress, geocodeQueryFor, postalFsa } from '../../shared/geocode.ts';
+import { DEFAULT_EVENT_DURATION_HOURS, eventEndInstant } from '../../shared/eventSchedule.ts';
 
 // The RaveUp Event Manager, server side.
 //
@@ -18,6 +19,8 @@ const TEXT_FIELDS = [
   'venue',
   'address',
   'organizer',
+  'organizer_contact',
+  'age_restriction',
   'genre',
   'ticket_url',
   'event_url',
@@ -152,6 +155,18 @@ export default async function (req) {
 
       const fields = cleanFields(body?.fields || {});
       const draft = { ...(existing || {}), ...fields };
+
+      // Every event needs an end point for automatic expiry. When the admin leaves
+      // the end time empty it gets the app's configured default duration, so a
+      // forgotten field can never leave an event live forever.
+      if (!draft.end_date && draft.date) {
+        const start = new Date(draft.date).getTime();
+        if (Number.isFinite(start)) {
+          fields.end_date = new Date(start + DEFAULT_EVENT_DURATION_HOURS * 3600000).toISOString();
+          draft.end_date = fields.end_date;
+        }
+      }
+
       const issues = validationIssues(draft);
 
       // The address is only geocoded again when the venue actually moved, so
@@ -196,8 +211,13 @@ export default async function (req) {
         municipality: existing?.municipality || 'Toronto',
         currency: 'CAD',
         timezone: existing?.timezone || 'America/Toronto',
-        source_name: existing?.source_name || 'RaveUp admin',
-        status: existing?.status === 'cancelled' || existing?.status === 'postponed' ? existing.status : 'upcoming',
+        // Once an admin has written an event, the record is admin-managed: the
+        // provider import recognises these and leaves their details alone.
+        source_name: 'RaveUp admin',
+        status:
+          existing?.status === 'cancelled' || existing?.status === 'postponed' || existing?.status === 'expired'
+            ? existing.status
+            : 'upcoming',
         ...fields,
       };
       if (!existing) base.publication_status = 'draft';
@@ -240,6 +260,23 @@ export default async function (req) {
             geocoded_at: new Date().toISOString(),
           });
         }
+      }
+
+      // A finished event is history: it is never brought back by a stale browser
+      // tab, a repeated click or a provider import.
+      const finishedAt = eventEndInstant(record);
+      if (record.status === 'expired' || (finishedAt !== null && finishedAt <= Date.now())) {
+        const expired = record.status === 'expired'
+          ? record
+          : await base44.asServiceRole.entities.Event.update(id, {
+              status: 'expired',
+              expired_at: new Date().toISOString(),
+            });
+        return Response.json({
+          published: false,
+          reasons: ['This event has finished, so it can no longer be published (its record stays available in the Expired tab)'],
+          event: expired,
+        });
       }
 
       const verdict = evaluateEventEligibility({ ...record, publication_status: 'published' }, new Date().toISOString());

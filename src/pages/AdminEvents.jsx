@@ -9,12 +9,14 @@ import { useToast } from "@/components/ui/use-toast";
 import EventManagerRow from "@/components/admin/EventManagerRow";
 import EventFormDialog from "@/components/admin/EventFormDialog";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
+import { eventLifecycle } from "@/lib/eventStatus";
 import { cn } from "@/lib/utils";
 
 const FILTERS = [
   { value: "all", label: "All" },
-  { value: "published", label: "Published" },
+  { value: "active", label: "Active" },
   { value: "draft", label: "Drafts" },
+  { value: "expired", label: "Expired" },
 ];
 
 // The RaveUp Event Manager.
@@ -101,9 +103,9 @@ export default function AdminEvents() {
     );
   }
 
-  const visible = rows.filter((row) =>
-    filter === "all" ? true : filter === "published" ? row.event.publication_status === "published" : row.event.publication_status !== "published"
-  );
+  // Active, draft and expired come from one lifecycle rule shared with the expiry
+  // job, so this list never disagrees with what FIND is showing.
+  const visible = rows.filter((row) => (filter === "all" ? true : eventLifecycle(row.event).key === filter));
 
   return (
     <div className="px-5 pt-12 pb-6">

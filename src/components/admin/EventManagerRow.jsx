@@ -1,15 +1,27 @@
 import { Link } from "react-router-dom";
-import { Eye, Pencil, Send, Undo2, Users } from "lucide-react";
+import { Eye, Pencil, Send, Undo2, Users, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EventImage from "@/components/EventImage";
-import { eventDateShort, eventTime } from "@/lib/eventStatus";
+import { eventDateShort, eventTime, eventLifecycle, eventEndDate } from "@/lib/eventStatus";
 import { cn } from "@/lib/utils";
 
+const BADGE_STYLES = {
+  active: "bg-emerald-500/15 text-emerald-300",
+  draft: "bg-secondary text-muted-foreground",
+  expired: "bg-amber-500/15 text-amber-200",
+};
+
 // One event in the manager: what it is, whether the live feed is showing it, and
-// the one action that changes that.
+// the one action that changes that. An expired event can still be opened and
+// reviewed, but it can no longer be published.
 export default function EventManagerRow({ row, onEdit, onPreview, onTogglePublished, busy }) {
   const { event, crewCount } = row;
+  const lifecycle = eventLifecycle(event);
+  const expired = lifecycle.key === "expired";
   const published = event.publication_status === "published";
+  const end = eventEndDate(event);
+  const hasLocation = typeof event.lat === "number" && typeof event.lng === "number";
+  const hasMap = Boolean(event.floor_plan_image_url);
 
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-3">
@@ -22,18 +34,23 @@ export default function EventManagerRow({ row, onEdit, onPreview, onTogglePublis
             <span
               className={cn(
                 "shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide",
-                published ? "bg-emerald-500/15 text-emerald-300" : "bg-secondary text-muted-foreground"
+                BADGE_STYLES[lifecycle.key]
               )}
             >
-              {published ? "Published" : "Draft"}
+              {lifecycle.label}
             </span>
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">
-            {event.date ? `${eventDateShort(event.date)} · ${eventTime(event.date)}` : "No date"} · {event.venue}
+            {event.date ? `${eventDateShort(event.date)} · ${eventTime(event.date)}` : "No date"}
+            {end ? ` – ${eventTime(end)}` : ""} · {event.venue}
           </p>
           <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
             <Users className="w-3 h-3" />
             {crewCount} {crewCount === 1 ? "crew" : "crews"} attached
+          </p>
+          <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1">
+            <MapPin className="w-3 h-3" />
+            {hasLocation ? "Location verified" : "Location missing"} · {hasMap ? "event map attached" : "no event map"}
           </p>
         </div>
       </div>
@@ -47,7 +64,9 @@ export default function EventManagerRow({ row, onEdit, onPreview, onTogglePublis
           <Eye className="w-3.5 h-3.5 mr-1" />
           Preview
         </Button>
-        {published ? (
+        {expired ? (
+          <span className="text-[11px] text-muted-foreground px-2">Finished — cannot be republished</span>
+        ) : published ? (
           <Button size="sm" variant="ghost" onClick={() => onTogglePublished(event)} disabled={busy}>
             <Undo2 className="w-3.5 h-3.5 mr-1" />
             Unpublish
