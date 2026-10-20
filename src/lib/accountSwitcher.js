@@ -5,6 +5,12 @@
 const REGISTRY_KEY = "raveup_saved_accounts";
 const TOKEN_KEYS = ["base44_access_token", "token"];
 
+// Account switching belongs to the app owner only. Everyone else who signs up or
+// opens a shared link never sees the switcher, and nothing is stored for them.
+const OWNER_IDS = ["6ac692030914150aa0597657"];
+
+export const canSwitchAccounts = (user) => !!user?.id && OWNER_IDS.includes(user.id);
+
 const activeToken = () => {
   for (const key of TOKEN_KEYS) {
     const value = window.localStorage.getItem(key);
@@ -29,7 +35,7 @@ const persist = (accounts) => {
 // Called whenever an account is signed in, so it shows up in the long-press switcher
 // the next time it is needed.
 export const rememberActiveAccount = (user) => {
-  if (!user?.id) return;
+  if (!canSwitchAccounts(user)) return;
   const token = activeToken();
   if (!token) return;
 

@@ -3,6 +3,8 @@ import { NavLink } from "react-router-dom";
 import { Home, CalendarDays, Users, MapPin, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AccountSwitcherDialog from "@/components/account/AccountSwitcherDialog";
+import { useAuth } from "@/lib/AuthContext";
+import { canSwitchAccounts } from "@/lib/accountSwitcher";
 
 const LONG_PRESS_MS = 500;
 
@@ -15,6 +17,8 @@ const NAV_ITEMS = [
 ];
 
 export default function BottomNav() {
+  const { user } = useAuth();
+  const ownerMode = canSwitchAccounts(user);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const pressTimer = useRef(null);
   const longPressed = useRef(false);
@@ -55,7 +59,7 @@ export default function BottomNav() {
             key={to}
             to={to}
             end={to === "/"}
-            {...(to === "/profile" ? profilePressProps : {})}
+            {...(to === "/profile" && ownerMode ? profilePressProps : {})}
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",
@@ -68,7 +72,9 @@ export default function BottomNav() {
           </NavLink>
         ))}
       </div>
-      <AccountSwitcherDialog open={switcherOpen} onOpenChange={setSwitcherOpen} />
+      {ownerMode && (
+        <AccountSwitcherDialog open={switcherOpen} onOpenChange={setSwitcherOpen} />
+      )}
     </nav>
   );
 }
