@@ -341,8 +341,11 @@ export default async function (req: Request): Promise<Response> {
           continue;
         }
 
+        // The venue, address or coordinates changed, so whatever was stored no
+        // longer describes this event, including a map an admin had approved.
         await base44.asServiceRole.entities.Event.update(candidate.id, {
           map_status: 'pending',
+          map_verified: false,
           floor_plan_image_url: '',
           venue_map_url: '',
           map_source: '',

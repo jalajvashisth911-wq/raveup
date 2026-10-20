@@ -193,6 +193,16 @@
       "default": "pending",
       "description": "Whether an official map for this event has been located yet."
     },
+    "map_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "An admin has confirmed the stored map describes this specific event. Only an approved organiser submission or an admin upload sets it."
+    },
+    "map_verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When an admin approved the map shown on this event."
+    },
     "map_updated_date": {
       "type": "string",
       "format": "date-time"

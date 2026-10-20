@@ -30,6 +30,8 @@ import { isChatClosed } from "@/lib/crewLock";
 import { mapsUrl, eventDateShort } from "@/lib/eventStatus";
 import { findVenueForEvent } from "@/lib/venueMatch";
 import FloorPlanViewer from "@/components/map/FloorPlanViewer";
+import MapStatusBadge from "@/components/map/MapStatusBadge";
+import { deriveMapStatus } from "@/lib/mapStatus";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
@@ -216,7 +218,10 @@ export default function EventFloorPlan() {
   // rather than the venue's building.
   const venueMapVerified = venue?.verification_status === "verified" && !!venue?.map_image_url;
   const eventSiteMap = event.map_type === "site_map" && !!event.floor_plan_image_url;
-  const usingVenueMap = venueMapVerified && !eventSiteMap;
+  // An event map an admin has approved describes that event and outranks the
+  // venue's shared plan, which may not cover this night's layout.
+  const eventVerifiedMap = !!event.map_verified && !!event.floor_plan_image_url;
+  const usingVenueMap = venueMapVerified && !eventSiteMap && !eventVerifiedMap;
   const floorSrc = usingVenueMap
     ? venue.map_image_url
     : event.floor_plan_image_url || venue?.map_image_url || null;
@@ -309,6 +314,7 @@ export default function EventFloorPlan() {
             {mapLabel}
             {checkedLabel ? ` · checked ${checkedLabel}` : ""}
           </p>
+          <MapStatusBadge status={deriveMapStatus(event, venue)} className="mt-1.5" />
           {isAdmin && <p className="text-[11px] text-muted-foreground mt-1">Admin · {mapDiagnostic}</p>}
         </div>
       </div>

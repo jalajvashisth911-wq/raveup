@@ -1,0 +1,120 @@
+{
+  "name": "MapSubmission",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "The event this map belongs to. A submission is always for one event, so a map is never attached on a name match alone."
+    },
+    "event_title": {
+      "type": "string"
+    },
+    "event_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "venue": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "The submitted map image. Nothing is shown on the event until an admin approves it."
+    },
+    "map_type": {
+      "type": "string",
+      "enum": [
+        "floor_plan",
+        "site_map"
+      ],
+      "default": "floor_plan",
+      "description": "floor_plan for an indoor layout, site_map for outdoor grounds."
+    },
+    "area_label": {
+      "type": "string",
+      "description": "Which floor, room or area this map covers, e.g. Main room or Level 2."
+    },
+    "source_url": {
+      "type": "string",
+      "description": "The official page the map is published on, kept for attribution."
+    },
+    "attribution": {
+      "type": "string",
+      "description": "Credit line the map's publisher requires."
+    },
+    "submitter_name": {
+      "type": "string"
+    },
+    "submitter_contact": {
+      "type": "string",
+      "description": "How the submitter can be reached if an admin needs to check the map."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending",
+      "description": "Only an admin can approve. Pending and rejected maps are never shown on the event."
+    },
+    "review_notes": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_id",
+    "image_url"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

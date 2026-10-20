@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import VenueMapEditor from "@/components/admin/VenueMapEditor";
 import MapReviewQueue from "@/components/admin/MapReviewQueue";
+import MapSubmissionsQueue from "@/components/admin/MapSubmissionsQueue";
 import VenueLibrarySummary from "@/components/admin/VenueLibrarySummary";
 import { cn } from "@/lib/utils";
 
@@ -162,6 +163,8 @@ export default function AdminVenues() {
       </p>
 
       {!loading && rows.length > 0 && <VenueLibrarySummary venues={rows} />}
+
+      {!loading && <MapSubmissionsQueue onChanged={load} />}
 
       {!loading && <MapReviewQueue onChanged={load} />}
 

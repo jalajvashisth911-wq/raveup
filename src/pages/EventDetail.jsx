@@ -16,6 +16,10 @@ import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
 import EventVenueLegend from "@/components/EventVenueLegend";
+import MapStatusBadge from "@/components/map/MapStatusBadge";
+import SubmitEventMapDialog from "@/components/event/SubmitEventMapDialog";
+import { deriveMapStatus } from "@/lib/mapStatus";
+import { findVenueForEvent } from "@/lib/venueMatch";
 import {
   eventDateLong,
   eventTime,
@@ -56,6 +60,9 @@ export default function EventDetail() {
   const [loading, setLoading] = useState(true);
   const [goingAs, setGoingAs] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [venue, setVenue] = useState(null);
+  const [mySubmission, setMySubmission] = useState(null);
+  const [submitMapOpen, setSubmitMapOpen] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -67,6 +74,9 @@ export default function EventDetail() {
       const evt = await base44.entities.Event.get(id);
       setEvent(evt);
 
+      // The venue record carries the verified floor plan this event may borrow.
+      setVenue(await findVenueForEvent(evt).catch(() => null));
+
       const crewsRes = await base44.entities.Crew.filter({ event_id: id, status: "open" }, { sort: "-created_date", limit: 50 });
       setCrews(crewsRes.items);
 
@@ -76,6 +86,14 @@ export default function EventDetail() {
           { limit: 50 }
         );
         setMyMemberships(memRes.items);
+
+        // An organizer who already sent a map sees that it is waiting, instead of
+        // being asked to send it again.
+        const subRes = await base44.entities.MapSubmission.filter(
+          { event_id: id, created_by_id: user.id },
+          { sort: "-created_date", limit: 1 }
+        );
+        setMySubmission(subRes.items[0] || null);
       }
     } finally {
       setLoading(false);
@@ -138,6 +156,7 @@ export default function EventDetail() {
   const price = priceLabel(event);
   const ticketStatus = ticketStatusLabel(event);
   const venueMapsUrl = mapsUrl(event);
+  const mapStatus = deriveMapStatus(event, venue);
 
   return (
     <div>
@@ -239,7 +258,30 @@ export default function EventDetail() {
             </div>
           </div>
 
+          <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
+            <MapStatusBadge status={mapStatus} />
+            {mySubmission?.status === "pending" ? (
+              <span className="text-[11px] text-muted-foreground">Map submitted · awaiting admin review</span>
+            ) : (
+              !event.map_verified && (
+                <button
+                  type="button"
+                  onClick={() => setSubmitMapOpen(true)}
+                  className="text-[11px] text-primary font-medium hover:underline"
+                >
+                  Organizer? Submit the official map
+                </button>
+              )
+            )}
+          </div>
         </div>
+
+        <SubmitEventMapDialog
+          open={submitMapOpen}
+          onOpenChange={setSubmitMapOpen}
+          event={event}
+          onSubmitted={loadData}
+        />
 
         {/* The venue's own published places, pinnable for the crew */}
         <EventVenueLegend event={event} />
