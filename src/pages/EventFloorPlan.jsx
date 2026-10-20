@@ -246,21 +246,6 @@ export default function EventFloorPlan() {
     ? `Event map · ${event.map_source || "official venue source"}`
     : "Venue Location Map · verified venue coordinates";
 
-  // Admin-only diagnostics, so a missing or failed map is a diagnosis rather than
-  // a surprise. Regular users never see this.
-  const isAdmin = user?.role === "admin";
-  const mapDiagnostic = usingVenueMap
-    ? `Detailed venue map ${venueMapVerified ? "verified" : "on file, awaiting review"} · ${venue.name}`
-    : event.floor_plan_image_url
-    ? `Event map · ${event.map_source || "official source"}`
-    : floorFailed
-    ? "Map asset failed to load · geographic fallback active"
-    : !hasCoords
-    ? "Venue data needs correction · no verified position"
-    : venue?.floor_plan_needed
-    ? "Verified floor plan required · geographic fallback active"
-    : "Detailed map unavailable · geographic fallback active";
-
   const selectStreetPin = (pinId) => {
     setSelectedPinId(pinId);
     const pin = streetPins.find((item) => item.id === pinId);
@@ -315,7 +300,6 @@ export default function EventFloorPlan() {
             {checkedLabel ? ` · checked ${checkedLabel}` : ""}
           </p>
           <MapStatusBadge status={deriveMapStatus(event, venue)} className="mt-1.5" />
-          {isAdmin && <p className="text-[11px] text-muted-foreground mt-1">Admin · {mapDiagnostic}</p>}
         </div>
       </div>
 
