@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { getActiveSuspension } from '@/lib/safety';
+import { rememberActiveAccount } from '@/lib/accountSwitcher';
 
 const AuthContext = createContext();
 
@@ -96,6 +97,7 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(true);
       const currentUser = normalizeUser(await base44.auth.me());
       setUser(currentUser);
+      rememberActiveAccount(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
       setAuthChecked(true);

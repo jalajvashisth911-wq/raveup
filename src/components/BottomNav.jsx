@@ -1,6 +1,10 @@
+import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Home, CalendarDays, Users, MapPin, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AccountSwitcherDialog from "@/components/account/AccountSwitcherDialog";
+
+const LONG_PRESS_MS = 500;
 
 const NAV_ITEMS = [
   { to: "/", icon: Home, label: "Home" },
@@ -11,6 +15,35 @@ const NAV_ITEMS = [
 ];
 
 export default function BottomNav() {
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const pressTimer = useRef(null);
+  const longPressed = useRef(false);
+
+  const startPress = () => {
+    longPressed.current = false;
+    clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true;
+      setSwitcherOpen(true);
+    }, LONG_PRESS_MS);
+  };
+
+  const cancelPress = () => clearTimeout(pressTimer.current);
+
+  // Held on the Profile tab: opens the account switcher instead of navigating.
+  const profilePressProps = {
+    onPointerDown: startPress,
+    onPointerUp: cancelPress,
+    onPointerLeave: cancelPress,
+    onPointerCancel: cancelPress,
+    onClick: (event) => {
+      if (longPressed.current) {
+        event.preventDefault();
+        longPressed.current = false;
+      }
+    },
+  };
+
   return (
     <nav
       className="fixed lg:absolute bottom-0 left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 w-full max-w-md lg:max-w-none z-50 px-4 pointer-events-none"
@@ -22,6 +55,7 @@ export default function BottomNav() {
             key={to}
             to={to}
             end={to === "/"}
+            {...(to === "/profile" ? profilePressProps : {})}
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",
@@ -34,6 +68,7 @@ export default function BottomNav() {
           </NavLink>
         ))}
       </div>
+      <AccountSwitcherDialog open={switcherOpen} onOpenChange={setSwitcherOpen} />
     </nav>
   );
 }
