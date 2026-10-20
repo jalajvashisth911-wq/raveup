@@ -46,14 +46,14 @@ export default function AvatarGallery({ selectedId, savingId, onSelect }) {
               )}
             >
               <div className="relative w-full">
-                <AvatarArtwork character={character} size="tile" rounded="rounded-xl" />
+                <AvatarArtwork character={character} size="tile" rounded="rounded-full" />
                 {isSelected && !isSaving && (
                   <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center">
                     <Check className="w-3 h-3" />
                   </span>
                 )}
                 {isSaving && (
-                  <span className="absolute inset-0 rounded-xl bg-background/70 flex items-center justify-center">
+                  <span className="absolute inset-0 rounded-full bg-background/70 flex items-center justify-center">
                     <Loader2 className="w-4 h-4 animate-spin text-primary" />
                   </span>
                 )}
