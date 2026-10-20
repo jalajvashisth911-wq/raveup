@@ -1,10 +1,8 @@
-import { useState } from "react";
-import { Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
@@ -29,42 +27,86 @@ function formFromUser(user) {
   };
 }
 
-const same = (a, b) =>
-  a.display_name === b.display_name &&
-  a.bio === b.bio &&
-  a.city === b.city &&
-  a.province === b.province &&
-  a.favorite_genres.join("|") === b.favorite_genres.join("|");
+// Compared after trimming, because the saved account holds the trimmed values.
+const normalize = (f) => ({
+  display_name: (f.display_name || "").trim(),
+  bio: (f.bio || "").trim(),
+  city: f.city || "",
+  province: f.province || "",
+  favorite_genres: f.favorite_genres || [],
+});
 
-// The profile details are always editable in place: every field is a live form, and
-// Save writes what you have typed to your account.
+const same = (a, b) => {
+  const x = normalize(a);
+  const y = normalize(b);
+  return (
+    x.display_name === y.display_name &&
+    x.bio === y.bio &&
+    x.city === y.city &&
+    x.province === y.province &&
+    x.favorite_genres.join("|") === y.favorite_genres.join("|")
+  );
+};
+
+const payloadFrom = (f) => ({
+  display_name: (f.display_name || "").trim(),
+  bio: (f.bio || "").trim(),
+  country: COUNTRY,
+  province: f.province,
+  city: f.city,
+  favorite_genres: f.favorite_genres || [],
+});
+
+// The profile details save themselves: a moment after you stop typing, what you
+// changed is written to your account, and anything still pending is written when
+// you close the form. So the profile you open the app with is always the one you left.
 export default function ProfileDetailsForm() {
   const { user, refreshUser } = useAuth();
-  const { toast } = useToast();
   const [form, setForm] = useState(() => formFromUser(user));
-  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const dirty = !same(form, formFromUser(user));
+  // Latest values, readable from the close handler without re-subscribing.
+  const formRef = useRef(form);
+  formRef.current = form;
+  const userRef = useRef(user);
+  userRef.current = user;
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await base44.auth.updateMe({
-        display_name: form.display_name.trim(),
-        bio: form.bio.trim(),
-        country: COUNTRY,
-        province: form.province,
-        city: form.city,
-        favorite_genres: form.favorite_genres,
-      });
-      await refreshUser();
-      toast({ title: "Profile updated! ✨" });
-    } catch (e) {
-      toast({ title: "Failed to save", description: e.message, variant: "destructive" });
-    } finally {
-      setSaving(false);
+  const save = useCallback(
+    async (values) => {
+      setStatus("saving");
+      setErrorMessage("");
+      try {
+        await base44.auth.updateMe(payloadFrom(values));
+        await refreshUser();
+        setStatus("saved");
+      } catch (e) {
+        setStatus("error");
+        setErrorMessage(e.message || "Could not save your profile.");
+      }
+    },
+    [refreshUser]
+  );
+
+  useEffect(() => {
+    if (same(form, formFromUser(user))) {
+      setStatus((prev) => (prev === "saved" || prev === "error" ? prev : "idle"));
+      return;
     }
-  };
+    setStatus("saving");
+    const timer = setTimeout(() => save(form), 600);
+    return () => clearTimeout(timer);
+  }, [form, user, save]);
+
+  // Closing the form counts as done: write whatever is still unsaved.
+  useEffect(
+    () => () => {
+      if (!same(formRef.current, formFromUser(userRef.current))) {
+        base44.auth.updateMe(payloadFrom(formRef.current)).catch(() => {});
+      }
+    },
+    []
+  );
 
   const toggleGenre = (g) => {
     setForm((prev) => ({
@@ -162,14 +204,24 @@ export default function ProfileDetailsForm() {
         </div>
       </div>
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        className="w-full gradient-primary text-white border-0"
-      >
-        <Check className="w-4 h-4 mr-1.5" />
-        {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
-      </Button>
+      <div className="flex items-center gap-2 min-h-5 text-xs">
+        {status === "saving" && (
+          <>
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+            <span className="text-muted-foreground">Saving...</span>
+          </>
+        )}
+        {status === "saved" && (
+          <>
+            <Check className="w-3.5 h-3.5 text-primary" />
+            <span className="text-muted-foreground">Saved to your account</span>
+          </>
+        )}
+        {status === "error" && <span className="text-destructive">{errorMessage}</span>}
+        {status === "idle" && (
+          <span className="text-muted-foreground">Changes save automatically</span>
+        )}
+      </div>
     </div>
   );
 }
