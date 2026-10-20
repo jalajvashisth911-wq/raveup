@@ -8,6 +8,7 @@
 export const AVATAR_CATEGORIES = [
   { key: "professions", label: "Professions", tint: "from-fuchsia-500/35 to-violet-700/45" },
   { key: "dinosaurs", label: "Dinosaurs", tint: "from-emerald-400/35 to-teal-700/45" },
+  { key: "rockstars", label: "Rockstar Dinosaurs", tint: "from-amber-400/35 to-fuchsia-700/45" },
 ];
 
 // Original illustration files, served from the app's public storage.
@@ -42,6 +43,28 @@ export const CHARACTERS = [
   { id: "dino-spinosaurus", name: "Spinosaurus", category: "dinosaurs", image: `${ART}6a7a8a352_generated_image.png` },
   { id: "dino-brachiosaurus", name: "Brachiosaurus", category: "dinosaurs", image: `${ART}1ca56ec61_generated_image.png` },
   { id: "dino-pteranodon", name: "Pteranodon", category: "dinosaurs", image: `${ART}0bb614060_generated_image.png` },
+
+  // Rockstar Dinosaurs - the supplied 20-image rock band series, one file each.
+  { id: "rock-t-rex", name: "T-Rex Rockstar", category: "rockstars", image: `${ART}bdfcacb5e_t_rex_rockstar.png` },
+  { id: "rock-velociraptor", name: "Velociraptor Rockstar", category: "rockstars", image: `${ART}1e0ea52c0_velociraptor_rockstar.png` },
+  { id: "rock-triceratops", name: "Triceratops Rockstar", category: "rockstars", image: `${ART}eadb3b803_triceratops_rockstar.png` },
+  { id: "rock-stegosaurus", name: "Stegosaurus Rockstar", category: "rockstars", image: `${ART}468dcc8ae_stegosaurus_rockstar.png` },
+  { id: "rock-ankylosaurus", name: "Ankylosaurus Rockstar", category: "rockstars", image: `${ART}73d25fad5_ankylosaurus_rockstar.png` },
+  { id: "rock-pterodactyl", name: "Pterodactyl Rockstar", category: "rockstars", image: `${ART}f4c693a1e_pterodactyl_rockstar.png` },
+  { id: "rock-brachiosaurus", name: "Brachiosaurus Rockstar", category: "rockstars", image: `${ART}88c3a41d7_brachiosaurus_rockstar.png` },
+  { id: "rock-spinosaurus", name: "Spinosaurus Rockstar", category: "rockstars", image: `${ART}73ed5800b_spinosaurus_rockstar.png` },
+  { id: "rock-raptor", name: "Raptor Rockstar", category: "rockstars", image: `${ART}f86a46a41_raptor_rockstar.png` },
+  { id: "rock-parasaurolophus", name: "Parasaurolophus Rockstar", category: "rockstars", image: `${ART}06a151a4b_parasaurolophus_rockstar.png` },
+  { id: "rock-dilophosaurus", name: "Dilophosaurus Rockstar", category: "rockstars", image: `${ART}840cb7b19_dilophosaurus_rockstar.png` },
+  { id: "rock-allosaurus", name: "Allosaurus Rockstar", category: "rockstars", image: `${ART}767f712e8_allosaurus_rockstar.png` },
+  { id: "rock-carnotaurus", name: "Carnotaurus Rockstar", category: "rockstars", image: `${ART}2831203d6_carnotaurus_rockstar.png` },
+  { id: "rock-utahraptor", name: "Utahraptor Rockstar", category: "rockstars", image: `${ART}0dd5093f9_utahraptor_rockstar.png` },
+  { id: "rock-mosasaurus", name: "Mosasaurus Rockstar", category: "rockstars", image: `${ART}5f65c6514_mosasaurus_rockstar.png` },
+  { id: "rock-ceratosaurus", name: "Ceratosaurus Rockstar", category: "rockstars", image: `${ART}d048b9817_ceratosaurus_rockstar.png` },
+  { id: "rock-iguanodon", name: "Iguanodon Rockstar", category: "rockstars", image: `${ART}f22342366_iguanodon_rockstar.png` },
+  { id: "rock-ankylosaurus-punk", name: "Ankylosaurus Punk", category: "rockstars", image: `${ART}47f329dab_ankylosaurus_punk.png` },
+  { id: "rock-raptor-blue", name: "Blue Raptor Rockstar", category: "rockstars", image: `${ART}224d9d05f_raptor_blue_rockstar.png` },
+  { id: "rock-pink-t-rex", name: "Pink T-Rex Rockstar", category: "rockstars", image: `${ART}17823e3b8_pink_trex_rockstar.png` },
 ];
 
 export function getCharacter(id) {
