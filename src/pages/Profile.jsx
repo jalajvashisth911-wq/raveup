@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff, CalendarDays, MapPinned } from "lucide-react";
+import { Pencil, LogOut, Check, X, Music, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Loader2, Eye, EyeOff, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -593,20 +593,6 @@ export default function Profile() {
                   <p className="text-sm font-medium">Event Review</p>
                   <p className="text-xs text-muted-foreground">
                     Import Toronto events and publish them
-                  </p>
-                </div>
-              </Link>
-            )}
-            {user?.role === "admin" && (
-              <Link
-                to="/admin/venues"
-                className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
-              >
-                <MapPinned className="w-5 h-5 text-accent shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Venue Maps</p>
-                  <p className="text-xs text-muted-foreground">
-                    Attach verified floor plans and venue maps
                   </p>
                 </div>
               </Link>
