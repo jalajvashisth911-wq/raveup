@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import useEventFilters from "@/lib/useEventFilters";
 import { cn } from "@/lib/utils";
+import useLiveEvents from "@/lib/useLiveEvents";
 
 const GENRES = [
   "All",
@@ -41,8 +42,8 @@ export default function Events() {
 
   // Every result comes from the server-side Toronto eligibility gate, so search
   // and filters can never surface an unverified, expired or out-of-region event.
-  const loadEvents = useCallback(async () => {
-    setLoading(true);
+  const loadEvents = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await base44.functions.invoke("getTorontoEvents", {
@@ -63,6 +64,10 @@ export default function Events() {
     const timer = setTimeout(loadEvents, 300);
     return () => clearTimeout(timer);
   }, [loadEvents]);
+
+  // An event added, edited, published or removed shows up here on its own —
+  // nobody has to reload the app to see it.
+  useLiveEvents(() => loadEvents(true));
 
   const filtered = !!(search || genre !== "All" || datePreset !== "all");
 
@@ -130,7 +135,7 @@ export default function Events() {
         <div className="text-center py-14 px-4 rounded-2xl bg-card border border-border/50">
           <AlertTriangle className="w-5 h-5 text-amber-500 mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">{error}</p>
-          <Button variant="secondary" size="sm" className="mt-3" onClick={loadEvents}>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => loadEvents()}>
             Try again
           </Button>
         </div>

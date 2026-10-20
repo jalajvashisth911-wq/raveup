@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
 import { LOGO_URL } from "@/lib/brand";
+import useLiveEvents from "@/lib/useLiveEvents";
 
 export default function Home() {
   const { user } = useAuth();
@@ -50,6 +51,9 @@ export default function Home() {
       setLoading(false);
     }
   };
+
+  // A published or edited event reaches this row without a reload.
+  useLiveEvents(loadData);
 
   const needsProfile = user && !user.data?.display_name;
 

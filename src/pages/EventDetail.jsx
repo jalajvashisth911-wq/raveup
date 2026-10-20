@@ -19,6 +19,7 @@ import EventVenueLegend from "@/components/EventVenueLegend";
 import MapStatusBadge from "@/components/map/MapStatusBadge";
 import SubmitEventMapDialog from "@/components/event/SubmitEventMapDialog";
 import { deriveMapStatus } from "@/lib/mapStatus";
+import useLiveEvents from "@/lib/useLiveEvents";
 import { findVenueForEvent } from "@/lib/venueMatch";
 import {
   eventDateLong,
@@ -99,6 +100,19 @@ export default function EventDetail() {
       setLoading(false);
     }
   };
+
+  // Admin changes to this event — a new time, venue, status or artwork — land on
+  // this screen as they happen. An event that is unpublished or removed stops
+  // being readable, which is shown as not found rather than a stale page.
+  const refreshEvent = async () => {
+    try {
+      setEvent(await base44.entities.Event.get(id));
+    } catch (e) {
+      setEvent(null);
+    }
+  };
+
+  useLiveEvents(refreshEvent);
 
   const getMembershipStatus = (crewId) => {
     const mem = myMemberships.find((m) => m.crew_id === crewId);
