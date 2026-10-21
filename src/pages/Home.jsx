@@ -116,8 +116,12 @@ export default function Home() {
         <section>
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-heading text-xl font-bold">Featured Events</h2>
-            <Link to="/events" className="text-xs text-primary font-medium">
+            <Link
+              to="/events"
+              className="inline-flex items-center gap-1 px-3 py-1.5 -mr-1 rounded-full bg-primary/10 text-sm font-semibold text-primary active:scale-95 transition-transform"
+            >
               See all
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
           {loading ? (
@@ -147,8 +151,12 @@ export default function Home() {
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-heading text-xl font-bold">My Crews</h2>
-              <Link to="/crew" className="text-xs text-primary font-medium">
+              <Link
+                to="/crew"
+                className="inline-flex items-center gap-1 px-3 py-1.5 -mr-1 rounded-full bg-primary/10 text-sm font-semibold text-primary active:scale-95 transition-transform"
+              >
                 See all
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
             <div className="space-y-3">
