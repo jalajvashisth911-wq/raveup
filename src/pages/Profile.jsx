@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff, CalendarCog } from "lucide-react";
+import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -331,16 +331,6 @@ export default function Profile() {
         </Link>
         {user?.role === "admin" && (
           <>
-            <Link
-              to="/admin/events"
-              className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
-            >
-              <CalendarCog className="w-5 h-5 text-primary shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">Event Manager</p>
-                <p className="text-xs text-muted-foreground">Add, edit and publish events</p>
-              </div>
-            </Link>
             <Link
               to="/admin/moderation"
               className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
