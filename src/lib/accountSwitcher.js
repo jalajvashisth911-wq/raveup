@@ -7,7 +7,7 @@ const TOKEN_KEYS = ["base44_access_token", "token"];
 
 // Account switching belongs to the app owner only. Everyone else who signs up or
 // opens a shared link never sees the switcher, and nothing is stored for them.
-const OWNER_IDS = ["6ac692030914150aa0597657"];
+const OWNER_IDS = ["6ac692030914150aa0597657", "6ad8440bfd1fdf381ddf5f41"];
 
 export const canSwitchAccounts = (user) => !!user?.id && OWNER_IDS.includes(user.id);
 
