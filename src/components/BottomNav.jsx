@@ -7,7 +7,7 @@ import ProfileLongPressMenu from "@/components/ProfileLongPressMenu";
 import { useAuth } from "@/lib/AuthContext";
 import { canSwitchAccounts } from "@/lib/accountSwitcher";
 
-const LONG_PRESS_MS = 500;
+const DOUBLE_TAP_MS = 320;
 
 const NAV_ITEMS = [
   { to: "/", icon: Home, label: "Home" },
@@ -21,34 +21,23 @@ export default function BottomNav() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const ownerMode = canSwitchAccounts(user);
-  const longPressEnabled = ownerMode;
+  const doubleTapEnabled = ownerMode;
   const [menuOpen, setMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const pressTimer = useRef(null);
-  const longPressed = useRef(false);
+  const lastTap = useRef(0);
 
-  const startPress = () => {
-    longPressed.current = false;
-    clearTimeout(pressTimer.current);
-    pressTimer.current = setTimeout(() => {
-      longPressed.current = true;
-      setMenuOpen(true);
-    }, LONG_PRESS_MS);
-  };
-
-  const cancelPress = () => clearTimeout(pressTimer.current);
-
-  // Held on the Profile tab: opens the owner menu instead of navigating.
+  // Two quick taps on the Profile tab open the owner menu; a single tap still
+  // opens the profile as usual.
   const profilePressProps = {
-    onPointerDown: startPress,
-    onPointerUp: cancelPress,
-    onPointerLeave: cancelPress,
-    onPointerCancel: cancelPress,
     onClick: (event) => {
-      if (longPressed.current) {
+      const now = Date.now();
+      if (now - lastTap.current < DOUBLE_TAP_MS) {
         event.preventDefault();
-        longPressed.current = false;
+        lastTap.current = 0;
+        setMenuOpen(true);
+        return;
       }
+      lastTap.current = now;
     },
   };
 
@@ -63,7 +52,7 @@ export default function BottomNav() {
             key={to}
             to={to}
             end={to === "/"}
-            {...(to === "/profile" && longPressEnabled ? profilePressProps : {})}
+            {...(to === "/profile" && doubleTapEnabled ? profilePressProps : {})}
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",

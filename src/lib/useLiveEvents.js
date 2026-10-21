@@ -12,13 +12,19 @@ export default function useLiveEvents(refresh) {
 
   useEffect(() => {
     let timer = null;
-    const unsubscribe = base44.entities.Event.subscribe(() => {
+    const refresh = () => {
       clearTimeout(timer);
       timer = setTimeout(() => latest.current?.(), 600);
-    });
+    };
+
+    const unsubscribe = base44.entities.Event.subscribe(refresh);
+    // A gentle poll keeps the screen in step even when a browser drops the live
+    // connection, so a freshly published event always appears on its own.
+    const interval = setInterval(refresh, 20000);
 
     return () => {
       clearTimeout(timer);
+      clearInterval(interval);
       unsubscribe();
     };
   }, []);

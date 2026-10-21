@@ -1,42 +1,29 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ContactChoice from "@/components/welcome/ContactChoice";
+import { Input } from "@/components/ui/input";
 import { LOGO_URL } from "@/lib/brand";
-import { acceptTerms, hasAcceptedTerms, rememberPhone } from "@/lib/onboarding";
+import { acceptTerms, hasAcceptedTerms } from "@/lib/onboarding";
 
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const isPhone = (value) => value.replace(/\D/g, "").length >= 10;
 
-// First launch on a device: RAVEUP asks how to reach the person and for their
-// agreement to the Terms & Conditions before any account is created. Once that is
-// done on this device the gate steps aside and the usual sign-up and log-in take over.
+// First launch on a device: RAVEUP asks for an email address, then for agreement to
+// the Terms & Conditions, before any account is created. Once that is done on this
+// device the gate steps aside and the usual sign-up and log-in take over.
 export default function Welcome() {
   const navigate = useNavigate();
-  const [kind, setKind] = useState("email");
-  const [value, setValue] = useState("");
+  const [email, setEmail] = useState("");
 
   if (hasAcceptedTerms()) {
     return <Navigate to="/login" replace />;
   }
 
-  const contact = value.trim();
-  const valid = kind === "email" ? isEmail(contact) : isPhone(contact);
-
-  const handleKindChange = (nextKind) => {
-    setKind(nextKind);
-    setValue("");
-  };
+  const contact = email.trim();
+  const valid = isEmail(contact);
 
   const handleContinue = () => {
     acceptTerms();
-    if (kind === "phone") {
-      // The number follows them to their account once they are signed in.
-      rememberPhone(contact);
-      navigate("/register");
-      return;
-    }
     navigate(`/register?email=${encodeURIComponent(contact)}`);
   };
 
@@ -50,12 +37,23 @@ export default function Welcome() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight mt-2">Welcome to RAVEUP</h1>
           <p className="text-sm text-muted-foreground mt-2">
-            Find your crew for the next night out. Leave your email or phone number to get started.
+            Find your crew for the next night out. Enter your email to get started.
           </p>
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
-          <ContactChoice kind={kind} onKindChange={handleKindChange} value={value} onChange={setValue} />
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              placeholder="you@email.com"
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-11 pl-9"
+            />
+          </div>
           <Button className="w-full h-11" disabled={!valid} onClick={handleContinue}>
             Continue
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
