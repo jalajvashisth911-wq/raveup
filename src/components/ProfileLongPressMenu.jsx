@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 // Held on the Profile tab, this menu gives the owner the admin tools and the
 // account switcher without hunting through the profile page.
 export default function ProfileLongPressMenu({ open, onOpenChange, isAdmin, canSwitch, onSwitchAccount }) {
-  if (!isAdmin && !canSwitch) return null;
+  // The owner menu (admin tools and account switching) exists only for the owner's
+  // own accounts, so nobody else ever sees it.
+  if (!canSwitch) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

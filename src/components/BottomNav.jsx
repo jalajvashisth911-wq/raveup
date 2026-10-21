@@ -21,7 +21,7 @@ export default function BottomNav() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const ownerMode = canSwitchAccounts(user);
-  const longPressEnabled = isAdmin || ownerMode;
+  const longPressEnabled = ownerMode;
   const [menuOpen, setMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const pressTimer = useRef(null);
