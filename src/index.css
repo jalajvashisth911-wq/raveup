@@ -108,6 +108,13 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading;
   }
+
+  /* Phones: a slightly larger base text size so every screen reads comfortably. */
+  @media (max-width: 767px) {
+    html {
+      font-size: 17px;
+    }
+  }
 }
 
 @layer utilities {

@@ -90,16 +90,15 @@ export default function CrewMapPanel({
                       </span>
                     </span>
                   </button>
-                  {pin.created_by_id === currentUserId && (
-                    <button
-                      type="button"
-                      onClick={() => onDelete(pin)}
-                      aria-label="Remove pin"
-                      className="p-1.5 rounded-lg text-destructive hover:bg-destructive/15"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onDelete(pin)}
+                    aria-label="Remove pin"
+                    title="Remove pin"
+                    className="p-1.5 rounded-lg text-destructive hover:bg-destructive/15"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ))}
             </div>

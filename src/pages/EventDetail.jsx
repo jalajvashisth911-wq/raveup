@@ -17,7 +17,6 @@ import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
 import EventVenueLegend from "@/components/EventVenueLegend";
 import MapStatusBadge from "@/components/map/MapStatusBadge";
-import SubmitEventMapDialog from "@/components/event/SubmitEventMapDialog";
 import { deriveMapStatus } from "@/lib/mapStatus";
 import useLiveEvents from "@/lib/useLiveEvents";
 import { findVenueForEvent } from "@/lib/venueMatch";
@@ -62,8 +61,6 @@ export default function EventDetail() {
   const [goingAs, setGoingAs] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [venue, setVenue] = useState(null);
-  const [mySubmission, setMySubmission] = useState(null);
-  const [submitMapOpen, setSubmitMapOpen] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -87,14 +84,6 @@ export default function EventDetail() {
           { limit: 50 }
         );
         setMyMemberships(memRes.items);
-
-        // An organizer who already sent a map sees that it is waiting, instead of
-        // being asked to send it again.
-        const subRes = await base44.entities.MapSubmission.filter(
-          { event_id: id, created_by_id: user.id },
-          { sort: "-created_date", limit: 1 }
-        );
-        setMySubmission(subRes.items[0] || null);
       }
     } finally {
       setLoading(false);
@@ -191,7 +180,7 @@ export default function EventDetail() {
         </button>
       </div>
 
-      <div className="px-5 -mt-8 relative space-y-6 pb-6">
+      <div className="px-3 -mt-8 relative space-y-6 pb-6">
         <div>
           <span className={cn("inline-block px-2.5 py-1 rounded-full text-xs font-semibold mb-3", GENRE_STYLES[event.genre])}>
             {event.genre}
@@ -278,30 +267,10 @@ export default function EventDetail() {
             </div>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-3 pt-3 border-t border-border/50">
             <MapStatusBadge status={mapStatus} />
-            {mySubmission?.status === "pending" ? (
-              <span className="text-[11px] text-muted-foreground">Map submitted · awaiting admin review</span>
-            ) : (
-              !event.map_verified && (
-                <button
-                  type="button"
-                  onClick={() => setSubmitMapOpen(true)}
-                  className="text-[11px] text-primary font-medium hover:underline"
-                >
-                  Organizer? Submit the official map
-                </button>
-              )
-            )}
           </div>
         </div>
-
-        <SubmitEventMapDialog
-          open={submitMapOpen}
-          onOpenChange={setSubmitMapOpen}
-          event={event}
-          onSubmitted={loadData}
-        />
 
         {/* The venue's own published places, pinnable for the crew */}
         <EventVenueLegend event={event} />

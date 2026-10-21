@@ -107,7 +107,7 @@ export default function EventMap() {
   const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
 
   return (
-    <div className="px-5 pt-12 pb-6">
+    <div className="px-3 pt-12 pb-6">
       <h1 className="font-heading text-2xl font-bold mb-1">Toronto Event Map</h1>
       <p className="text-sm text-muted-foreground mb-4">
         Verified RaveUp events across the City of Toronto, each placed at its real venue.

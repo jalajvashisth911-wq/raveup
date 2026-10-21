@@ -52,6 +52,10 @@
     "user_name": {
       "type": "string"
     },
+    "user_avatar": {
+      "type": "string",
+      "description": "Id of the character the member picked, so their pin on the map is drawn as that avatar instead of a generic marker."
+    },
     "members": {
       "type": "array",
       "items": {
@@ -90,7 +94,7 @@
     "delete": {
       "$or": [
         {
-          "created_by_id": "{{user.id}}"
+          "data.members": "{{user.id}}"
         },
         {
           "user_condition": {

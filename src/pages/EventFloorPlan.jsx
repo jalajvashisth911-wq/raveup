@@ -33,7 +33,6 @@ import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
-import CrewLocatorSheet from "@/components/crewlocator/CrewLocatorSheet";
 import MapClickHandler from "@/components/map/MapClickHandler";
 import MapFocus from "@/components/map/MapFocus";
 import "leaflet/dist/leaflet.css";
@@ -159,6 +158,7 @@ export default function EventFloorPlan() {
         type: draftType,
         label: draftLabel.trim() || venueLabel(draftType),
         user_name: getDisplayName(user),
+        user_avatar: user?.data?.character_avatar || null,
         members: crew.member_ids || [],
         ...coords,
       });
@@ -240,7 +240,7 @@ export default function EventFloorPlan() {
   };
 
   return (
-    <div className="px-5 pt-12 pb-6">
+    <div className="px-3 pt-12 pb-6">
       <div className="mb-4">
         <Link to={`/events/${event.id}`} className="text-sm text-primary hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" />
@@ -461,7 +461,13 @@ export default function EventFloorPlan() {
                 <Marker
                   key={pin.id}
                   position={[pin.lat, pin.lng]}
-                  icon={pin.type === "meeting" ? meetupIcon : venueIcon(pin.type)}
+                  icon={
+                    pin.user_avatar
+                      ? characterIcon(pin.user_avatar, { isSelf: pin.created_by_id === user?.id })
+                      : pin.type === "meeting"
+                      ? meetupIcon
+                      : venueIcon(pin.type)
+                  }
                   zIndexOffset={pin.id === selectedPinId ? 800 : 0}
                   eventHandlers={{ click: () => selectStreetPin(pin.id) }}
                 >
@@ -525,13 +531,6 @@ export default function EventFloorPlan() {
             currentUserId={user?.id}
           />
         </>
-      )}
-
-      {/* Ask the locator where the crew is, at any of this venue's places */}
-      {crew && (
-        <div className="mt-4">
-          <CrewLocatorSheet event={event} crew={crew} />
-        </div>
       )}
 
       {/* Optional, consent-based location sharing within the crew */}

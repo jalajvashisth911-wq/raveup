@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ZoomIn, ZoomOut, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { venueColor, venueEmoji, venueLabel } from "@/components/map/venueIcons";
+import { getCharacter } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
 // Interactive viewer for one event's own official map: zoom, pan, and markers
@@ -188,6 +189,10 @@ export default function FloorPlanViewer({
           {pins.map((pin) => {
             const selected = pin.id === selectedPinId;
             const color = venueColor(pin.type);
+            // The pin is drawn as the avatar its member picked, so a crew mate's
+            // spot on the map looks like them and not a generic marker.
+            const character = getCharacter(pin.user_avatar);
+            const size = selected ? 40 : 34;
             return (
               <button
                 key={pin.id}
@@ -196,20 +201,26 @@ export default function FloorPlanViewer({
                   e.stopPropagation();
                   onSelectPin?.(pin.id);
                 }}
-                title={pin.label || ""}
+                title={pin.label || venueLabel(pin.type)}
                 className={cn(
-                  "absolute flex items-center justify-center rounded-full border-2 bg-card/90 text-[13px] transition-shadow",
-                  selected ? "w-8 h-8 z-40" : "w-7 h-7 z-30"
+                  "absolute rounded-full overflow-hidden border-2 bg-card/90 flex items-center justify-center text-[13px]",
+                  selected ? "z-40" : "z-30"
                 )}
                 style={{
                   left: `${clamp(Number(pin.x) || 0, 0, 1) * 100}%`,
                   top: `${clamp(Number(pin.y) || 0, 0, 1) * 100}%`,
                   transform: `translate(-50%, -50%) scale(${1 / scale})`,
+                  width: size,
+                  height: size,
                   borderColor: color,
                   boxShadow: `0 0 12px ${color}`,
                 }}
               >
-                {venueEmoji(pin.type)}
+                {character?.image ? (
+                  <img src={character.image} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  venueEmoji(pin.type)
+                )}
               </button>
             );
           })}

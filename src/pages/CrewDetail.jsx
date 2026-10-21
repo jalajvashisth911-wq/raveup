@@ -166,7 +166,7 @@ export default function CrewDetail() {
   }
 
   return (
-    <div className="px-5 pt-12 pb-6">
+    <div className="px-3 pt-12 pb-6">
       <button
         onClick={() => navigate(-1)}
         className="mb-4 text-sm text-muted-foreground hover:text-foreground"

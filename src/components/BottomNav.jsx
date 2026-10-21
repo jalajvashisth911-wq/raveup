@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { Home, CalendarDays, Users, MapPin, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AccountSwitcherDialog from "@/components/account/AccountSwitcherDialog";
+import ProfileLongPressMenu from "@/components/ProfileLongPressMenu";
 import { useAuth } from "@/lib/AuthContext";
 import { canSwitchAccounts } from "@/lib/accountSwitcher";
 
@@ -18,7 +19,10 @@ const NAV_ITEMS = [
 
 export default function BottomNav() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const ownerMode = canSwitchAccounts(user);
+  const longPressEnabled = isAdmin || ownerMode;
+  const [menuOpen, setMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const pressTimer = useRef(null);
   const longPressed = useRef(false);
@@ -28,13 +32,13 @@ export default function BottomNav() {
     clearTimeout(pressTimer.current);
     pressTimer.current = setTimeout(() => {
       longPressed.current = true;
-      setSwitcherOpen(true);
+      setMenuOpen(true);
     }, LONG_PRESS_MS);
   };
 
   const cancelPress = () => clearTimeout(pressTimer.current);
 
-  // Held on the Profile tab: opens the account switcher instead of navigating.
+  // Held on the Profile tab: opens the owner menu instead of navigating.
   const profilePressProps = {
     onPointerDown: startPress,
     onPointerUp: cancelPress,
@@ -50,16 +54,16 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed lg:absolute bottom-0 left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 w-full max-w-md lg:max-w-none z-50 px-4 pointer-events-none"
+      className="fixed bottom-0 left-0 right-0 z-50 px-3"
       style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
     >
-      <div className="glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-2 shadow-2xl pointer-events-auto">
+      <div className="mx-auto w-full max-w-md glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-2 shadow-2xl">
         {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
             end={to === "/"}
-            {...(to === "/profile" && ownerMode ? profilePressProps : {})}
+            {...(to === "/profile" && longPressEnabled ? profilePressProps : {})}
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",
@@ -72,9 +76,16 @@ export default function BottomNav() {
           </NavLink>
         ))}
       </div>
-      {ownerMode && (
-        <AccountSwitcherDialog open={switcherOpen} onOpenChange={setSwitcherOpen} />
-      )}
+
+      <ProfileLongPressMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        isAdmin={isAdmin}
+        canSwitch={ownerMode}
+        onSwitchAccount={() => setSwitcherOpen(true)}
+      />
+
+      {ownerMode && <AccountSwitcherDialog open={switcherOpen} onOpenChange={setSwitcherOpen} />}
     </nav>
   );
 }

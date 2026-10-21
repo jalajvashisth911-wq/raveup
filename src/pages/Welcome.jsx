@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ContactChoice from "@/components/welcome/ContactChoice";
-import TermsAcceptButton from "@/components/welcome/TermsAcceptButton";
 import { LOGO_URL } from "@/lib/brand";
 import { acceptTerms, hasAcceptedTerms, rememberPhone } from "@/lib/onboarding";
 
@@ -17,7 +16,6 @@ export default function Welcome() {
   const navigate = useNavigate();
   const [kind, setKind] = useState("email");
   const [value, setValue] = useState("");
-  const [accepted, setAccepted] = useState(false);
 
   if (hasAcceptedTerms()) {
     return <Navigate to="/login" replace />;
@@ -58,11 +56,17 @@ export default function Welcome() {
 
         <div className="bg-card rounded-2xl border border-border p-6 space-y-5">
           <ContactChoice kind={kind} onKindChange={handleKindChange} value={value} onChange={setValue} />
-          <TermsAcceptButton accepted={accepted} onToggle={() => setAccepted((prev) => !prev)} />
-          <Button className="w-full h-11" disabled={!valid || !accepted} onClick={handleContinue}>
+          <Button className="w-full h-11" disabled={!valid} onClick={handleContinue}>
             Continue
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </Button>
+          <p className="text-[11px] text-muted-foreground text-center">
+            You'll be asked to accept the{" "}
+            <Link to="/terms" className="text-primary font-medium">
+              Terms and Conditions
+            </Link>{" "}
+            once you are signed in.
+          </p>
         </div>
 
         <p className="text-center text-sm text-muted-foreground mt-6">

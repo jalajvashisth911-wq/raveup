@@ -68,8 +68,8 @@ export default function Home() {
           className="absolute inset-0 w-full h-full object-cover opacity-25"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/50 to-background" />
-        <div className="relative px-5 pt-16 pb-10">
-          <div className="mb-5">
+        <div className="relative px-3 pt-6 pb-8">
+          <div className="mb-3">
             <Image
               src={LOGO_URL}
               alt="RAVEUP"
@@ -92,7 +92,7 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="px-5 space-y-10 pb-6">
+      <div className="px-3 space-y-8 pb-6">
         {needsProfile && (
           <Link
             to="/profile"
@@ -134,7 +134,7 @@ export default function Home() {
               </p>
             </div>
           ) : (
-            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5">
+            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-3 px-3">
               {featuredEvents.map((event) => (
                 <EventCard key={event.id} event={event} variant="featured" />
               ))}

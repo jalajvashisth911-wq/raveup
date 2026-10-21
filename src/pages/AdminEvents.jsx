@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ShieldAlert, Plus, RefreshCw, AlertTriangle } from "lucide-react";
+import { ShieldAlert, Plus, RefreshCw, AlertTriangle, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { base44 } from "@/api/base44Client";
@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import EventManagerRow from "@/components/admin/EventManagerRow";
 import EventFormDialog from "@/components/admin/EventFormDialog";
 import EventPreviewDialog from "@/components/admin/EventPreviewDialog";
+import SubmitEventMapDialog from "@/components/event/SubmitEventMapDialog";
 import { eventLifecycle } from "@/lib/eventStatus";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ export default function AdminEvents() {
   const [editor, setEditor] = useState(null);
   const [preview, setPreview] = useState(null);
   const [blockers, setBlockers] = useState(null);
+  const [mapDialog, setMapDialog] = useState(false);
 
   const load = useCallback(async () => {
     if (!isAdmin) return;
@@ -119,10 +121,16 @@ export default function AdminEvents() {
         </Button>
       </div>
 
-      <Button className="w-full mb-4" onClick={() => setEditor({ record: null })}>
-        <Plus className="w-4 h-4 mr-1.5" />
-        Add event
-      </Button>
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        <Button onClick={() => setEditor({ record: null })}>
+          <Plus className="w-4 h-4 mr-1.5" />
+          Add event
+        </Button>
+        <Button variant="secondary" onClick={() => setMapDialog(true)}>
+          <MapPin className="w-4 h-4 mr-1.5" />
+          Attach a map
+        </Button>
+      </div>
 
       <div className="flex gap-2 mb-4">
         {FILTERS.map((item) => (
@@ -169,6 +177,8 @@ export default function AdminEvents() {
           onSaved={handleSaved}
         />
       )}
+
+      <SubmitEventMapDialog open={mapDialog} onOpenChange={setMapDialog} adminMode onSubmitted={load} />
 
       <EventPreviewDialog
         open={!!preview}

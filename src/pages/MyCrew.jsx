@@ -46,7 +46,7 @@ export default function MyCrew() {
   }, [loadData]);
 
   return (
-    <div className="px-5 pt-12 pb-6">
+    <div className="px-3 pt-12 pb-6">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-heading text-2xl font-bold">My Crew</h1>
         <Link to="/events">

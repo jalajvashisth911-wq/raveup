@@ -72,7 +72,7 @@ export default function Events() {
   const filtered = !!(search || genre !== "All" || datePreset !== "all");
 
   return (
-    <div className="px-5 pt-12 pb-6">
+    <div className="px-3 pt-12 pb-6">
       <div className="flex items-start justify-between gap-3 mb-5">
         <div>
           <h1 className="font-heading text-2xl font-bold mb-1">Toronto Events</h1>
@@ -108,7 +108,7 @@ export default function Events() {
         />
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 mb-5 pb-1">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 mb-5 pb-1">
         {GENRES.map((g) => (
           <button
             key={g}
