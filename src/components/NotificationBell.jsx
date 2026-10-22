@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { respondToFriendRequest } from "@/lib/friends";
 import UserAvatar from "@/components/UserAvatar";
+import ReleaseNotice from "@/components/ReleaseNotice";
+import { latestRelease, isLatestReleaseUnseen, markReleaseSeen } from "@/lib/appReleases";
 import { format } from "date-fns";
 
 // One place for everything that needs the person's attention: who asked to stay
@@ -17,6 +19,7 @@ export default function NotificationBell() {
   const [requests, setRequests] = useState([]);
   const [events, setEvents] = useState([]);
   const [busyId, setBusyId] = useState(null);
+  const [showRelease, setShowRelease] = useState(() => isLatestReleaseUnseen());
 
   useEffect(() => {
     if (!user?.id) return;
@@ -105,7 +108,7 @@ export default function NotificationBell() {
     }
   };
 
-  const count = requests.length;
+  const count = requests.length + (showRelease ? 1 : 0);
 
   return (
     <div className="relative">
@@ -132,6 +135,15 @@ export default function NotificationBell() {
             </div>
 
             <div className="max-h-[60vh] overflow-y-auto">
+              {showRelease && (
+                <ReleaseNotice
+                  release={latestRelease()}
+                  onDismiss={() => {
+                    markReleaseSeen();
+                    setShowRelease(false);
+                  }}
+                />
+              )}
               <div className="px-4 pt-3 pb-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Friend requests
