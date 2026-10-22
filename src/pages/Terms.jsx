@@ -15,6 +15,7 @@ const SECTIONS = [
       "You must meet the minimum age requirements displayed for the app and comply with applicable laws and event age restrictions.",
       "You agree to provide accurate registration information, keep your login credentials secure and maintain only accounts permitted by our policies. You are responsible for activity conducted through your account, subject to applicable law.",
       "Do not impersonate others, create fraudulent accounts, misrepresent your identity or attempt to access another user's account.",
+      "All information you provide to RaveUp, including your email address, name, date of birth, profile details and any event or map information you submit, must be true, accurate, complete and lawful. Supplying false, stolen or illegal information is a breach of these Terms and may result in suspension or permanent termination of your account.",
     ],
   },
   {

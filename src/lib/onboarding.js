@@ -43,3 +43,48 @@ export const clearPendingPhone = () => {
     // Nothing to clear when storage is unavailable.
   }
 };
+
+// What the person typed at the welcome gate: their email and the date they were
+// born. It rides along until the account exists, then lands on the user record.
+const SIGNUP_KEY = "raveup_pending_signup";
+
+// Door policy for the nights this app covers.
+export const MIN_AGE = 19;
+
+export const ageFromDate = (dateStr) => {
+  if (!dateStr) return null;
+  const born = new Date(dateStr);
+  if (Number.isNaN(born.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - born.getFullYear();
+  const beforeBirthday =
+    today.getMonth() < born.getMonth() ||
+    (today.getMonth() === born.getMonth() && today.getDate() < born.getDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+};
+
+export const rememberSignup = ({ email, birthDate }) => {
+  try {
+    localStorage.setItem(SIGNUP_KEY, JSON.stringify({ email, birthDate }));
+  } catch {
+    // Storage blocked: the register page simply asks for the email again.
+  }
+};
+
+export const getPendingSignup = () => {
+  try {
+    const raw = localStorage.getItem(SIGNUP_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearPendingSignup = () => {
+  try {
+    localStorage.removeItem(SIGNUP_KEY);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+};

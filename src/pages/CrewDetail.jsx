@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
 import CrewChat from "@/components/CrewChat";
 import MemberSafetyMenu from "@/components/MemberSafetyMenu";
+import FriendRequestButton from "@/components/FriendRequestButton";
+import { loadFriendLinks, respondToFriendRequest, sendFriendRequest } from "@/lib/friends";
+import { removeCrewMember } from "@/lib/crewMembers";
 import CrewLockBanner from "@/components/CrewLockBanner";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { isCrewLocked } from "@/lib/crewLock";
@@ -26,6 +29,8 @@ export default function CrewDetail() {
   const [memberships, setMemberships] = useState([]);
   const [verifiedIds, setVerifiedIds] = useState(new Set());
   const [loading, setLoading] = useState(true);
+  const [links, setLinks] = useState({ state: {}, incoming: [], friends: [] });
+  const [friendBusyId, setFriendBusyId] = useState(null);
 
   const memberIds = crew?.member_ids || [];
   const avatars = useAvatars(memberIds);
@@ -51,6 +56,58 @@ export default function CrewDetail() {
       getVerifiedUserIds(crew.member_ids).then(setVerifiedIds).catch(() => {});
     }
   }, [crew?.id, crew?.member_ids]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    loadFriendLinks(user.id).then(setLinks).catch(() => {});
+  }, [user?.id]);
+
+  const addFriend = async (mem) => {
+    setFriendBusyId(mem.id);
+    try {
+      await sendFriendRequest({ user, member: mem, crew });
+      setLinks((prev) => ({ ...prev, state: { ...prev.state, [mem.created_by_id]: "outgoing" } }));
+      toast({ title: `Friend request sent to ${mem.user_name || "them"}` });
+    } catch (e) {
+      toast({ title: "Could not send the request", variant: "destructive" });
+    } finally {
+      setFriendBusyId(null);
+    }
+  };
+
+  const acceptFriend = async (mem) => {
+    const request = links.incoming.find((r) => r.created_by_id === mem.created_by_id);
+    if (!request) return;
+    setFriendBusyId(mem.id);
+    try {
+      await respondToFriendRequest(request.id, "accepted");
+      setLinks((prev) => ({
+        ...prev,
+        state: { ...prev.state, [mem.created_by_id]: "friends" },
+        incoming: prev.incoming.filter((r) => r.id !== request.id),
+      }));
+      toast({ title: `You and ${mem.user_name || "they"} are now friends` });
+    } catch (e) {
+      toast({ title: "Could not accept the request", variant: "destructive" });
+    } finally {
+      setFriendBusyId(null);
+    }
+  };
+
+  const handleRemoveMember = async (mem) => {
+    try {
+      await removeCrewMember({
+        crew,
+        membership: mem,
+        memberUserId: mem.created_by_id,
+        memberName: mem.user_name,
+      });
+      toast({ title: `${mem.user_name || "Member"} removed` });
+      loadData();
+    } catch (e) {
+      toast({ title: "Failed to remove member", description: e.message, variant: "destructive" });
+    }
+  };
 
   const isMember = crew?.member_ids?.includes(user?.id);
   const isLeader = crew?.leader_id === user?.id;
@@ -250,7 +307,18 @@ export default function CrewDetail() {
                     <Crown className="w-4 h-4 text-yellow-500" />
                   )}
                   {mem.created_by_id !== user?.id && (
-                    <MemberSafetyMenu member={{ id: mem.created_by_id, name: mem.user_name }} />
+                    <FriendRequestButton
+                      state={links.state[mem.created_by_id]}
+                      busy={friendBusyId === mem.id}
+                      onAdd={() => addFriend(mem)}
+                      onAccept={() => acceptFriend(mem)}
+                    />
+                  )}
+                  {mem.created_by_id !== user?.id && (
+                    <MemberSafetyMenu
+                      member={{ id: mem.created_by_id, name: mem.user_name }}
+                      onRemove={isLeader ? () => handleRemoveMember(mem) : undefined}
+                    />
                   )}
                 </div>
               ))}

@@ -3,6 +3,15 @@ export function getDisplayName(user) {
   return user.data?.display_name || user.full_name || user.email?.split("@")[0] || "Raver";
 }
 
+// An email usually already carries the person's first name, so nobody has to type
+// it: "sam.rave@mail.com" becomes "Sam". They can still change it in their profile.
+export function firstNameFromEmail(email) {
+  const local = (email || "").split("@")[0];
+  if (!local) return "";
+  const first = local.split(/[._\-+\d]+/).filter(Boolean)[0] || local;
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
 export function getInitials(name) {
   if (!name) return "?";
   const parts = name.trim().split(/\s+/);

@@ -47,6 +47,11 @@
       "type": "string",
       "description": "Phone number the member left at the welcome gate, kept as a contact number for them."
     },
+    "birth_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of birth given at the welcome age check, used to confirm the member meets the age policy for the events they want to attend."
+    },
     "moderation_status": {
       "type": "string",
       "enum": [

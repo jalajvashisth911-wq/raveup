@@ -25,6 +25,7 @@ import {
 import ProfileAvatarSwipe from "@/components/profile/ProfileAvatarSwipe";
 import CharacterPicker from "@/components/CharacterPicker";
 import FriendsPanel from "@/components/FriendsPanel";
+import InviteRaversCard from "@/components/profile/InviteRaversCard";
 import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
 import ProfileHeaderMenu from "@/components/profile/ProfileHeaderMenu";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -260,6 +261,8 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mt-1">Favorite Genres</p>
         </div>
       </div>
+
+      <InviteRaversCard />
 
       <FriendsPanel user={user} />
 

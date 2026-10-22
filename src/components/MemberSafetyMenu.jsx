@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreVertical, Flag, Ban } from "lucide-react";
+import { MoreVertical, Flag, Ban, UserMinus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import ReportUserDialog from "@/components/ReportUserDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
 
-export default function MemberSafetyMenu({ member }) {
+export default function MemberSafetyMenu({ member, onRemove }) {
   const { toast } = useToast();
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -50,6 +50,15 @@ export default function MemberSafetyMenu({ member }) {
             <Ban />
             Block
           </DropdownMenuItem>
+          {onRemove && (
+            <DropdownMenuItem
+              onClick={onRemove}
+              className="text-destructive focus:text-destructive"
+            >
+              <UserMinus />
+              Remove from crew
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

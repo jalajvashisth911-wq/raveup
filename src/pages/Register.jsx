@@ -10,11 +10,14 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { firstNameFromEmail } from "@/lib/userUtils";
+import { clearPendingSignup, getPendingSignup } from "@/lib/onboarding";
 
 export default function Register() {
   // An email left at the welcome gate is carried over so it is not typed twice.
   const urlParams = new URLSearchParams(window.location.search);
-  const [email, setEmail] = useState(() => urlParams.get("email") || "");
+  const [pending] = useState(() => getPendingSignup());
+  const [email, setEmail] = useState(() => urlParams.get("email") || pending?.email || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
@@ -47,6 +50,18 @@ export default function Register() {
       const result = await base44.auth.verifyOtp({ email, otpCode });
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
+      }
+      // The email already told us their first name and the age gate already took
+      // the date, so the account starts complete — both stay editable in the profile.
+      try {
+        const name = firstNameFromEmail(email);
+        const patch = {};
+        if (name) patch.full_name = name;
+        if (pending?.birthDate) patch.birth_date = pending.birthDate;
+        if (Object.keys(patch).length) await base44.auth.updateMe(patch);
+        clearPendingSignup();
+      } catch (e) {
+        // A missing name or date is not worth blocking sign-in for.
       }
       window.location.href = safeReturnTo();
     } catch (err) {

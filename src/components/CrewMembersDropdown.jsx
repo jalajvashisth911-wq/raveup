@@ -3,6 +3,8 @@ import { Users, Crown, ChevronDown } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import FriendRequestButton from "@/components/FriendRequestButton";
+import MemberSafetyMenu from "@/components/MemberSafetyMenu";
+import { removeCrewMember } from "@/lib/crewMembers";
 import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
 import { loadFriendLinks, sendFriendRequest, respondToFriendRequest } from "@/lib/friends";
@@ -35,6 +37,22 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
   }, [open, user?.id]);
 
   const count = memberships.length || crew.member_ids?.length || 0;
+  const isLeader = crew.leader_id === user?.id;
+
+  const removeMember = async (mem) => {
+    try {
+      await removeCrewMember({
+        crew,
+        membership: mem,
+        memberUserId: mem.created_by_id,
+        memberName: mem.user_name,
+      });
+      setMemberships((prev) => prev.filter((m) => m.id !== mem.id));
+      toast({ title: `${mem.user_name || "Member"} removed` });
+    } catch (e) {
+      toast({ title: "Failed to remove member", description: e.message, variant: "destructive" });
+    }
+  };
 
   const addFriend = async (mem) => {
     setBusyId(mem.id);
@@ -114,6 +132,12 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
                       busy={busyId === mem.id}
                       onAdd={() => addFriend(mem)}
                       onAccept={() => acceptFriend(mem)}
+                    />
+                  )}
+                  {isLeader && mem.created_by_id !== user?.id && (
+                    <MemberSafetyMenu
+                      member={{ id: mem.created_by_id, name: mem.user_name }}
+                      onRemove={() => removeMember(mem)}
                     />
                   )}
                 </div>
