@@ -45,9 +45,30 @@ export default function NotificationBell() {
       const req = event.data;
       if (!req || req.recipient_id !== user.id || req.status !== "pending") return;
       setRequests((prev) => (prev.some((r) => r.id === req.id) ? prev : [req, ...prev]));
-      toast({
-        title: "New raver in your orbit",
-        description: `${req.requester_name || "Someone"} wants to stay friends for future raves.`,
+
+      // The pop carries their face and a one-tap accept, so a request can be
+      // settled without opening anything.
+      const popup = toast({
+        duration: 8000,
+        title: (
+          <span className="flex items-center gap-2">
+            <UserAvatar name={req.requester_name} size="sm" />
+            <span className="truncate">{req.requester_name || "A raver"}</span>
+          </span>
+        ),
+        description: "Wants to stay friends for future raves.",
+        action: (
+          <button
+            type="button"
+            onClick={async () => {
+              await respond(req, "accepted");
+              popup.dismiss();
+            }}
+            className="shrink-0 px-3 py-1.5 rounded-lg gradient-primary text-white text-xs font-semibold"
+          >
+            Accept
+          </button>
+        ),
       });
     });
 
