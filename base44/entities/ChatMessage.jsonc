@@ -5,6 +5,10 @@
     "crew_id": {
       "type": "string"
     },
+    "user_id": {
+      "type": "string",
+      "description": "The member who sent it, written by the server from the signed-in caller."
+    },
     "text": {
       "type": "string"
     },
@@ -30,7 +34,8 @@
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Crew member ids copied from the crew by the server, used to keep each message inside its crew."
     }
   },
   "required": [
@@ -47,10 +52,20 @@
       }
     },
     "update": {
-      "created_by_id": "{{user.id}}"
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
     },
     "delete": {
       "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },
