@@ -1,0 +1,30 @@
+{
+  "name": "NotificationRead",
+  "type": "object",
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Keys of the notifications this user has already read. One record per user, so read state survives refreshes and other devices. Notifications themselves are never deleted."
+    }
+  },
+  "required": [
+    "keys"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, Check, X, CalendarDays, UserPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -20,13 +20,18 @@ export default function NotificationBell() {
   const [events, setEvents] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [showRelease, setShowRelease] = useState(() => isLatestReleaseUnseen());
+  // Read state lives in the database, so it is the same on every device.
+  const [readKeys, setReadKeys] = useState([]);
+  const [readRecordId, setReadRecordId] = useState(null);
+  const panelRef = useRef(null);
+  const triggerRef = useRef(null);
 
   useEffect(() => {
     if (!user?.id) return;
     let alive = true;
 
     const load = async () => {
-      const [req, ev] = await Promise.all([
+      const [req, ev, reads] = await Promise.all([
         base44.entities.FriendRequest.filter(
           { recipient_id: user.id, status: "pending" },
           { sort: "-created_date", limit: 10 }
@@ -35,10 +40,14 @@ export default function NotificationBell() {
           { publication_status: "published", date: { $gte: new Date().toISOString() } },
           { sort: "-created_date", limit: 4 }
         ),
+        base44.entities.NotificationRead.list({ limit: 1 }),
       ]);
       if (!alive) return;
       setRequests(req.items || []);
       setEvents(ev.items || []);
+      const record = (reads.items || [])[0];
+      setReadRecordId(record?.id || null);
+      setReadKeys(Array.isArray(record?.keys) ? record.keys : []);
     };
     load().catch(() => {});
 
@@ -90,6 +99,41 @@ export default function NotificationBell() {
     };
   }, [user?.id]);
 
+  // Tapping anywhere outside the panel closes it, and that same tap still
+  // reaches whatever the person was aiming at (find, join, a card, a link).
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event) => {
+      if (panelRef.current?.contains(event.target)) return;
+      if (triggerRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  const markRead = (keys) => {
+    const fresh = keys.filter((key) => !readKeys.includes(key));
+    if (fresh.length === 0) return;
+    const next = [...readKeys, ...fresh];
+    setReadKeys(next);
+    const save = readRecordId
+      ? base44.entities.NotificationRead.update(readRecordId, { keys: next })
+      : base44.entities.NotificationRead.create({ keys: next }).then((rec) => {
+          if (rec?.id) setReadRecordId(rec.id);
+        });
+    save.catch(() => {});
+  };
+
+  // Opening the panel marks what is on screen as read. Closing never does.
+  const openPanel = () => {
+    setOpen(true);
+    markRead([
+      ...requests.map((req) => `fr:${req.id}`),
+      ...events.map((ev) => `ev:${ev.id}`),
+    ]);
+  };
+
   const respond = async (req, status) => {
     setBusyId(req.id);
     try {
@@ -108,28 +152,46 @@ export default function NotificationBell() {
     }
   };
 
-  const count = requests.length + (showRelease ? 1 : 0);
+  const unreadCount =
+    requests.filter((req) => !readKeys.includes(`fr:${req.id}`)).length +
+    events.filter((ev) => !readKeys.includes(`ev:${ev.id}`)).length +
+    (showRelease ? 1 : 0);
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Notifications"
-        className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-      >
-        <Bell className="w-5 h-5" />
-        {count > 0 && (
-          <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full gradient-primary text-white text-[10px] font-bold flex items-center justify-center">
-            {count}
-          </span>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          ref={triggerRef}
+          onClick={() => (open ? setOpen(false) : openPanel())}
+          aria-label="Notifications"
+          className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+        >
+          <Bell className="w-5 h-5" />
+          {unreadCount > 0 && (
+            <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full gradient-primary text-white text-[10px] font-bold flex items-center justify-center">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+        {open && (
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close notifications"
+            className="p-1.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         )}
-      </button>
+      </div>
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 z-50 w-[min(88vw,340px)] rounded-2xl bg-popover border border-border/60 shadow-2xl overflow-hidden">
+          <div
+            ref={panelRef}
+            className="absolute right-0 top-full mt-2 z-50 w-[min(88vw,340px)] rounded-2xl bg-popover border border-border/60 shadow-2xl overflow-hidden"
+          >
             <div className="px-4 py-3 border-b border-border/60">
               <p className="font-heading text-sm font-bold">Notifications</p>
             </div>
@@ -158,7 +220,13 @@ export default function NotificationBell() {
                   <div key={req.id} className="flex items-center gap-2.5 px-3 py-2">
                     <UserAvatar name={req.requester_name} size="sm" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{req.requester_name || "A raver"}</p>
+                      <p
+                        className={`text-sm truncate ${
+                          readKeys.includes(`fr:${req.id}`) ? "font-medium text-foreground/80" : "font-bold"
+                        }`}
+                      >
+                        {req.requester_name || "A raver"}
+                      </p>
                       <p className="text-[11px] text-muted-foreground truncate">
                         {req.context || "Wants to stay friends"}
                       </p>
@@ -202,7 +270,13 @@ export default function NotificationBell() {
                   >
                     <CalendarDays className="w-4 h-4 text-accent shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{ev.title}</p>
+                      <p
+                        className={`text-sm truncate ${
+                          readKeys.includes(`ev:${ev.id}`) ? "font-medium text-foreground/80" : "font-bold"
+                        }`}
+                      >
+                        {ev.title}
+                      </p>
                       <p className="text-[11px] text-muted-foreground truncate">
                         {ev.date ? format(new Date(ev.date), "EEE, MMM d") : "Date TBA"}
                         {ev.venue ? ` · ${ev.venue}` : ""}
