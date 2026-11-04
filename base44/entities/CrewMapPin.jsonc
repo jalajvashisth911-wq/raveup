@@ -49,6 +49,10 @@
       "type": "number",
       "description": "Longitude of a pin dropped on the street map, for events with no official map image."
     },
+    "user_id": {
+      "type": "string",
+      "description": "The crew member who dropped it, written by the server from the signed-in caller."
+    },
     "user_name": {
       "type": "string"
     },
@@ -61,7 +65,7 @@
       "items": {
         "type": "string"
       },
-      "description": "User ids of everyone in this crew, used to keep pins inside the crew. Written by the server from the crew record."
+      "description": "User ids of everyone in this crew, copied from the crew record by the server, used to keep pins inside the crew."
     }
   },
   "required": [
@@ -80,6 +84,9 @@
     "update": {
       "$or": [
         {
+          "data.user_id": "{{user.id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         },
         {
@@ -91,6 +98,9 @@
     },
     "delete": {
       "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },
