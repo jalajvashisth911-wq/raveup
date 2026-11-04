@@ -46,31 +46,14 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         try {
-          const members = crew.member_ids || [];
-          // The character they picked travels with the position, so the crew sees
-          // a face they recognise instead of a dot.
-          const avatar = user?.data?.character_avatar || null;
-          const existing = await base44.entities.CrewLocation.filter(
-            { crew_id: crew.id, created_by_id: user.id },
-            { limit: 1 }
-          );
-          if (existing.items?.length > 0) {
-            await base44.entities.CrewLocation.update(existing.items[0].id, {
-              lat: latitude,
-              lng: longitude,
-              members,
-              avatar,
-            });
-          } else {
-            await base44.entities.CrewLocation.create({
-              crew_id: crew.id,
-              user_name: getDisplayName(user),
-              lat: latitude,
-              lng: longitude,
-              members,
-              avatar,
-            });
-          }
+          // The server confirms crew membership and copies the member list from the
+          // crew record, so a position only ever reaches the people actually in it.
+          await base44.functions.invoke("crewMap", {
+            action: "share_location",
+            crew_id: crew.id,
+            lat: latitude,
+            lng: longitude,
+          });
           toast({ title: "Location shared with your crew 📍" });
           loadLocations();
         } catch (e) {
@@ -90,10 +73,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
   const handleStop = async () => {
     setStopping(true);
     try {
-      await base44.entities.CrewLocation.deleteMany({
-        crew_id: crew.id,
-        created_by_id: user.id,
-      });
+      await base44.functions.invoke("crewMap", { action: "stop_sharing", crew_id: crew.id });
       toast({ title: "Location sharing stopped" });
       loadLocations();
     } catch (e) {

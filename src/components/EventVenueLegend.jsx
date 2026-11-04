@@ -57,17 +57,15 @@ export default function EventVenueLegend({ event }) {
     const key = placeKey(place);
     setBusyKey(key);
     try {
-      const created = await base44.entities.CrewMapPin.create({
+      const { data } = await base44.functions.invoke("crewMap", {
+        action: "add_pin",
         crew_id: crew.id,
-        event_id: event.id,
-        event_title: event.title,
         type: place.type,
         label: place.label || venueLabel(place.type),
-        user_name: getDisplayName(user),
-        members: crew.member_ids || [],
         lat: place.lat,
         lng: place.lng,
       });
+      const created = data.pin;
       setPins((prev) => [...prev, created]);
       toast({ title: "Pinned for your crew 📍", description: "It shows on the event map." });
     } catch (e) {

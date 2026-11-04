@@ -119,18 +119,10 @@ export default function EventDetail() {
       return;
     }
     try {
-      await base44.entities.CrewMembership.create({
+      await base44.functions.invoke("crewMembership", {
+        action: "request_join",
         crew_id: crew.id,
-        crew_name: crew.name,
-        event_id: event.id,
-        event_title: event.title,
-        event_image_url: event.image_url,
-        user_name: getDisplayName(user),
-        user_avatar: user?.data?.character_avatar || null,
-        status: "pending",
-        role: "member",
         going_as: goingAs || "looking-for-crew",
-        crew_leader_id: crew.leader_id,
       });
       toast({ title: "Request sent! 🎉", description: "The crew leader will review your request." });
       loadData();

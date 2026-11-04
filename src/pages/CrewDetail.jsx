@@ -40,8 +40,10 @@ export default function CrewDetail() {
     try {
       const c = await base44.entities.Crew.get(id);
       setCrew(c);
-      const memRes = await base44.entities.CrewMembership.filter({ crew_id: id }, { limit: 50 });
-      setMemberships(memRes.items);
+      // The roster comes from the server: it decides what a visitor may see, and only
+      // hands join requests to the crew's own leader.
+      const { data: roster } = await base44.functions.invoke("crewRoster", { crew_id: id });
+      setMemberships([...(roster?.members || []), ...(roster?.pending || [])]);
     } finally {
       setLoading(false);
     }
@@ -96,12 +98,7 @@ export default function CrewDetail() {
 
   const handleRemoveMember = async (mem) => {
     try {
-      await removeCrewMember({
-        crew,
-        membership: mem,
-        memberUserId: mem.created_by_id,
-        memberName: mem.user_name,
-      });
+      await removeCrewMember({ crew, membership: mem, memberUserId: mem.created_by_id });
       toast({ title: `${mem.user_name || "Member"} removed` });
       loadData();
     } catch (e) {
@@ -131,26 +128,12 @@ export default function CrewDetail() {
       return;
     }
     try {
-      const existing = await base44.entities.CrewMembership.filter(
-        { created_by_id: user.id, event_id: crew.event_id, status: { $in: ["pending", "accepted"] } },
-        { limit: 1 }
-      );
-      if (existing.items?.length > 0) {
-        toast({ title: "You're already in a crew for this event", description: "You can only join one crew per event.", variant: "destructive" });
-        return;
-      }
-      await base44.entities.CrewMembership.create({
+      // The server checks capacity, suspensions and the one-crew-per-event rule, and
+      // builds the request itself — the page never names a status or a role.
+      await base44.functions.invoke("crewMembership", {
+        action: "request_join",
         crew_id: crew.id,
-        crew_name: crew.name,
-        event_id: crew.event_id,
-        event_title: crew.event_title,
-        event_image_url: crew.event_image_url,
-        user_name: getDisplayName(user),
-        user_avatar: user?.data?.character_avatar || null,
-        status: "pending",
-        role: "member",
         going_as: "looking-for-crew",
-        crew_leader_id: crew.leader_id,
       });
       toast({ title: "Request sent! 🎉", description: "The crew leader will review your request." });
       loadData();
@@ -161,15 +144,7 @@ export default function CrewDetail() {
 
   const handleAccept = async (mem) => {
     try {
-      await base44.entities.CrewMembership.update(mem.id, { status: "accepted" });
-      const newMemberIds = [...(crew.member_ids || []), mem.created_by_id];
-      await base44.entities.Crew.update(crew.id, { member_ids: newMemberIds });
-      await base44.entities.ChatMessage.create({
-        crew_id: crew.id,
-        type: "system",
-        text: `${mem.user_name} joined the crew! 🎉`,
-        members: newMemberIds,
-      });
+      await base44.functions.invoke("crewMembership", { action: "approve", membership_id: mem.id });
       toast({ title: "Member accepted! 🎉" });
       loadData();
     } catch (e) {
@@ -179,7 +154,7 @@ export default function CrewDetail() {
 
   const handleDecline = async (mem) => {
     try {
-      await base44.entities.CrewMembership.update(mem.id, { status: "declined" });
+      await base44.functions.invoke("crewMembership", { action: "decline", membership_id: mem.id });
       toast({ title: "Request declined" });
       loadData();
     } catch (e) {
@@ -189,12 +164,9 @@ export default function CrewDetail() {
 
   const handleLeave = async () => {
     try {
-      // Leaving stops location sharing at the same moment: the position record goes
-      // with the membership, so the crew cannot keep following someone who left.
-      await base44.entities.CrewLocation.deleteMany({ crew_id: crew.id, created_by_id: user.id }).catch(() => {});
-      await base44.entities.CrewMembership.delete(myMembership.id);
-      const newMemberIds = (crew.member_ids || []).filter((uid) => uid !== user.id);
-      await base44.entities.Crew.update(crew.id, { member_ids: newMemberIds });
+      // The server drops the membership, the position they were sharing and their id
+      // in the crew in one step, so the crew cannot keep following someone who left.
+      await base44.functions.invoke("crewMembership", { action: "leave", crew_id: crew.id });
       toast({ title: "You left the crew" });
       navigate("/crew");
     } catch (e) {
@@ -204,8 +176,7 @@ export default function CrewDetail() {
 
   const handleDisband = async () => {
     try {
-      await base44.entities.CrewMembership.deleteMany({ crew_id: crew.id });
-      await base44.entities.Crew.delete(crew.id);
+      await base44.functions.invoke("crewMembership", { action: "disband", crew_id: crew.id });
       toast({ title: "Crew disbanded" });
       navigate("/crew");
     } catch (e) {

@@ -67,8 +67,10 @@ export async function getMembership(base44: any, membershipId: string): Promise<
 
 export async function findMyMembership(base44: any, crewId: string, userId: string): Promise<any> {
   if (!crewId || !userId) return null;
+  // Records written by a function carry the person in user_id (a service write cannot
+  // own a record), while older ones still carry them in created_by_id.
   const res = await base44.asServiceRole.entities.CrewMembership.filter(
-    { crew_id: crewId, created_by_id: userId },
+    { crew_id: crewId, $or: [{ user_id: userId }, { created_by_id: userId }] },
     { sort: '-created_date', limit: 1 }
   );
   return (res.items || [])[0] || null;
@@ -89,7 +91,10 @@ export async function activeSuspension(base44: any, userId: string): Promise<any
 // they were sharing, and their id in the crew. The chat line is written here rather
 // than by the browser, so nobody can post a fake "X was removed" notice.
 export async function dropMemberAccess(base44: any, { crew, userId, name }: any) {
+  // Both shapes are cleared: records written by a function hold the person in user_id.
+  await base44.asServiceRole.entities.CrewLocation.deleteMany({ crew_id: crew.id, user_id: userId });
   await base44.asServiceRole.entities.CrewLocation.deleteMany({ crew_id: crew.id, created_by_id: userId });
+  await base44.asServiceRole.entities.CrewMembership.deleteMany({ crew_id: crew.id, user_id: userId });
   await base44.asServiceRole.entities.CrewMembership.deleteMany({ crew_id: crew.id, created_by_id: userId });
 
   const nextIds = memberIdsOf(crew).filter((id) => id !== userId);

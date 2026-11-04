@@ -60,7 +60,11 @@ export default async function (req) {
       // One crew per event, checked here rather than trusted from the page.
       if (crew.event_id) {
         const forEvent = await base44.asServiceRole.entities.CrewMembership.filter(
-          { created_by_id: userId, event_id: crew.event_id, status: { $in: ['pending', 'accepted'] } },
+          {
+            $or: [{ user_id: userId }, { created_by_id: userId }],
+            event_id: crew.event_id,
+            status: { $in: ['pending', 'accepted'] },
+          },
           { limit: 10 }
         );
         const clash = (forEvent.items || []).find((m: any) => m.crew_id !== crew.id);
@@ -80,6 +84,7 @@ export default async function (req) {
         role: 'member',
         going_as: goingAs,
         crew_leader_id: crew.leader_id || '',
+        user_id: userId,
         created_by_id: userId,
       });
       return Response.json({ membership });
@@ -107,6 +112,7 @@ export default async function (req) {
           role: 'leader',
           going_as: goingAs,
           crew_leader_id: userId,
+          user_id: userId,
           created_by_id: userId,
         });
       }
@@ -142,7 +148,7 @@ export default async function (req) {
         return Response.json({ membership: declined });
       }
 
-      const applicant = membership.created_by_id;
+      const applicant = membership.user_id || membership.created_by_id;
       if (!applicant) return fail('That request is malformed', 400);
       const ids = memberIdsOf(crew);
       if (!ids.includes(applicant)) {
@@ -193,7 +199,7 @@ export default async function (req) {
       if (!memberIdsOf(crew).includes(targetId)) return fail('That person is not in this crew', 404);
 
       const target = await base44.asServiceRole.entities.CrewMembership.filter(
-        { crew_id: crew.id, created_by_id: targetId },
+        { crew_id: crew.id, $or: [{ user_id: targetId }, { created_by_id: targetId }] },
         { limit: 1 }
       );
       const name = ((target.items || [])[0] || {}).user_name || 'A member';
@@ -222,6 +228,10 @@ export default async function (req) {
     // ---- Avatar change follows the member everywhere ----------------------
     if (action === 'set_avatar') {
       const avatar = text(body?.avatar, 60) || null;
+      await base44.asServiceRole.entities.CrewMembership.updateMany(
+        { user_id: userId },
+        { $set: { user_avatar: avatar } }
+      );
       await base44.asServiceRole.entities.CrewMembership.updateMany(
         { created_by_id: userId },
         { $set: { user_avatar: avatar } }

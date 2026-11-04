@@ -15,7 +15,7 @@ function fail(message: string, status: number) {
 function memberView(record: any) {
   return {
     id: record.id,
-    created_by_id: record.created_by_id,
+    created_by_id: record.user_id || record.created_by_id,
     user_name: record.user_name || 'Unknown',
     user_avatar: record.user_avatar || null,
     role: record.role || 'member',
@@ -47,7 +47,7 @@ export default async function (req) {
       ? records.filter((m: any) => m.status === 'pending').map(memberView)
       : [];
 
-    const mine = records.find((m: any) => m.created_by_id === user.id) || null;
+    const mine = records.find((m: any) => (m.user_id || m.created_by_id) === user.id) || null;
 
     return Response.json({
       crew_id: crew.id,

@@ -51,25 +51,12 @@ export default function CreateCrewDialog({ open, onOpenChange, event, user, goin
         leader_id: user.id,
       });
 
-      await base44.entities.CrewMembership.create({
+      // The leader's own membership and the opening chat line are created by the
+      // server, which is what grants this person access to the crew they just made.
+      await base44.functions.invoke("crewMembership", {
+        action: "bootstrap_leader",
         crew_id: crew.id,
-        crew_name: crew.name,
-        event_id: event.id,
-        event_title: event.title,
-        event_image_url: event.image_url,
-        user_name: userName,
-        user_avatar: user?.data?.character_avatar || null,
-        status: "accepted",
-        role: "leader",
         going_as: goingAs,
-        crew_leader_id: user.id,
-      });
-
-      await base44.entities.ChatMessage.create({
-        crew_id: crew.id,
-        type: "system",
-        text: `${userName} created this crew. Say hi! 👋`,
-        members: [user.id],
       });
 
       toast({ title: "Crew created! 🎉", description: "Time to find some members." });

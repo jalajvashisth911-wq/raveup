@@ -19,9 +19,9 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
   const { toast } = useToast();
 
   useEffect(() => {
-    base44.entities.CrewMembership
-      .filter({ crew_id: crew.id, status: "accepted" }, { limit: 50 })
-      .then((res) => setMemberships(res.items))
+    base44.functions
+      .invoke("crewRoster", { crew_id: crew.id })
+      .then(({ data }) => setMemberships(data?.members || []))
       .catch(() => {});
   }, [crew.id]);
 

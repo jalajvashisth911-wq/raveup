@@ -45,6 +45,7 @@ export default async function (req) {
       user_name: displayName(user),
       user_avatar: characterOf(user),
       members,
+      user_id: user.id,
       created_by_id: user.id,
     });
 

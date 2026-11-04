@@ -72,6 +72,7 @@ export default async function (req) {
         user_name: displayName(user),
         user_avatar: characterOf(user),
         members: memberIdsOf(crew),
+        user_id: user.id,
         created_by_id: user.id,
       });
       return Response.json({ pin });
@@ -106,9 +107,10 @@ export default async function (req) {
         lat,
         lng,
         members: memberIdsOf(crew),
+        user_id: user.id,
       };
       const existing = await base44.asServiceRole.entities.CrewLocation.filter(
-        { crew_id: crew.id, created_by_id: user.id },
+        { crew_id: crew.id, $or: [{ user_id: user.id }, { created_by_id: user.id }] },
         { limit: 1 }
       );
       const mine = (existing.items || [])[0];
@@ -119,6 +121,7 @@ export default async function (req) {
     }
 
     if (action === 'stop_sharing') {
+      await base44.asServiceRole.entities.CrewLocation.deleteMany({ crew_id: crew.id, user_id: user.id });
       await base44.asServiceRole.entities.CrewLocation.deleteMany({
         crew_id: crew.id,
         created_by_id: user.id,

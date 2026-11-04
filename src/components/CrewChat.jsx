@@ -106,14 +106,15 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     setText("");
     setSending(true);
     try {
-      const created = await base44.entities.ChatMessage.create({
+      // The server confirms crew membership and writes the member list itself, so a
+      // message cannot be posted into a crew the sender is not in.
+      const { data } = await base44.functions.invoke("crewChat", {
+        action: "send",
         crew_id: crew.id,
         type: "text",
         text: body,
-        user_name: getDisplayName(user),
-        user_avatar: user?.data?.character_avatar || null,
-        members: crew.member_ids,
       });
+      const created = data.message;
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempId);
         const hasReal = withoutTemp.some((m) => m.id === created.id);
@@ -145,14 +146,13 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     setSending(true);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      const created = await base44.entities.ChatMessage.create({
+      const { data } = await base44.functions.invoke("crewChat", {
+        action: "send",
         crew_id: crew.id,
         type: "image",
         image_uri: file_uri,
-        user_name: getDisplayName(user),
-        user_avatar: user?.data?.character_avatar || null,
-        members: crew.member_ids,
       });
+      const created = data.message;
       setSignedUrls((prev) => ({ ...prev, [created.id]: previewUrl }));
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempId);

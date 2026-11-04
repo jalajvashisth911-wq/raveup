@@ -151,17 +151,16 @@ export default function EventFloorPlan() {
     if (!crew || !event) return;
     setPlacing(false);
     try {
-      const created = await base44.entities.CrewMapPin.create({
+      // The server confirms this person is really in the crew, and copies the member
+      // list from the crew record, before the pin exists.
+      const { data } = await base44.functions.invoke("crewMap", {
+        action: "add_pin",
         crew_id: crew.id,
-        event_id: event.id,
-        event_title: event.title,
         type: draftType,
         label: draftLabel.trim() || venueLabel(draftType),
-        user_name: getDisplayName(user),
-        user_avatar: user?.data?.character_avatar || null,
-        members: crew.member_ids || [],
         ...coords,
       });
+      const created = data.pin;
       setCrewPins((prev) => [...prev, created]);
       setSelectedPinId(created.id);
       setDraftLabel("");
@@ -177,7 +176,7 @@ export default function EventFloorPlan() {
 
   const handleDeletePin = async (pin) => {
     try {
-      await base44.entities.CrewMapPin.delete(pin.id);
+      await base44.functions.invoke("crewMap", { action: "delete_pin", crew_id: crew.id, pin_id: pin.id });
       setCrewPins((prev) => prev.filter((item) => item.id !== pin.id));
       if (selectedPinId === pin.id) setSelectedPinId(null);
       toast({ title: "Pin removed" });
