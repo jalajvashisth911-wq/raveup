@@ -33,7 +33,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
   }, [loadLocations]);
 
   const sharingClosed = event?.date ? isChatClosed(event.date) : false;
-  const myActive = locations.find((l) => l.created_by_id === user?.id);
+  const myActive = locations.find((l) => (l.user_id || l.created_by_id) === user?.id);
   const activeLocations = sharingClosed ? [] : locations;
 
   const handleShare = () => {
@@ -142,7 +142,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange }) {
               <div className="flex-1">
                 <p className="text-sm font-medium">
                   {loc.user_name}
-                  {loc.created_by_id === user?.id && (
+                  {(loc.user_id || loc.created_by_id) === user?.id && (
                     <span className="text-xs text-muted-foreground ml-1">(you)</span>
                   )}
                 </p>

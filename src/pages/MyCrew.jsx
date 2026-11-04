@@ -21,7 +21,7 @@ export default function MyCrew() {
     setLoading(true);
     try {
       const memRes = await base44.entities.CrewMembership.filter(
-        { created_by_id: user.id },
+        { $or: [{ user_id: user.id }, { created_by_id: user.id }] },
         { sort: "-created_date", limit: 50 }
       );
       const accepted = memRes.items.filter((m) => m.status === "accepted");

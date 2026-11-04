@@ -80,7 +80,7 @@ export default function EventDetail() {
 
       if (user) {
         const memRes = await base44.entities.CrewMembership.filter(
-          { created_by_id: user.id, event_id: id },
+          { $or: [{ user_id: user.id }, { created_by_id: user.id }], event_id: id },
           { limit: 50 }
         );
         setMyMemberships(memRes.items);

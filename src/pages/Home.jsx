@@ -38,7 +38,7 @@ export default function Home() {
 
       if (user) {
         const memberships = await base44.entities.CrewMembership.filter(
-          { created_by_id: user.id, status: "accepted" },
+          { $or: [{ user_id: user.id }, { created_by_id: user.id }], status: "accepted" },
           { sort: "-created_date", limit: 5 }
         );
         if (memberships.items.length > 0) {

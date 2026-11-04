@@ -5,6 +5,10 @@
     "crew_id": {
       "type": "string"
     },
+    "user_id": {
+      "type": "string",
+      "description": "The crew member this position belongs to, written by the server from the signed-in caller."
+    },
     "user_name": {
       "type": "string"
     },
@@ -23,7 +27,7 @@
       "items": {
         "type": "string"
       },
-      "description": "User ids of everyone in this crew, written by the server from the crew record. Only these people can see the shared position."
+      "description": "User ids of everyone in this crew, copied from the crew record by the server. Only these people can see the shared position."
     }
   },
   "required": [
@@ -34,6 +38,9 @@
   "rls": {
     "read": {
       "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },
@@ -55,6 +62,9 @@
     "update": {
       "$or": [
         {
+          "data.user_id": "{{user.id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         },
         {
@@ -66,6 +76,9 @@
     },
     "delete": {
       "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },

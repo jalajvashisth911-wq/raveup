@@ -96,7 +96,7 @@ export default function EventFloorPlan() {
         let crewId = crewParam;
         if (!crewId) {
           const memRes = await base44.entities.CrewMembership.filter(
-            { created_by_id: user.id, event_id: id, status: "accepted" },
+            { $or: [{ user_id: user.id }, { created_by_id: user.id }], event_id: id, status: "accepted" },
             { limit: 1 }
           );
           crewId = memRes.items[0]?.crew_id;
@@ -462,7 +462,7 @@ export default function EventFloorPlan() {
                   position={[pin.lat, pin.lng]}
                   icon={
                     pin.user_avatar
-                      ? characterIcon(pin.user_avatar, { isSelf: pin.created_by_id === user?.id })
+                      ? characterIcon(pin.user_avatar, { isSelf: (pin.user_id || pin.created_by_id) === user?.id })
                       : pin.type === "meeting"
                       ? meetupIcon
                       : venueIcon(pin.type)
@@ -487,7 +487,7 @@ export default function EventFloorPlan() {
                 <Marker
                   key={loc.id}
                   position={[loc.lat, loc.lng]}
-                  icon={characterIcon(loc.avatar, { isSelf: loc.created_by_id === user?.id })}
+                  icon={characterIcon(loc.avatar, { isSelf: (loc.user_id || loc.created_by_id) === user?.id })}
                   zIndexOffset={600}
                 >
                   <Popup>

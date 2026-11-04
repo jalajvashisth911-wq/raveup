@@ -29,7 +29,7 @@ export default function EventVenueLegend({ event }) {
 
       if (!user) return;
       const memRes = await base44.entities.CrewMembership.filter(
-        { created_by_id: user.id, event_id: event.id, status: "accepted" },
+        { $or: [{ user_id: user.id }, { created_by_id: user.id }], event_id: event.id, status: "accepted" },
         { limit: 1 }
       );
       const membership = memRes.items[0];
