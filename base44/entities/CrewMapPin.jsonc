@@ -61,7 +61,7 @@
       "items": {
         "type": "string"
       },
-      "description": "User ids of everyone in this crew, used to keep pins inside the crew."
+      "description": "User ids of everyone in this crew, used to keep pins inside the crew. Written by the server from the crew record."
     }
   },
   "required": [
@@ -73,10 +73,8 @@
       "data.members": "{{user.id}}"
     },
     "create": {
-      "data.members": {
-        "$in": [
-          "{{user.id}}"
-        ]
+      "user_condition": {
+        "role": "admin"
       }
     },
     "update": {
@@ -94,7 +92,7 @@
     "delete": {
       "$or": [
         {
-          "data.members": "{{user.id}}"
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
