@@ -263,14 +263,14 @@ Hard rules:
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    // Two callers: an admin, or the automatic map sweep (no user token).
-    let user: any = null;
-    try {
-      user = await base44.auth.me();
-    } catch {
-      user = null;
-    }
-    if (user && user.role !== 'admin') {
+    // Two legitimate callers: an admin, or the automatic map sweep, which resolves
+    // to an admin identity like the other scheduled jobs. A request with no
+    // identified user is refused before any research or write happens — the old
+    // check only rejected signed-in non-admins, leaving anonymous callers able to
+    // spend LLM credits and rewrite event map data.
+    const user: any = await base44.auth.me().catch(() => null);
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') {
       return Response.json({ error: 'Admin only' }, { status: 403 });
     }
 

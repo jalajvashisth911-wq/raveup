@@ -47,7 +47,18 @@
       ]
     },
     "create": {
-      "created_by_id": "{{user.id}}"
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.members": {
+            "$in": [
+              "{{user.id}}"
+            ]
+          }
+        }
+      ]
     },
     "update": {
       "$or": [

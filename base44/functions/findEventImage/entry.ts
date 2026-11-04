@@ -11,12 +11,14 @@ import {
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    // Two callers: an admin user (manual "Find Image" button) or the Auto Event
-    // Image workflow (platform service role, no user token). Non-admin users are
-    // rejected. All entity/integration work uses asServiceRole.
-    let user = null;
-    try { user = await base44.auth.me(); } catch { user = null; }
-    if (user && user.role !== 'admin') {
+    // Two legitimate callers: an admin using the manual "Find Image" button, or the
+    // Auto Event Image workflow, which resolves to an admin identity like the other
+    // scheduled jobs. A request with no identified user is refused outright: the old
+    // check let anonymous internet callers through, and this endpoint spends LLM
+    // credits and rewrites published event records. The guard runs before any work.
+    const user = await base44.auth.me().catch(() => null);
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (user.role !== 'admin') {
       return Response.json({ error: 'Admin only' }, { status: 403 });
     }
 

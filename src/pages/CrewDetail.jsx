@@ -189,6 +189,9 @@ export default function CrewDetail() {
 
   const handleLeave = async () => {
     try {
+      // Leaving stops location sharing at the same moment: the position record goes
+      // with the membership, so the crew cannot keep following someone who left.
+      await base44.entities.CrewLocation.deleteMany({ crew_id: crew.id, created_by_id: user.id }).catch(() => {});
       await base44.entities.CrewMembership.delete(myMembership.id);
       const newMemberIds = (crew.member_ids || []).filter((uid) => uid !== user.id);
       await base44.entities.Crew.update(crew.id, { member_ids: newMemberIds });

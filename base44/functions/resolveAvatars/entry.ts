@@ -13,8 +13,11 @@ export default async function(req) {
       return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
+    // The list comes from the browser, so it is capped: a roster never needs more
+    // than a screen's worth of ids, and an unbounded list would turn this into a
+    // cheap way to make the server run a very large query.
     const userIds = Array.isArray(body?.user_ids)
-      ? body.user_ids.map((id) => String(id || '')).filter(Boolean)
+      ? [...new Set(body.user_ids.map((id) => String(id || '')).filter(Boolean))].slice(0, 100)
       : [];
     if (userIds.length === 0) return Response.json({ avatars: {} });
 
