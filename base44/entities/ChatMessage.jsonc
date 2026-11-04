@@ -42,10 +42,8 @@
       "data.members": "{{user.id}}"
     },
     "create": {
-      "data.members": {
-        "$in": [
-          "{{user.id}}"
-        ]
+      "user_condition": {
+        "role": "admin"
       }
     },
     "update": {
