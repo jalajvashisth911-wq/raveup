@@ -1,0 +1,109 @@
+// Shared crew authorization helpers.
+//
+// Every crew write in the app now runs through a backend function, so the browser
+// never gets to name its own membership. The checks below read the crew record the
+// server owns (member_ids, leader_id) instead of a member list sent by the client,
+// which is what makes "am I in this crew?" trustworthy.
+
+export const CHAT_OPEN_HOURS = 24;
+const MAX_NAME = 60;
+
+export function displayName(user: any): string {
+  if (!user) return 'Unknown';
+  const fromEmail = String(user.email || '').split('@')[0];
+  const name = (user.data && user.data.display_name) || user.full_name || fromEmail || 'Raver';
+  return String(name).slice(0, MAX_NAME);
+}
+
+export function characterOf(user: any): string | null {
+  const avatar = user && user.data ? user.data.character_avatar : null;
+  return typeof avatar === 'string' && avatar ? avatar : null;
+}
+
+export function memberIdsOf(crew: any): string[] {
+  const ids = Array.isArray(crew && crew.member_ids) ? crew.member_ids : [];
+  return ids.filter((id: any) => typeof id === 'string' && id);
+}
+
+export function isCrewLeader(crew: any, userId: string): boolean {
+  return !!userId && !!crew && crew.leader_id === userId;
+}
+
+// member_ids only ever holds accepted members, so this is also the "may chat,
+// pin and share a location" test.
+export function isCrewMember(crew: any, userId: string): boolean {
+  if (!userId || !crew) return false;
+  return isCrewLeader(crew, userId) || memberIdsOf(crew).includes(userId);
+}
+
+export function captainLimit(crew: any): number {
+  const limit = Number(crew && crew.max_members);
+  return Number.isFinite(limit) && limit > 0 ? limit : 8;
+}
+
+export function chatClosesAt(eventDate: any): number | null {
+  const start = Date.parse(String(eventDate || ''));
+  return Number.isFinite(start) ? start + CHAT_OPEN_HOURS * 3600000 : null;
+}
+
+export function isChatClosed(eventDate: any, now: number = Date.now()): boolean {
+  const closes = chatClosesAt(eventDate);
+  return closes !== null && now >= closes;
+}
+
+export async function getCrew(base44: any, crewId: string): Promise<any> {
+  if (!crewId) return null;
+  return await base44.asServiceRole.entities.Crew.get(crewId).catch((e: any) =>
+    e && e.status === 404 ? null : Promise.reject(e)
+  );
+}
+
+export async function getMembership(base44: any, membershipId: string): Promise<any> {
+  if (!membershipId) return null;
+  return await base44.asServiceRole.entities.CrewMembership.get(membershipId).catch((e: any) =>
+    e && e.status === 404 ? null : Promise.reject(e)
+  );
+}
+
+export async function findMyMembership(base44: any, crewId: string, userId: string): Promise<any> {
+  if (!crewId || !userId) return null;
+  const res = await base44.asServiceRole.entities.CrewMembership.filter(
+    { crew_id: crewId, created_by_id: userId },
+    { sort: '-created_date', limit: 1 }
+  );
+  return (res.items || [])[0] || null;
+}
+
+// A suspension or ban on file stops new crew requests, on the server, so it cannot
+// be skipped by calling the endpoint directly.
+export async function activeSuspension(base44: any, userId: string): Promise<any> {
+  const res = await base44.asServiceRole.entities.ModerationAction.filter(
+    { user_id: userId, status: 'active', type: { $in: ['suspension', 'ban'] } },
+    { sort: '-created_date', limit: 10 }
+  );
+  const now = Date.now();
+  return (res.items || []).find((a: any) => !a.expires_at || Date.parse(a.expires_at) > now) || null;
+}
+
+// Takes one member out of a crew completely: their membership record, the position
+// they were sharing, and their id in the crew. The chat line is written here rather
+// than by the browser, so nobody can post a fake "X was removed" notice.
+export async function dropMemberAccess(base44: any, { crew, userId, name }: any) {
+  await base44.asServiceRole.entities.CrewLocation.deleteMany({ crew_id: crew.id, created_by_id: userId });
+  await base44.asServiceRole.entities.CrewMembership.deleteMany({ crew_id: crew.id, created_by_id: userId });
+
+  const nextIds = memberIdsOf(crew).filter((id) => id !== userId);
+  const patch: any = { member_ids: nextIds };
+  if (crew.status === 'full' && nextIds.length < captainLimit(crew)) patch.status = 'open';
+  await base44.asServiceRole.entities.Crew.update(crew.id, patch);
+
+  if (nextIds.length > 0) {
+    await base44.asServiceRole.entities.ChatMessage.create({
+      crew_id: crew.id,
+      type: 'system',
+      text: `${String(name || 'A member').slice(0, MAX_NAME)} left the crew.`,
+      members: nextIds,
+    });
+  }
+  return nextIds;
+}
