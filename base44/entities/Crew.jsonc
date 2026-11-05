@@ -76,6 +76,9 @@
     "delete": {
       "$or": [
         {
+          "data.leader_id": "{{user.id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         },
         {
