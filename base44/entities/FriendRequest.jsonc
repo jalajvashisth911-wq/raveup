@@ -2,21 +2,25 @@
   "name": "FriendRequest",
   "type": "object",
   "properties": {
+    "requester_id": {
+      "type": "string",
+      "description": "User id of the person who sent the request, written by the server from the signed-in caller."
+    },
     "recipient_id": {
       "type": "string",
       "description": "User id of the person the request was sent to."
     },
     "recipient_name": {
       "type": "string",
-      "description": "Display name of the person the request was sent to, kept so the sender can see who they asked."
+      "description": "Display name of the person the request was sent to, written by the server so the sender can see who they asked."
     },
     "requester_name": {
       "type": "string",
-      "description": "Display name of the person who sent the request."
+      "description": "Display name of the person who sent the request, written by the server from the signed-in account."
     },
     "requester_avatar": {
       "type": "string",
-      "description": "Avatar id of the sender, so the recipient sees the same character they saw in the crew."
+      "description": "Avatar id of the sender, written by the server from the signed-in account."
     },
     "status": {
       "type": "string",
@@ -40,6 +44,9 @@
     "read": {
       "$or": [
         {
+          "data.requester_id": "{{user.id}}"
+        },
+        {
           "created_by_id": "{{user.id}}"
         },
         {
@@ -53,13 +60,12 @@
       ]
     },
     "create": {
-      "created_by_id": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
       "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
         {
           "data.recipient_id": "{{user.id}}"
         },
@@ -72,6 +78,9 @@
     },
     "delete": {
       "$or": [
+        {
+          "data.requester_id": "{{user.id}}"
+        },
         {
           "created_by_id": "{{user.id}}"
         },

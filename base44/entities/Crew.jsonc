@@ -49,10 +49,12 @@
       "type": "array",
       "items": {
         "type": "string"
-      }
+      },
+      "description": "Accepted members only. Written by the server from the caller and the crew's approved requests, because crew permissions are read from this list."
     },
     "leader_id": {
-      "type": "string"
+      "type": "string",
+      "description": "Written by the server when the crew is created, from the signed-in caller."
     }
   },
   "required": [
@@ -62,19 +64,14 @@
   "rls": {
     "read": {},
     "create": {
-      "created_by_id": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "$or": [

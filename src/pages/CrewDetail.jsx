@@ -78,7 +78,9 @@ export default function CrewDetail() {
   };
 
   const acceptFriend = async (mem) => {
-    const request = links.incoming.find((r) => r.created_by_id === mem.created_by_id);
+    const request = links.incoming.find(
+      (r) => (r.requester_id || r.created_by_id) === mem.created_by_id
+    );
     if (!request) return;
     setFriendBusyId(mem.id);
     try {

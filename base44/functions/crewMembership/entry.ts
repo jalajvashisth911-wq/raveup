@@ -19,9 +19,10 @@ import {
 // who may join, who may approve, and who may remove. Membership records are built
 // from the crew and the caller here, so a request cannot claim a role, a status or
 // another person's name. Actions:
-//   request_join / bootstrap_leader / approve / decline / leave / remove / disband / set_avatar
+//   create_crew / request_join / approve / decline / leave / remove / disband / set_avatar
 
 const GOING_AS = ['alone', 'with-friends', 'looking-for-crew'];
+const VIBES = ['Energetic', 'Chill', 'Party', 'Explorers', 'First-Timers', 'Music Lovers'];
 const MAX_TEXT = 2000;
 
 function fail(message: string, status: number) {
@@ -93,42 +94,76 @@ export default async function (req) {
       return Response.json({ membership });
     }
 
-    // ---- The leader's own membership, created with the crew ----------------
-    if (action === 'bootstrap_leader') {
-      const crew = await getCrew(base44, text(body?.crew_id, 60));
-      if (!crew) return fail('Crew not found', 404);
-      if (crew.created_by_id !== userId && crew.leader_id !== userId) {
-        return fail('This is not your crew', 403);
+    // ---- Create a crew ----------------------------------------------------
+    // The crew record is built here, never in the browser: member_ids and leader_id
+    // are the fields every crew permission is read from, so the server writes them
+    // from the caller and the event record instead of the request body.
+    if (action === 'create_crew') {
+      const eventId = text(body?.event_id, 60);
+      if (!eventId) return fail('event_id is required', 400);
+
+      const event = await base44.asServiceRole.entities.Event.get(eventId).catch((e: any) =>
+        e && e.status === 404 ? null : Promise.reject(e)
+      );
+      if (!event) return fail('Event not found', 404);
+      if (event.publication_status !== 'published' && !isAdmin) {
+        return fail('This event is not taking crews', 400);
       }
-      const goingAs = GOING_AS.includes(text(body?.going_as, 30)) ? text(body?.going_as, 30) : 'looking-for-crew';
-      let membership = await findMyMembership(base44, crew.id, userId);
-      if (!membership) {
-        membership = await base44.asServiceRole.entities.CrewMembership.create({
-          crew_id: crew.id,
-          crew_name: crew.name || '',
-          event_id: crew.event_id || '',
-          event_title: crew.event_title || '',
-          event_image_url: crew.event_image_url || '',
-          user_name: displayName(user),
-          user_avatar: characterOf(user),
-          status: 'accepted',
-          role: 'leader',
-          going_as: goingAs,
-          crew_leader_id: userId,
-          user_id: userId,
-          created_by_id: userId,
-        });
-      }
-      const ids = memberIdsOf(crew);
-      const nextIds = ids.includes(userId) ? ids : [...ids, userId];
-      await base44.asServiceRole.entities.Crew.update(crew.id, { member_ids: nextIds, leader_id: userId });
+
+      const suspension = await activeSuspension(base44, userId);
+      if (suspension) return fail('Your account is suspended, so you cannot create a crew right now', 403);
+
+      const name = text(body?.name, 40);
+      if (!name) return fail('Give your crew a name', 400);
+      const vibe = VIBES.includes(text(body?.vibe, 30)) ? text(body?.vibe, 30) : 'Party';
+      const requestedMax = Number(body?.max_members);
+      const maxMembers = Number.isFinite(requestedMax)
+        ? Math.min(20, Math.max(2, Math.round(requestedMax)))
+        : 8;
+      const goingAs = GOING_AS.includes(text(body?.going_as, 30))
+        ? text(body?.going_as, 30)
+        : 'looking-for-crew';
+
+      const crew = await base44.asServiceRole.entities.Crew.create({
+        name,
+        event_id: event.id,
+        event_title: event.title || '',
+        event_date: event.date || null,
+        event_image_url: event.image_url || '',
+        description: text(body?.description, 200),
+        vibe,
+        max_members: maxMembers,
+        status: 'open',
+        member_ids: [userId],
+        leader_id: userId,
+        // Kept so the crew still belongs to this person for their account deletion.
+        created_by_id: userId,
+      });
+
+      const membership = await base44.asServiceRole.entities.CrewMembership.create({
+        crew_id: crew.id,
+        crew_name: crew.name || '',
+        event_id: crew.event_id || '',
+        event_title: crew.event_title || '',
+        event_image_url: crew.event_image_url || '',
+        user_name: displayName(user),
+        user_avatar: characterOf(user),
+        status: 'accepted',
+        role: 'leader',
+        going_as: goingAs,
+        crew_leader_id: userId,
+        user_id: userId,
+        created_by_id: userId,
+      });
+
       await base44.asServiceRole.entities.ChatMessage.create({
         crew_id: crew.id,
         type: 'system',
         text: `${displayName(user)} created this crew. Say hi! 👋`,
-        members: nextIds,
+        members: [userId],
       });
-      return Response.json({ membership, member_ids: nextIds });
+
+      return Response.json({ crew, membership });
     }
 
     // ---- Leader decisions -------------------------------------------------

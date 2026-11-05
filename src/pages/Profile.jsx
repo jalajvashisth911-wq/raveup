@@ -84,6 +84,7 @@ export default function Profile() {
       await base44.entities.CrewMembership.deleteMany({ created_by_id: uid }).catch(() => {});
       // Delete crews this user leads.
       await base44.entities.Crew.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.Crew.deleteMany({ leader_id: uid }).catch(() => {});
       // Personal data across the app.
       await base44.entities.ProfilePicture.deleteMany({ user_id: uid }).catch(() => {});
       await base44.entities.Block.deleteMany({ created_by_id: uid }).catch(() => {});

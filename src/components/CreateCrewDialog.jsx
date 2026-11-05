@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { getDisplayName } from "@/lib/userUtils";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -36,31 +35,20 @@ export default function CreateCrewDialog({ open, onOpenChange, event, user, goin
     }
     setLoading(true);
     try {
-      const userName = getDisplayName(user);
-      const crew = await base44.entities.Crew.create({
-        name: name.trim(),
+      // The crew, its member list, the leader's membership and the opening chat line
+      // are all created by the server, so the browser never names its own member list.
+      const { data } = await base44.functions.invoke("crewMembership", {
+        action: "create_crew",
         event_id: event.id,
-        event_title: event.title,
-        event_date: event.date,
-        event_image_url: event.image_url,
+        name: name.trim(),
         description: description.trim(),
         vibe,
         max_members: maxMembers,
-        status: "open",
-        member_ids: [user.id],
-        leader_id: user.id,
-      });
-
-      // The leader's own membership and the opening chat line are created by the
-      // server, which is what grants this person access to the crew they just made.
-      await base44.functions.invoke("crewMembership", {
-        action: "bootstrap_leader",
-        crew_id: crew.id,
         going_as: goingAs,
       });
 
       toast({ title: "Crew created! 🎉", description: "Time to find some members." });
-      onCreated?.(crew);
+      onCreated?.(data.crew);
     } catch (err) {
       toast({ title: "Something went wrong", description: err.message, variant: "destructive" });
     } finally {
