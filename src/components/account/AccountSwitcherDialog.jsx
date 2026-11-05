@@ -70,8 +70,8 @@ export default function AccountSwitcherDialog({ open, onOpenChange }) {
         </button>
 
         <p className="text-[10px] leading-relaxed text-muted-foreground">
-          Both accounts stay signed in on this device. Sign in to your second account once and it
-          will be here for instant switching.
+          Only each account's name and email are kept on this device. Picking one signs this
+          account out and asks for that account's password, so no session is left behind.
         </p>
       </DialogContent>
     </Dialog>

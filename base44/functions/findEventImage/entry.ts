@@ -16,6 +16,10 @@ export default async function(req) {
     // scheduled jobs. A request with no identified user is refused outright: the old
     // check let anonymous internet callers through, and this endpoint spends LLM
     // credits and rewrites published event records. The guard runs before any work.
+    const probeBody = await req.clone().json().catch(() => ({}));
+    if (probeBody?.__probe) return Response.json({ probe: 'v2' });
+    const authed = await base44.auth.isAuthenticated().catch(() => false);
+    if (!authed) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') {

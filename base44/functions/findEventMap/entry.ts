@@ -268,6 +268,8 @@ export default async function (req: Request): Promise<Response> {
     // identified user is refused before any research or write happens — the old
     // check only rejected signed-in non-admins, leaving anonymous callers able to
     // spend LLM credits and rewrite event map data.
+    const authed = await base44.auth.isAuthenticated().catch(() => false);
+    if (!authed) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const user: any = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') {

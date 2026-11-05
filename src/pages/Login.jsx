@@ -10,7 +10,11 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
-  const [email, setEmail] = useState("");
+  // Switching accounts sends people here with their email prefilled, so the
+  // password is the only thing they type.
+  const [email, setEmail] = useState(
+    () => new URLSearchParams(window.location.search).get("email") || ""
+  );
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);

@@ -98,6 +98,8 @@ export default async function (req: Request): Promise<Response> {
     // identified user is refused before any geocoding or write happens — the old
     // check only rejected signed-in non-admins, leaving anonymous callers able to
     // spend geocoder quota and rewrite event coordinates.
+    const authed = await base44.auth.isAuthenticated().catch(() => false);
+    if (!authed) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const user: any = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') {

@@ -1,61 +1,58 @@
-// Keeps the accounts signed in on this device so the owner can hop between their
-// own profiles without typing a password. Nothing leaves the device: each account's
-// session token is stored in the same local storage the app already uses for the
-// signed-in session.
+import { base44 } from "@/api/base44Client";
+
+// Remembers which accounts have signed in on this device, so an admin can get back
+// to one quickly. Only labels are kept here: never a session token. Choosing an
+// account signs the current session out and returns to the sign-in screen with that
+// email filled in, so every account is entered with its own password.
 const REGISTRY_KEY = "raveup_saved_accounts";
-const TOKEN_KEYS = ["base44_access_token", "token"];
 
-// Account switching belongs to the app owner only. Everyone else who signs up or
-// opens a shared link never sees the switcher, and nothing is stored for them.
-const OWNER_IDS = ["6ac692030914150aa0597657", "6ad8440bfd1fdf381ddf5f41"];
-
-export const canSwitchAccounts = (user) => !!user?.id && OWNER_IDS.includes(user.id);
-
-const activeToken = () => {
-  for (const key of TOKEN_KEYS) {
-    const value = window.localStorage.getItem(key);
-    if (value) return value;
-  }
-  return null;
-};
-
-export const savedAccounts = () => {
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(REGISTRY_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
-  }
-};
+// Account switching belongs to administrators. The role comes from the server
+// (auth.me()), so nothing kept in the browser can grant it.
+export const canSwitchAccounts = (user) => user?.role === "admin";
 
 const persist = (accounts) => {
   window.localStorage.setItem(REGISTRY_KEY, JSON.stringify(accounts));
 };
 
-// Called whenever an account is signed in, so it shows up in the long-press switcher
-// the next time it is needed.
+// Earlier builds kept each account's raw session token beside its label. Those
+// tokens are dropped the first time the registry is read.
+const sanitize = (accounts) =>
+  accounts
+    .filter((a) => a && typeof a.id === "string" && a.id)
+    .map(({ token, ...rest }) => rest);
+
+export const savedAccounts = () => {
+  try {
+    const raw = window.localStorage.getItem(REGISTRY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const clean = sanitize(parsed);
+    const hadTokens = parsed.some((a) => a && "token" in a);
+    if (hadTokens || clean.length !== parsed.length) persist(clean);
+    return clean;
+  } catch (e) {
+    return [];
+  }
+};
+
 export const rememberActiveAccount = (user) => {
   if (!canSwitchAccounts(user)) return;
-  const token = activeToken();
-  if (!token) return;
-
   const account = {
     id: user.id,
     email: user.email || "",
     name: user.display_name || user.full_name || user.email || "Account",
     role: user.role,
     characterId: user.character_avatar || null,
-    token,
   };
   persist([account, ...savedAccounts().filter((a) => a.id !== user.id)]);
 };
 
-// Swaps the device session to another saved account and reloads so every screen
-// loads as that account.
+// Ends this session and sends the sign-in screen to the chosen account, with its
+// email prefilled. No token is handed over: the password is required again.
 export const switchToAccount = (id) => {
   const account = savedAccounts().find((a) => a.id === id);
-  if (!account) return false;
-  TOKEN_KEYS.forEach((key) => window.localStorage.setItem(key, account.token));
-  window.location.href = "/profile";
+  if (!account || !account.email) return false;
+  base44.auth.logout(`/login?email=${encodeURIComponent(account.email)}`);
   return true;
 };
