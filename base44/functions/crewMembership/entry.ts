@@ -49,6 +49,9 @@ export default async function (req) {
       if (!crew) return fail('Crew not found', 404);
 
       const mine = await findMyMembership(base44, crew.id, userId);
+      if (mine && mine.status === 'declined') {
+        return fail('The crew leader declined your request for this crew', 403);
+      }
       if (mine) return Response.json({ membership: mine, already_requested: true });
       if (isCrewMember(crew, userId)) return fail('You are already in this crew', 409);
       if (crew.status !== 'open') return fail('This crew is not taking new members', 400);

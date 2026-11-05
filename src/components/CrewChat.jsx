@@ -176,7 +176,10 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     );
   }
 
-  const visibleMessages = messages.filter((m) => !blockedIds.includes(m.created_by_id));
+  // The sender is on the record as user_id (server-written); older messages keep it
+  // in created_by_id.
+  const senderOf = (m) => m.user_id || m.created_by_id;
+  const visibleMessages = messages.filter((m) => !blockedIds.includes(senderOf(m)));
   const closed = isChatClosed(crew.event_date);
 
   return (
@@ -199,14 +202,14 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
               </div>
             );
           }
-          const isMine = msg.created_by_id === user.id;
+          const isMine = senderOf(msg) === user.id;
           return (
             <div key={msg.id} className={cn("flex gap-2", isMine ? "flex-row-reverse" : "")}>
               {!isMine && (
                 <UserAvatar
                   name={msg.user_name}
-                  avatar_url={avatars[msg.created_by_id]}
-                  characterId={msg.user_avatar || memberAvatars[msg.created_by_id]}
+                  avatar_url={avatars[senderOf(msg)]}
+                  characterId={msg.user_avatar || memberAvatars[senderOf(msg)]}
                   size="sm"
                 />
               )}
@@ -214,7 +217,7 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
                 {!isMine && (
                   <p className="text-xs text-muted-foreground mb-1 ml-1 flex items-center gap-1">
                     {msg.user_name}
-                    {verifiedIds.has(msg.created_by_id) && <VerifiedBadge label="Email verified" />}
+                    {verifiedIds.has(senderOf(msg)) && <VerifiedBadge label="Email verified" />}
                   </p>
                 )}
                 {msg.type === "text" ? (

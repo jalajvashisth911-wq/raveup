@@ -80,6 +80,7 @@ export default function Profile() {
       const uid = user.id;
       // Remove memberships in crews this user leads, then their own memberships.
       await base44.entities.CrewMembership.deleteMany({ crew_leader_id: uid }).catch(() => {});
+      await base44.entities.CrewMembership.deleteMany({ user_id: uid }).catch(() => {});
       await base44.entities.CrewMembership.deleteMany({ created_by_id: uid }).catch(() => {});
       // Delete crews this user leads.
       await base44.entities.Crew.deleteMany({ created_by_id: uid }).catch(() => {});
@@ -88,7 +89,9 @@ export default function Profile() {
       await base44.entities.Block.deleteMany({ created_by_id: uid }).catch(() => {});
       await base44.entities.Report.deleteMany({ created_by_id: uid }).catch(() => {});
       await base44.entities.EventRsvp.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.CrewLocation.deleteMany({ user_id: uid }).catch(() => {});
       await base44.entities.CrewLocation.deleteMany({ created_by_id: uid }).catch(() => {});
+      await base44.entities.ChatMessage.deleteMany({ user_id: uid }).catch(() => {});
       await base44.entities.ChatMessage.deleteMany({ created_by_id: uid }).catch(() => {});
       toast({ title: "Account data deleted", description: "Your RAVEUP data has been removed." });
       logout();
