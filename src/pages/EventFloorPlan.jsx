@@ -35,6 +35,7 @@ import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
 import PinEditDialog from "@/components/map/PinEditDialog";
+import CompassView from "@/components/map/CompassView";
 import {
   clientIdOf,
   dropPendingPin,
@@ -78,6 +79,8 @@ export default function EventFloorPlan() {
   const [myPosition, setMyPosition] = useState(null);
   const [editingPin, setEditingPin] = useState(null);
   const [movingPin, setMovingPin] = useState(null);
+  const [navView, setNavView] = useState("map");
+  const [navTarget, setNavTarget] = useState(null);
 
   useEffect(() => {
     loadEvent();
@@ -156,7 +159,19 @@ export default function EventFloorPlan() {
 
   const handleBuddyLocations = useCallback((locs, focusLoc) => {
     setBuddyLocations(locs || []);
-    if (focusLoc) setFocus({ lat: focusLoc.lat, lng: focusLoc.lng, id: focusLoc.id });
+    if (!focusLoc) return;
+    setFocus({ lat: focusLoc.lat, lng: focusLoc.lng, id: focusLoc.id });
+    // Tapping a buddy also makes them the compass destination, so switching
+    // between the map and the compass keeps the same person selected.
+    setNavTarget({
+      kind: "buddy",
+      id: focusLoc.id,
+      userId: focusLoc.user_id || focusLoc.created_by_id,
+      name: focusLoc.user_name,
+      lat: focusLoc.lat,
+      lng: focusLoc.lng,
+      updatedAt: focusLoc.updated_date,
+    });
   }, []);
 
   // Pins dropped off-grid are uploaded as soon as the phone has a connection again.
@@ -365,7 +380,15 @@ export default function EventFloorPlan() {
   const selectStreetPin = (pinId) => {
     setSelectedPinId(pinId);
     const pin = streetPins.find((item) => item.id === pinId);
-    if (pin) setFocus({ lat: pin.lat, lng: pin.lng, id: pin.id });
+    if (!pin) return;
+    setFocus({ lat: pin.lat, lng: pin.lng, id: pin.id });
+    setNavTarget({
+      kind: "pin",
+      id: pin.id,
+      name: pin.label || "Meetup pin",
+      lat: pin.lat,
+      lng: pin.lng,
+    });
   };
 
   return (
@@ -440,7 +463,55 @@ export default function EventFloorPlan() {
         </div>
       )}
 
-      {!hasCoords && !hasFloorPlan ? (
+      {/* Map or compass — the same buddy or meetup pin stays selected in both */}
+      {crew && (
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex rounded-full bg-secondary p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setNavView("map")}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                navView === "map" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+              }`}
+            >
+              Map
+            </button>
+            <button
+              type="button"
+              onClick={() => setNavView("compass")}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                navView === "compass" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+              }`}
+            >
+              Compass
+            </button>
+          </div>
+
+          {navTarget ? (
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-xs min-w-0">
+              <Navigation className="w-3 h-3 text-primary shrink-0" />
+              <span className="truncate">{navTarget.name}</span>
+              <button type="button" onClick={() => setNavTarget(null)} aria-label="Clear destination">
+                <X className="w-3 h-3 text-muted-foreground" />
+              </button>
+            </span>
+          ) : (
+            <span className="text-[11px] text-muted-foreground">
+              Tap a buddy or a pin to navigate
+            </span>
+          )}
+        </div>
+      )}
+
+      {navView === "compass" ? (
+        <CompassView
+          crew={crew}
+          target={navTarget}
+          locations={buddyLocations}
+          onPosition={setMyPosition}
+          onSwitchToMap={() => setNavView("map")}
+        />
+      ) : !hasCoords && !hasFloorPlan ? (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
