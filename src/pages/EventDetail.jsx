@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
+import InterestButton from "@/components/InterestButton";
 import EventVenueLegend from "@/components/EventVenueLegend";
 import MapStatusBadge from "@/components/map/MapStatusBadge";
 import { deriveMapStatus } from "@/lib/mapStatus";
@@ -65,6 +66,15 @@ export default function EventDetail() {
   useEffect(() => {
     loadData();
   }, [id]);
+
+  // One view per account per event per day — the server deduplicates, so a
+  // refresh or a second visit never inflates the count.
+  useEffect(() => {
+    if (!event?.id || !user) return;
+    base44.functions
+      .invoke("trackActivity", { action: "event_view", event_id: event.id })
+      .catch(() => {});
+  }, [event?.id, user?.id]);
 
   const loadData = async () => {
     setLoading(true);
@@ -266,6 +276,17 @@ export default function EventDetail() {
 
         {/* The venue's own published places, pinnable for the crew */}
         <EventVenueLegend event={event} />
+
+        {/* Interest — one account counts once, the number is the server's */}
+        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-card border border-border/50">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Thinking of going?</p>
+            <p className="text-xs text-muted-foreground">
+              Add yourself to this event's interested count.
+            </p>
+          </div>
+          <InterestButton event={event} variant="detail" />
+        </div>
 
         {/* Tickets */}
         {(cta || price || ticketStatus || event.ticket_provider) && (

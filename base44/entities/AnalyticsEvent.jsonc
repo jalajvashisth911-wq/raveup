@@ -1,0 +1,60 @@
+{
+  "name": "AnalyticsEvent",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "login",
+        "event_view",
+        "interest_click",
+        "ticket_click"
+      ],
+      "description": "The activity recorded. Actions that already leave a record of their own (crews, messages, friend requests, sign-ups) are counted from those records instead of being logged here."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The signed-in account the activity belongs to, written by the server from the session. No names, emails or device data are stored."
+    },
+    "event_id": {
+      "type": "string",
+      "description": "The event the activity relates to, when there is one."
+    },
+    "dedupe_key": {
+      "type": "string",
+      "description": "Built by the server from the action, the account, the event and a time bucket, so the same activity is never recorded twice inside its window."
+    },
+    "is_admin": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the account was an admin when the activity happened, so admin testing can be left out of user engagement figures."
+    }
+  },
+  "required": [
+    "action",
+    "user_id",
+    "dedupe_key"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

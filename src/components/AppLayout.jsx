@@ -15,6 +15,12 @@ export default function AppLayout() {
     base44.auth.updateMe({ contact_phone: phone }).then(() => clearPendingPhone());
   }, []);
 
+  // A signed-in session counts as one active user for the day; the server keeps
+  // it to one record per account per day, so opening the app twice is one person.
+  useEffect(() => {
+    base44.functions.invoke("trackActivity", { action: "login" }).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       <AppTopBar />

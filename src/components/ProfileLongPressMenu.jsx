@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarCog, Shield, MapPin, UsersRound } from "lucide-react";
+import { BarChart3, CalendarCog, Shield, MapPin, UsersRound } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -31,6 +31,12 @@ export default function ProfileLongPressMenu({ open, onOpenChange, isAdmin, canS
                 <Link to="/admin/moderation" onClick={() => onOpenChange(false)}>
                   <Shield className="w-4 h-4 mr-2" />
                   Moderation
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" className="w-full justify-start">
+                <Link to="/admin/analytics" onClick={() => onOpenChange(false)}>
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Analytics
                 </Link>
               </Button>
               <Button asChild variant="secondary" className="w-full justify-start">

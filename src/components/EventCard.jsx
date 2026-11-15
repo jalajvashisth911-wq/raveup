@@ -3,6 +3,7 @@ import { MapPin, CalendarDays, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import EventImage from "@/components/EventImage";
 import EventTicketButton from "@/components/EventTicketButton";
+import InterestButton from "@/components/InterestButton";
 import { eventDateShort } from "@/lib/eventStatus";
 
 const GENRE_STYLES = {
@@ -34,6 +35,9 @@ export default function EventCard({ event, variant = "default" }) {
           <span className={cn("absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-sm", genreStyle)}>
             {event.genre}
           </span>
+          <div className="absolute top-3 right-3 z-10">
+            <InterestButton event={event} />
+          </div>
           <div className="absolute bottom-0 left-0 right-0 p-4">
             <h3 className="font-heading font-bold text-white text-lg leading-tight">{event.title}</h3>
             <div className="flex items-center justify-between gap-2 mt-1.5">
@@ -84,6 +88,7 @@ export default function EventCard({ event, variant = "default" }) {
           {eventDateShort(event.date)} · {event.venue || event.city}
         </p>
       </div>
+      <InterestButton event={event} className="shrink-0" />
       <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
     </Link>
   );
