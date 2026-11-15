@@ -12,7 +12,9 @@ const DOUBLE_TAP_MS = 320;
 // The four pillars of RaveUp, plus the account tab. Buddy sits in the middle so
 // it is the easiest tab to reach with one thumb, and it never leaves the bar.
 const NAV_ITEMS = [
-  { to: "/", path: "/", icon: Sparkles, label: "Explore" },
+  // Explore means discovering events, so it opens the events listing rather than
+  // the homepage. Home stays its own destination, reached from the RAVEUP logo.
+  { to: "/events", path: "/events", icon: Sparkles, label: "Explore" },
   { to: "/crew?tab=find", path: "/crew", tab: "find", icon: UserPlus, label: "Join" },
   { to: "/buddy", path: "/buddy", icon: Compass, label: "Buddy" },
   { to: "/crew?tab=mine", path: "/crew", tab: "mine", icon: MessageCircle, label: "Connect" },
@@ -33,7 +35,6 @@ export default function BottomNav() {
   // Join and Connect share the crews route, so the tab decides which one is lit
   // rather than the path alone.
   const isActive = (item) => {
-    if (item.path === "/") return pathname === "/";
     if (item.tab) {
       return pathname.startsWith("/crew") && (item.tab === "find" ? tab === "find" : tab !== "find");
     }
