@@ -14,6 +14,7 @@ import { loadLastKnown, saveLastKnown } from "@/lib/lastKnown";
 import useDeviceHeading from "@/hooks/useDeviceHeading";
 import useOwnPosition from "@/hooks/useOwnPosition";
 import CompassDial from "@/components/map/CompassDial";
+import OfflineBuddyCard from "@/components/map/OfflineBuddyCard";
 
 // Real navigation to a buddy or a meetup pin.
 //
@@ -161,6 +162,8 @@ export default function CompassView({ crew, target, locations = [], onPosition, 
           Waiting for a GPS fix…
         </p>
       )}
+
+      <OfflineBuddyCard crewId={crew?.id} locations={locations} />
     </div>
   );
 }
