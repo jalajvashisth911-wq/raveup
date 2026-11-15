@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Compass, LocateFixed, Map as MapIcon, Navigation, Users, X } from "lucide-react";
+import { Compass, Map as MapIcon, Navigation, Users, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -11,6 +11,7 @@ import BuddyMap from "@/components/buddy/BuddyMap";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import PinEditDialog from "@/components/map/PinEditDialog";
 import CompassView from "@/components/map/CompassView";
+import StandaloneCompass from "@/components/compass/StandaloneCompass";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
 import { venueLabel } from "@/components/map/venueIcons";
 import { isChatClosed } from "@/lib/crewLock";
@@ -44,6 +45,7 @@ export default function Buddy() {
   const [selectedPinId, setSelectedPinId] = useState(null);
   const [editingPin, setEditingPin] = useState(null);
   const [focus, setFocus] = useState(null);
+  const [compassOpen, setCompassOpen] = useState(false);
 
   // Only crews this account was accepted into are listed — those are the only
   // places where it is allowed to see anyone's position.
@@ -149,23 +151,8 @@ export default function Buddy() {
     });
   };
 
-  // A one-off fix, only when the user asks for it: opening BUDDY never touches
-  // the GPS by itself.
-  const locateMe = () => {
-    if (!navigator.geolocation) {
-      toast({ title: "This browser doesn't expose GPS to the app.", variant: "destructive" });
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setMyPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => toast({
-        title: "Location permission needed",
-        description: "Allow location access to place yourself on the map.",
-        variant: "destructive",
-      }),
-      { enableHighAccuracy: true, timeout: 15000 }
-    );
-  };
+  // The compass is its own tool: it opens in full screen and needs no crew, no
+  // target and no GPS. Opening BUDDY never touches the sensors by itself.
 
   const pinPayload = (label) => ({
     type: draftType,
@@ -279,9 +266,18 @@ export default function Buddy() {
           <p className="text-sm text-muted-foreground mb-4">
             Buddies live inside a crew. Join one to share where you are and navigate to each other.
           </p>
-          <Link to="/crew?tab=find">
-            <Button className="gradient-primary text-white border-0">Find a Crew</Button>
-          </Link>
+          <div className="flex flex-col items-center gap-2">
+            <Link to="/crew?tab=find">
+              <Button className="gradient-primary text-white border-0">Find a Crew</Button>
+            </Link>
+            <Button variant="secondary" onClick={() => setCompassOpen(true)}>
+              <Compass className="w-4 h-4 mr-2" />
+              Open the compass
+            </Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-3">
+            The compass needs no crew, no friends and no internet.
+          </p>
         </div>
       ) : (
         <>
@@ -317,7 +313,7 @@ export default function Buddy() {
                   view === "compass" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
                 )}
               >
-                Compass
+                Navigate
               </button>
             </div>
 
@@ -335,9 +331,13 @@ export default function Buddy() {
               </span>
             )}
 
-            <Button size="sm" variant="ghost" className="ml-auto" onClick={locateMe}>
-              <LocateFixed className="w-3.5 h-3.5 mr-1.5" />
-              My location
+            <Button
+              size="sm"
+              className="ml-auto gradient-primary text-white border-0"
+              onClick={() => setCompassOpen(true)}
+            >
+              <Compass className="w-3.5 h-3.5 mr-1.5" />
+              My location / Compass
             </Button>
           </div>
 
@@ -447,6 +447,13 @@ export default function Buddy() {
           if (pin) removePin(pin);
         }}
       />
+
+      {compassOpen && (
+        <StandaloneCompass
+          onClose={() => setCompassOpen(false)}
+          onPosition={(pos) => setMyPosition({ lat: pos.lat, lng: pos.lng })}
+        />
+      )}
     </div>
   );
 }

@@ -33,8 +33,14 @@ export default function useDeviceHeading({ active = true } = {}) {
   const [supported, setSupported] = useState(true);
   const headingRef = useRef(null);
   const sawEventRef = useRef(false);
+  const sawAbsoluteRef = useRef(false);
 
   const handle = useCallback((event) => {
+    // Android reports both events: only the absolute one is referenced to north,
+    // so once it arrives the relative reading is ignored instead of fighting it.
+    if (event.type === "deviceorientationabsolute") sawAbsoluteRef.current = true;
+    else if (sawAbsoluteRef.current) return;
+
     let value = null;
 
     if (typeof event.webkitCompassHeading === "number" && !Number.isNaN(event.webkitCompassHeading)) {
