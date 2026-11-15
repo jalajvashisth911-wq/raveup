@@ -109,6 +109,10 @@ export default function Welcome() {
               I've read the{" "}
               <Link to="/terms" className="text-primary font-medium">
                 Terms and Conditions
+              </Link>{" "}
+              and the{" "}
+              <Link to="/privacy" className="text-primary font-medium">
+                Privacy Policy
               </Link>
               .
             </span>

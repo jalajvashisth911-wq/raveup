@@ -24,6 +24,11 @@
     },
     "response": {
       "type": "string"
+    },
+    "purge_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the account is deleted: the 12-month safety-retention date after which this record is purged. A nightly job deletes appeals past this date."
     }
   },
   "required": [

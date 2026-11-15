@@ -160,6 +160,19 @@ export default function Events() {
           ))}
         </div>
       )}
+
+      <p className="text-[11px] text-muted-foreground text-center mt-6 leading-relaxed">
+        Listings and artwork supplied by{" "}
+        <a
+          href="https://www.ticketmaster.ca"
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent font-medium hover:underline"
+        >
+          Ticketmaster
+        </a>{" "}
+        remain theirs. RAVEUP is not the ticket seller.
+      </p>
     </div>
   );
 }

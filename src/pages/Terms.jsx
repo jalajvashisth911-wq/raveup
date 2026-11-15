@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { LEGAL } from "@/lib/legal";
 
 const SECTIONS = [
   {
@@ -174,6 +175,13 @@ export default function Terms() {
 
       <h1 className="font-heading text-2xl font-bold">RAVEUP — Terms and Conditions</h1>
       <p className="text-xs text-muted-foreground mt-1">Effective date: 21 October 2026</p>
+      <p className="text-sm text-muted-foreground mt-3">
+        These Terms apply together with the{" "}
+        <Link to="/privacy" className="text-primary font-medium hover:underline">
+          Privacy Policy
+        </Link>
+        , which explains what personal information RAVEUP collects and how it is handled.
+      </p>
 
       <div className="mt-6 space-y-6">
         {SECTIONS.map((section) => (
@@ -206,6 +214,14 @@ export default function Terms() {
       <p className="text-sm text-foreground leading-relaxed mt-6 pt-4 border-t border-border/50">
         By creating an account or using RaveUp, you acknowledge that you have read and agree to these Terms
         and Conditions.
+      </p>
+
+      <p className="text-sm text-muted-foreground leading-relaxed mt-3">
+        {LEGAL.organization}, {LEGAL.address}. Questions, requests and complaints:{" "}
+        <a href={`mailto:${LEGAL.contactEmail}`} className="text-primary font-medium hover:underline">
+          {LEGAL.contactEmail}
+        </a>
+        .
       </p>
     </div>
   );

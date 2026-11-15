@@ -15,16 +15,30 @@
             "function_name": "cleanupPastCrews",
             "args": {}
           },
-          "then": "end",
+          "then": "purge_expired_safety_records",
           "x-base44": {
             "title": "Delete crews from past events",
             "description": "Chat, members, pins and locations too"
           }
         }
+      },
+      {
+        "purge_expired_safety_records": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "purgeExpiredSafetyRecords",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Purge expired safety records",
+            "description": "Reports and moderation records of deleted accounts past their 12-month retention"
+          }
+        }
       }
     ]
   },
-  "description": "Every night, deletes the whole crew - chat, memberships, meet-up pins and shared locations - for events that finished more than a day ago.",
+  "description": "Every night, deletes the whole crew - chat, memberships, meet-up pins and shared locations - for events that finished more than a day ago, then purges safety records whose 12-month retention date has passed.",
   "trigger": {
     "condition": null,
     "config": {

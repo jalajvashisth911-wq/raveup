@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff } from "lucide-react";
+import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +35,7 @@ import { base44 } from "@/api/base44Client";
 import { getDisplayName } from "@/lib/userUtils";
 import { AVATAR_ACCEPT, validateAvatarFile, getOwnProfilePicture } from "@/lib/avatars";
 import { cn } from "@/lib/utils";
+import { LEGAL } from "@/lib/legal";
 import { format } from "date-fns";
 
 export default function Profile() {
@@ -77,27 +78,29 @@ export default function Profile() {
     if (!user) return;
     setDeletingAccount(true);
     try {
-      const uid = user.id;
-      // Remove memberships in crews this user leads, then their own memberships.
-      await base44.entities.CrewMembership.deleteMany({ crew_leader_id: uid }).catch(() => {});
-      await base44.entities.CrewMembership.deleteMany({ user_id: uid }).catch(() => {});
-      await base44.entities.CrewMembership.deleteMany({ created_by_id: uid }).catch(() => {});
-      // Delete crews this user leads.
-      await base44.entities.Crew.deleteMany({ created_by_id: uid }).catch(() => {});
-      await base44.entities.Crew.deleteMany({ leader_id: uid }).catch(() => {});
-      // Personal data across the app.
-      await base44.entities.ProfilePicture.deleteMany({ user_id: uid }).catch(() => {});
-      await base44.entities.Block.deleteMany({ created_by_id: uid }).catch(() => {});
-      await base44.entities.Report.deleteMany({ created_by_id: uid }).catch(() => {});
-      await base44.entities.EventRsvp.deleteMany({ created_by_id: uid }).catch(() => {});
-      await base44.entities.CrewLocation.deleteMany({ user_id: uid }).catch(() => {});
-      await base44.entities.CrewLocation.deleteMany({ created_by_id: uid }).catch(() => {});
-      await base44.entities.ChatMessage.deleteMany({ user_id: uid }).catch(() => {});
-      await base44.entities.ChatMessage.deleteMany({ created_by_id: uid }).catch(() => {});
-      toast({ title: "Account data deleted", description: "Your RAVEUP data has been removed." });
-      logout();
+      // Deletion runs on the server: it purges everything the account owns, then
+      // removes the login record itself, and reports back anything deliberately
+      // kept (safety records, for a limited time).
+      const { data } = await base44.functions.invoke("deleteAccount", { confirm: "delete" });
+      if (data?.auth_record_deleted) {
+        toast({
+          title: "Account deleted",
+          description: "Your data and your login have been removed.",
+        });
+      } else {
+        toast({
+          title: "Your data was deleted",
+          description: `Your login could not be removed automatically - email ${LEGAL.contactEmail} and we will finish it.`,
+          variant: "destructive",
+        });
+      }
+      // Let the toast be read, then drop the session and land on the public welcome page.
+      setTimeout(async () => {
+        await base44.auth.logout().catch(() => {});
+        window.location.href = "/welcome";
+      }, 1800);
     } catch (e) {
-      toast({ title: "Could not delete account data", description: e.message, variant: "destructive" });
+      toast({ title: "Could not delete your account", description: e.message, variant: "destructive" });
     } finally {
       setDeletingAccount(false);
     }
@@ -336,6 +339,36 @@ export default function Profile() {
             </p>
           </div>
         </Link>
+        <Link
+          to="/terms"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
+        >
+          <FileText className="w-5 h-5 text-primary shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Terms and Conditions</p>
+            <p className="text-xs text-muted-foreground">The rules for using RAVEUP</p>
+          </div>
+        </Link>
+        <Link
+          to="/privacy"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
+        >
+          <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Privacy Policy</p>
+            <p className="text-xs text-muted-foreground">What we collect, who sees it, how to delete it</p>
+          </div>
+        </Link>
+        <a
+          href={`mailto:${LEGAL.contactEmail}`}
+          className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
+        >
+          <MessageSquareWarning className="w-5 h-5 text-primary shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Support and privacy contact</p>
+            <p className="text-xs text-muted-foreground">{LEGAL.contactEmail}</p>
+          </div>
+        </a>
         {user?.role === "admin" && (
           <>
             <Link
@@ -376,8 +409,10 @@ export default function Profile() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete your account?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes your crews, memberships, profile photo, chats, RSVPs,
-              blocks, and reports. This action cannot be undone.
+              This removes your crews, memberships, chats and images, profile photo, map pins, shared
+              location, RSVPs and activity records, and deletes your login. Reports and moderation
+              records involving you are kept for {LEGAL.safetyRetentionMonths} months, then purged.
+              This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

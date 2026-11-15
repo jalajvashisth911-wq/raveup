@@ -39,6 +39,11 @@
         "overturned"
       ],
       "default": "active"
+    },
+    "purge_after": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Set when the account involved is deleted: the 12-month safety-retention date after which this record is purged. A nightly job deletes records past this date."
     }
   },
   "required": [

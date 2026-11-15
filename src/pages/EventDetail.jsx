@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
+import TicketmasterAttribution from "@/components/TicketmasterAttribution";
 import InterestButton from "@/components/InterestButton";
 import { registerInterest, useEventInterest } from "@/lib/interestStore";
 import EventVenueLegend from "@/components/EventVenueLegend";
@@ -327,6 +328,9 @@ export default function EventDetail() {
             )}
           </div>
         )}
+
+        {/* Required credit for listings that came from Ticketmaster */}
+        <TicketmasterAttribution event={event} />
 
         {/* Entry terms */}
         <EventEntryTerms event={event} onUpdated={loadData} />

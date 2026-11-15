@@ -29,6 +29,7 @@ import AdminEvents from '@/pages/AdminEvents';
 import AdminAnalytics from '@/pages/AdminAnalytics';
 import Welcome from '@/pages/Welcome';
 import Terms from '@/pages/Terms';
+import Privacy from '@/pages/Privacy';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -59,6 +60,7 @@ const AuthenticatedApp = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/welcome" element={<Welcome />} />
       <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/welcome" replace />} />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Home />} />

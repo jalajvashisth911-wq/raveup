@@ -6,7 +6,7 @@ import { rememberActiveAccount } from '@/lib/accountSwitcher';
 
 const AuthContext = createContext();
 
-const PROFILE_FIELDS = ["display_name", "bio", "country", "province", "city", "favorite_genres", "character_avatar", "moderation_status", "suspended_until", "terms_accepted_at"];
+const PROFILE_FIELDS = ["display_name", "bio", "country", "province", "city", "favorite_genres", "character_avatar", "moderation_status", "suspended_until", "terms_accepted_at", "terms_accepted_version", "privacy_accepted_version", "birth_date"];
 
 const normalizeUser = (u) => {
   if (!u) return u;
