@@ -145,12 +145,12 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     setMessages((prev) => [...prev, optimistic]);
     setSending(true);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      // The image goes to the server with the message, which stores it itself, so
+      // a chat can only ever hold pictures its members actually posted.
       const { data } = await base44.functions.invoke("crewChat", {
         action: "send",
         crew_id: crew.id,
-        type: "image",
-        image_uri: file_uri,
+        file,
       });
       const created = data.message;
       setSignedUrls((prev) => ({ ...prev, [created.id]: previewUrl }));

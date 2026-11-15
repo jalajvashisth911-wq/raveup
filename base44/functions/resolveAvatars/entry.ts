@@ -3,7 +3,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    // Pictures are handed out to signed-in ravers only. The session is probed first so
+    // an anonymous caller is refused outright instead of reaching the account lookup.
+    const authed = await base44.auth.isAuthenticated().catch(() => false);
+    if (!authed) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     let body;

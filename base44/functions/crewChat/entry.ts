@@ -1,6 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { secrets } from 'base44:runtime';
-import { canSharePrivateFile, characterOf, displayName, getCrew, isAppPrivateUri, isChatClosed, isCrewMember, memberIdsOf } from '../../shared/crewAccess.ts';
+import { characterOf, displayName, getCrew, isChatClosed, isCrewMember, memberIdsOf } from '../../shared/crewAccess.ts';
 
 // The only way a crew chat message is created.
 //
@@ -8,8 +7,15 @@ import { canSharePrivateFile, characterOf, displayName, getCrew, isAppPrivateUri
 // member list is written from that same record, so a message can never be posted
 // into a crew the sender is not in and can never be shown to people the crew does
 // not contain. The sender's name and avatar come from their account, not the page.
+//
+// Images are uploaded by this function too. A message never stores a storage
+// location named by the browser, so a member cannot point the crew at a private
+// file that is not theirs: the only images that can appear in a chat are the bytes
+// the sender just posted.
 
 const MAX_TEXT = 1000;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif)$/;
 
 function fail(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -18,37 +24,60 @@ function fail(message: string, status: number) {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const probe = await req.clone().json().catch(() => ({}));
-    if (probe?.__probe) return Response.json({ probe: 'chat-v2' });
     const user = await base44.auth.me().catch(() => null);
     if (!user) return fail('Unauthorized', 401);
 
-    const body = await req.json().catch(() => ({}));
-    if (String(body?.action || 'send') !== 'send') return fail('Unknown action', 400);
+    const isUpload = String(req.headers.get('content-type') || '').includes('multipart/form-data');
 
-    const crew = await getCrew(base44, String(body?.crew_id || ''));
+    let action = 'send';
+    let crewId = '';
+    let text = '';
+    let imageType: any = '';
+    let file: File | null = null;
+
+    if (isUpload) {
+      const form = await req.formData().catch(() => null);
+      if (!form) return fail('That upload could not be read', 400);
+      action = String(form.get('action') || 'send');
+      crewId = String(form.get('crew_id') || '');
+      text = typeof form.get('text') === 'string' ? String(form.get('text')).trim() : '';
+      const posted = form.get('file');
+      if (posted instanceof File) {
+        file = posted;
+        imageType = posted.type;
+      }
+    } else {
+      const body = await req.json().catch(() => ({}));
+      action = String(body?.action || 'send');
+      crewId = String(body?.crew_id || '');
+      text = typeof body?.text === 'string' ? body.text.trim() : '';
+      // An image can only arrive as an upload this function performs itself.
+      if (body?.type === 'image' || body?.image_uri) {
+        return fail('Post the image with the message', 400);
+      }
+    }
+
+    if (action !== 'send') return fail('Unknown action', 400);
+
+    const crew = await getCrew(base44, crewId);
     if (!crew) return fail('Crew not found', 404);
     if (!isCrewMember(crew, user.id)) return fail('You are not a member of this crew', 403);
     if (isChatClosed(crew.event_date)) return fail('This crew chat has closed', 400);
 
-    const type = body?.type === 'image' ? 'image' : 'text';
-    const text = typeof body?.text === 'string' ? body.text.trim() : '';
-    const imageUri = typeof body?.image_uri === 'string' ? body.image_uri.trim() : '';
+    const type = file ? 'image' : 'text';
 
     if (type === 'text' && !text) return fail('A message needs some text', 400);
     if (type === 'text' && text.length > MAX_TEXT) return fail(`Messages are limited to ${MAX_TEXT} characters`, 400);
-    if (type === 'image' && !imageUri) return fail('An image message needs an image', 400);
 
-    // The image must be a file uploaded to this app's own private storage, and it
-    // must not be another member's hidden picture. Without this, a message could
-    // point at any private file whose URI the sender happened to know, and every
-    // crew member's browser would sign and display it.
-    if (type === 'image') {
-      if (!isAppPrivateUri(imageUri, secrets.get('BASE44_APP_ID'))) {
-        return fail('That image is not one of your uploads', 400);
+    let imageUri = '';
+    if (type === 'image' && file) {
+      if (!IMAGE_TYPES.test(String(imageType || ''))) {
+        return fail('Only PNG, JPG, WEBP or GIF images can be shared', 400);
       }
-      const shareable = await canSharePrivateFile(base44, imageUri, user.id);
-      if (!shareable) return fail('That image is not yours to share', 403);
+      if (file.size > MAX_IMAGE_BYTES) return fail('Images must be 8 MB or smaller', 400);
+      const uploaded = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file });
+      imageUri = uploaded?.file_uri || '';
+      if (!imageUri) return fail('That image could not be saved', 500);
     }
 
     const members = memberIdsOf(crew);
@@ -56,7 +85,7 @@ export default async function (req) {
       crew_id: crew.id,
       type,
       text: type === 'text' ? text : '',
-      image_uri: type === 'image' ? imageUri : '',
+      image_uri: imageUri,
       user_name: displayName(user),
       user_avatar: characterOf(user),
       members,

@@ -20,27 +20,6 @@ export function characterOf(user: any): string | null {
   return typeof avatar === 'string' && avatar ? avatar : null;
 }
 
-// A crew chat image must be a file this app uploaded to its own private storage.
-// Anything else (an external URL, a signed URL, a path belonging to another app)
-// is refused before it can be stored, so a message can never make other members'
-// browsers sign a file the sender does not own.
-export function isAppPrivateUri(uri: string, appId: string): boolean {
-  if (typeof uri !== 'string' || !uri || uri.length > 300) return false;
-  if (/[\s\\?#]/.test(uri) || uri.includes('..') || uri.includes('//') || uri.includes(':')) return false;
-  if (!appId) return false;
-  const prefix = `mp/private/${appId}/`;
-  return uri.startsWith(prefix) && uri.length > prefix.length;
-}
-
-// A member may only post a private file that is theirs to share. Profile pictures
-// are the only other private files in the app, and a hidden one stays hidden: the
-// same rule resolveAvatars applies when it hands avatars out.
-export async function canSharePrivateFile(base44: any, uri: string, userId: string): Promise<boolean> {
-  const res = await base44.asServiceRole.entities.ProfilePicture.filter({ file_uri: uri }, { limit: 5 });
-  const records = res?.items || [];
-  return records.every((rec: any) => rec.user_id === userId || rec.visible === true);
-}
-
 export function memberIdsOf(crew: any): string[] {
   const ids = Array.isArray(crew && crew.member_ids) ? crew.member_ids : [];
   return ids.filter((id: any) => typeof id === 'string' && id);
