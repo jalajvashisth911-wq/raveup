@@ -93,6 +93,39 @@ export default async function (req) {
       return Response.json({ deleted: true });
     }
 
+    if (action === 'update_pin') {
+      if (!isCrewMember(crew, user.id)) return fail('You are not a member of this crew', 403);
+      const pinId = String(body?.pin_id || '');
+      if (!pinId) return fail('pin_id is required', 400);
+      const pin = await base44.asServiceRole.entities.CrewMapPin.get(pinId).catch((e: any) =>
+        e && e.status === 404 ? null : Promise.reject(e)
+      );
+      if (!pin) return fail('Pin not found', 404);
+      if (pin.crew_id !== crew.id) return fail('That pin belongs to another crew', 400);
+
+      const patch: Record<string, any> = {};
+      if (typeof body?.type === 'string' && PIN_TYPES.includes(body.type)) patch.type = body.type;
+      if (typeof body?.label === 'string') patch.label = body.label.trim().slice(0, 80);
+
+      // Moving a pin keeps it on the same kind of map it was dropped on: a real
+      // coordinate stays a real coordinate, a spot on the map image stays x/y.
+      const x = num(body?.x);
+      const y = num(body?.y);
+      const lat = num(body?.lat);
+      const lng = num(body?.lng);
+      if (x !== null && y !== null && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+        patch.x = x;
+        patch.y = y;
+      } else if (lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        patch.lat = lat;
+        patch.lng = lng;
+      }
+
+      if (!Object.keys(patch).length) return fail('Nothing to update', 400);
+      const updated = await base44.asServiceRole.entities.CrewMapPin.update(pin.id, patch);
+      return Response.json({ pin: updated });
+    }
+
     if (action === 'share_location') {
       if (!isCrewMember(crew, user.id)) return fail('You are not a member of this crew', 403);
       const lat = num(body?.lat);

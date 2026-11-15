@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, X, Trash2, MapPin, ChevronDown } from "lucide-react";
+import { Plus, X, Trash2, MapPin, ChevronDown, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VENUE_CATEGORIES, venueEmoji, venueLabel, venueColor } from "@/components/map/venueIcons";
@@ -15,6 +15,7 @@ export default function CrewMapPanel({
   pins = [],
   selectedPinId,
   onSelect,
+  onEdit,
   onDelete,
   canPin,
   placing,
@@ -90,6 +91,23 @@ export default function CrewMapPanel({
                       </span>
                     </span>
                   </button>
+                  {pin.pending ? (
+                    <span className="px-1.5 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-200 text-[9px] font-bold tracking-wide shrink-0">
+                      PENDING
+                    </span>
+                  ) : (
+                    onEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onEdit(pin)}
+                        aria-label="Edit pin"
+                        title="Edit pin"
+                        className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    )
+                  )}
                   <button
                     type="button"
                     onClick={() => onDelete(pin)}
@@ -157,6 +175,12 @@ export default function CrewMapPanel({
           ) : (
             <p className="text-xs text-muted-foreground mt-3">
               Open this map from your crew to drop pins together.
+            </p>
+          )}
+
+          {pins.some((pin) => pin.pending) && (
+            <p className="text-[11px] text-amber-200 mt-2">
+              PENDING pins are saved on this device and upload as soon as you're back online.
             </p>
           )}
 

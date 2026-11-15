@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from "react-leaflet";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -22,6 +22,7 @@ import {
   eventIcon,
   venueIcon,
   meetupIcon,
+  myLocationIcon,
   VENUE_CATEGORIES,
   venueLabel,
 } from "@/components/map/venueIcons";
@@ -33,6 +34,14 @@ import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
+import PinEditDialog from "@/components/map/PinEditDialog";
+import {
+  clientIdOf,
+  dropPendingPin,
+  flushPendingPins,
+  queuePin,
+  readPendingPins,
+} from "@/lib/pinQueue";
 import MapClickHandler from "@/components/map/MapClickHandler";
 import MapFocus from "@/components/map/MapFocus";
 import "leaflet/dist/leaflet.css";
@@ -66,6 +75,9 @@ export default function EventFloorPlan() {
   const [venue, setVenue] = useState(null);
   const [venueMarkers, setVenueMarkers] = useState([]);
   const [floorFailed, setFloorFailed] = useState(false);
+  const [myPosition, setMyPosition] = useState(null);
+  const [editingPin, setEditingPin] = useState(null);
+  const [movingPin, setMovingPin] = useState(null);
 
   useEffect(() => {
     loadEvent();
@@ -106,7 +118,9 @@ export default function EventFloorPlan() {
           setCrew(foundCrew);
           if (foundCrew) {
             const pinRes = await base44.entities.CrewMapPin.filter({ crew_id: foundCrew.id }, { limit: 200 });
-            setCrewPins(pinRes.items);
+            // Anything dropped with no connection is listed next to the crew's pins,
+            // still marked PENDING until it has actually been uploaded.
+            setCrewPins([...pinRes.items, ...readPendingPins(foundCrew.id)]);
           }
         } else {
           setCrew(null);
@@ -140,25 +154,78 @@ export default function EventFloorPlan() {
   const toggleCat = (key) =>
     setActiveCats((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
-  const handleBuddyLocations = (locs, focusLoc) => {
+  const handleBuddyLocations = useCallback((locs, focusLoc) => {
     setBuddyLocations(locs || []);
     if (focusLoc) setFocus({ lat: focusLoc.lat, lng: focusLoc.lng, id: focusLoc.id });
-  };
+  }, []);
+
+  // Pins dropped off-grid are uploaded as soon as the phone has a connection again.
+  const syncPendingPins = useCallback(async () => {
+    if (!crew?.id || !navigator.onLine) return;
+    const created = await flushPendingPins(crew.id, async (entry) => {
+      const { data } = await base44.functions.invoke("crewMap", {
+        action: "add_pin",
+        crew_id: crew.id,
+        type: entry.type,
+        label: entry.label,
+        ...(typeof entry.x === "number"
+          ? { x: entry.x, y: entry.y }
+          : { lat: entry.lat, lng: entry.lng }),
+      });
+      return data.pin;
+    });
+    if (created.length) {
+      setCrewPins((prev) => [
+        ...prev.filter((pin) => !pin.pending),
+        ...created,
+        ...readPendingPins(crew.id),
+      ]);
+      toast({
+        title: `${created.length} offline pin${created.length > 1 ? "s" : ""} synced`,
+        description: "Your crew can see them now.",
+      });
+    }
+  }, [crew?.id, toast]);
+
+  useEffect(() => {
+    if (!crew?.id) return undefined;
+    syncPendingPins();
+    const onOnline = () => syncPendingPins();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [crew?.id, syncPendingPins]);
 
   // A pin is stored wherever it was dropped: relative to the map image (x/y) when
   // the event has its own published map, or as real coordinates on the street map.
+  const keepOffGrid = (payload) => {
+    const queued = queuePin(crew.id, payload);
+    setCrewPins((prev) => [...prev, queued]);
+    setSelectedPinId(queued.id);
+    setDraftLabel("");
+    toast({
+      title: "Saved on this device",
+      description: "PENDING — it uploads as soon as you're back online.",
+    });
+  };
+
   const dropPin = async (coords, description) => {
     if (!crew || !event) return;
     setPlacing(false);
+    const payload = { type: draftType, label: draftLabel.trim() || venueLabel(draftType), ...coords };
+
+    // No connection: the pin waits on this device and is shown as PENDING.
+    if (!navigator.onLine) {
+      keepOffGrid(payload);
+      return;
+    }
+
     try {
       // The server confirms this person is really in the crew, and copies the member
       // list from the crew record, before the pin exists.
       const { data } = await base44.functions.invoke("crewMap", {
         action: "add_pin",
         crew_id: crew.id,
-        type: draftType,
-        label: draftLabel.trim() || venueLabel(draftType),
-        ...coords,
+        ...payload,
       });
       const created = data.pin;
       setCrewPins((prev) => [...prev, created]);
@@ -167,14 +234,77 @@ export default function EventFloorPlan() {
       if (typeof coords.lat === "number") setFocus({ lat: coords.lat, lng: coords.lng, id: created.id });
       toast({ title: "Pin dropped 📍", description });
     } catch (e) {
+      if (!navigator.onLine) {
+        keepOffGrid(payload);
+        return;
+      }
       toast({ title: "Couldn't drop the pin", description: e.message, variant: "destructive" });
     }
   };
 
-  const handlePlacePin = (x, y) => dropPin({ x, y }, "Your crew sees it on the map.");
-  const handlePlaceStreetPin = (lat, lng) => dropPin({ lat, lng }, "Your crew sees it at this location.");
+  // Moving a pin, or saving a new label and category on it.
+  const movePin = async (coords) => {
+    const pin = movingPin;
+    setMovingPin(null);
+    if (!pin) return;
+    if (!navigator.onLine) {
+      toast({
+        title: "You're offline",
+        description: "Moving a pin needs a connection.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      const { data } = await base44.functions.invoke("crewMap", {
+        action: "update_pin",
+        crew_id: crew.id,
+        pin_id: pin.id,
+        ...coords,
+      });
+      setCrewPins((prev) => prev.map((item) => (item.id === pin.id ? data.pin : item)));
+      toast({ title: "Pin moved 📍" });
+    } catch (e) {
+      toast({ title: "Couldn't move the pin", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const handleSaveEdit = async (patch) => {
+    const pin = editingPin;
+    setEditingPin(null);
+    if (!pin) return;
+    if (pin.pending) {
+      toast({ title: "Still pending", description: "This pin uploads before it can be edited." });
+      return;
+    }
+    try {
+      const { data } = await base44.functions.invoke("crewMap", {
+        action: "update_pin",
+        crew_id: crew.id,
+        pin_id: pin.id,
+        ...patch,
+      });
+      setCrewPins((prev) => prev.map((item) => (item.id === pin.id ? data.pin : item)));
+      toast({ title: "Pin updated" });
+    } catch (e) {
+      toast({ title: "Couldn't update the pin", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const handlePlacePin = (x, y) =>
+    movingPin ? movePin({ x, y }) : dropPin({ x, y }, "Your crew sees it on the map.");
+  const handlePlaceStreetPin = (lat, lng) =>
+    movingPin ? movePin({ lat, lng }) : dropPin({ lat, lng }, "Your crew sees it at this location.");
 
   const handleDeletePin = async (pin) => {
+    if (pin.pending) {
+      const clientId = clientIdOf(pin.id);
+      if (clientId) dropPendingPin(clientId);
+      setCrewPins((prev) => prev.filter((item) => item.id !== pin.id));
+      if (selectedPinId === pin.id) setSelectedPinId(null);
+      toast({ title: "Pending pin discarded" });
+      return;
+    }
     try {
       await base44.functions.invoke("crewMap", { action: "delete_pin", crew_id: crew.id, pin_id: pin.id });
       setCrewPins((prev) => prev.filter((item) => item.id !== pin.id));
@@ -344,7 +474,7 @@ export default function EventFloorPlan() {
             markers={venueMarkers}
             selectedPinId={selectedPinId}
             onSelectPin={setSelectedPinId}
-            placing={placing}
+            placing={placing || !!movingPin}
             onPlace={handlePlacePin}
             onCancelPlacing={() => setPlacing(false)}
             onFailure={() => {
@@ -364,6 +494,7 @@ export default function EventFloorPlan() {
             pins={floorPins}
             selectedPinId={selectedPinId}
             onSelect={setSelectedPinId}
+            onEdit={setEditingPin}
             onDelete={handleDeletePin}
             canPin={!!crew}
             placing={placing}
@@ -397,12 +528,17 @@ export default function EventFloorPlan() {
             </div>
           )}
 
-          {placing && (
+          {(placing || movingPin) && (
             <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-primary px-3 py-2 text-primary-foreground">
-              <span className="text-xs font-medium">Tap the map to drop your pin</span>
+              <span className="text-xs font-medium">
+                {movingPin ? "Tap the map to move this pin" : "Tap the map to drop your pin"}
+              </span>
               <button
                 type="button"
-                onClick={() => setPlacing(false)}
+                onClick={() => {
+                  setPlacing(false);
+                  setMovingPin(null);
+                }}
                 aria-label="Cancel"
                 className="p-1 rounded-full hover:bg-black/20"
               >
@@ -482,6 +618,15 @@ export default function EventFloorPlan() {
                 </Marker>
               ))}
 
+              {/* This device's own GPS position, once the user allows it */}
+              {myPosition && (
+                <Marker position={[myPosition.lat, myPosition.lng]} icon={myLocationIcon} zIndexOffset={700}>
+                  <Popup>
+                    <div style={{ color: "#333" }}>Your position</div>
+                  </Popup>
+                </Marker>
+              )}
+
               {/* Crew members who are sharing their location right now */}
               {activeBuddies.map((loc) => (
                 <Marker
@@ -496,7 +641,7 @@ export default function EventFloorPlan() {
                 </Marker>
               ))}
 
-              <MapClickHandler armed={placing} onPlace={handlePlaceStreetPin} />
+              <MapClickHandler armed={placing || !!movingPin} onPlace={handlePlaceStreetPin} />
               <MapFocus target={focus} />
             </MapContainer>
           </div>
@@ -518,6 +663,7 @@ export default function EventFloorPlan() {
             pins={streetPins}
             selectedPinId={selectedPinId}
             onSelect={selectStreetPin}
+            onEdit={setEditingPin}
             onDelete={handleDeletePin}
             canPin={!!crew}
             placing={placing}
@@ -535,9 +681,30 @@ export default function EventFloorPlan() {
       {/* Optional, consent-based location sharing within the crew */}
       {crew && hasCoords && (
         <div className="mt-4">
-          <FindMyBuddy crew={crew} event={event} user={user} onLocationsChange={handleBuddyLocations} />
+          <FindMyBuddy
+            crew={crew}
+            event={event}
+            user={user}
+            onLocationsChange={handleBuddyLocations}
+            onMyPositionChange={setMyPosition}
+          />
         </div>
       )}
+
+      <PinEditDialog
+        pin={editingPin}
+        onClose={() => setEditingPin(null)}
+        onSave={handleSaveEdit}
+        onMove={() => {
+          setMovingPin(editingPin);
+          setEditingPin(null);
+        }}
+        onDelete={() => {
+          const pin = editingPin;
+          setEditingPin(null);
+          if (pin) handleDeletePin(pin);
+        }}
+      />
     </div>
   );
 }
