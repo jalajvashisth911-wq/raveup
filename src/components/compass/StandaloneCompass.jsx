@@ -1,26 +1,18 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, Compass, TriangleAlert } from "lucide-react";
+import { useEffect } from "react";
+import { ChevronLeft, Compass, RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useDeviceHeading from "@/hooks/useDeviceHeading";
-import useOwnPosition from "@/hooks/useOwnPosition";
-import { lookupAreaName } from "@/lib/reverseGeocode";
-import { formatAccuracy } from "@/lib/compass";
 import CompassRose from "@/components/compass/CompassRose";
 import CompassStatusChip from "@/components/compass/CompassStatusChip";
-import CompassGpsPanel from "@/components/compass/CompassGpsPanel";
 
-// The standalone compass.
+// The standalone compass: this phone's orientation sensor and nothing else.
 //
-// It needs nothing but the phone: no crew, no friend, no pin, no account call and
-// no internet. Heading comes straight from the device orientation sensor through
-// useDeviceHeading; GPS is optional and only starts when the person asks for it.
-// Nothing is uploaded, and with no sensor it says so instead of showing a guess.
-export default function StandaloneCompass({ onClose, onPosition }) {
+// No location permission, no GPS, no map, no crew, no friend, no account call and
+// no internet. Heading comes straight from useDeviceHeading. A device that needs
+// motion permission is asked once, the grant is remembered, and a device with no
+// sensor — or a refused one — is told so instead of being shown a fake heading.
+export default function StandaloneCompass({ onClose }) {
   const { heading, accuracy, permission, supported, requestAccess } = useDeviceHeading({ active: true });
-  const [gpsOn, setGpsOn] = useState(false);
-  const { position, error: gpsError } = useOwnPosition(gpsOn);
-  const [areaName, setAreaName] = useState(null);
-  const [areaState, setAreaState] = useState("idle");
 
   const live = Number.isFinite(heading);
 
@@ -38,51 +30,16 @@ export default function StandaloneCompass({ onClose, onPosition }) {
     };
   }, [onClose]);
 
-  // A fix found here is also handed to BUDDY, so the map can use it if the person
-  // goes back without asking again.
-  useEffect(() => {
-    if (position) onPosition?.(position);
-  }, [position, onPosition]);
-
-  // Area name, only while online. Offline the compass still shows the coordinates.
-  useEffect(() => {
-    if (!position) return undefined;
-    let cancelled = false;
-    setAreaState("loading");
-    const timer = setTimeout(async () => {
-      try {
-        const name = await lookupAreaName(position.lat, position.lng);
-        if (cancelled) return;
-        setAreaName(name);
-        setAreaState(name ? "found" : "none");
-      } catch (e) {
-        if (!cancelled) setAreaState(e.message === "offline" ? "offline" : "failed");
-      }
-    }, 1200);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [position?.lat, position?.lng]);
-
   const sensorChip =
     permission === "denied"
       ? { tone: "bad", label: "Compass denied" }
       : permission === "prompt"
-      ? { tone: "warn", label: "Compass off" }
+      ? { tone: "warn", label: "Tap to start" }
       : !supported
       ? { tone: "bad", label: "No sensor" }
       : live
       ? { tone: "on", label: accuracy !== null ? `Compass ±${accuracy}°` : "Compass live" }
       : { tone: "warn", label: "Compass…" };
-
-  const gpsChip = !gpsOn
-    ? { tone: "off", label: "GPS off" }
-    : gpsError
-    ? { tone: "bad", label: "GPS off" }
-    : position
-    ? { tone: "on", label: `GPS ±${formatAccuracy(position.accuracy) || "?"}` }
-    : { tone: "warn", label: "GPS…" };
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-background">
@@ -95,12 +52,9 @@ export default function StandaloneCompass({ onClose, onPosition }) {
           className="flex items-center gap-1 rounded-xl border border-border/60 bg-secondary/70 px-2.5 py-2 text-sm font-medium text-foreground"
         >
           <ChevronLeft className="w-4 h-4" />
-          Buddy
+          Back
         </button>
-        <div className="flex items-center gap-1.5">
-          <CompassStatusChip tone={sensorChip.tone}>{sensorChip.label}</CompassStatusChip>
-          <CompassStatusChip tone={gpsChip.tone}>{gpsChip.label}</CompassStatusChip>
-        </div>
+        <CompassStatusChip tone={sensorChip.tone}>{sensorChip.label}</CompassStatusChip>
       </header>
 
       <main className="relative flex-1 overflow-y-auto px-4 pb-8 flex flex-col items-center gap-4">
@@ -109,48 +63,66 @@ export default function StandaloneCompass({ onClose, onPosition }) {
         </div>
 
         {permission === "prompt" && (
-          <Button
-            onClick={requestAccess}
-            className="w-full gradient-primary text-white border-0 glow-primary"
-          >
-            <Compass className="w-4 h-4 mr-2" />
-            Turn on the compass
-          </Button>
+          <div className="w-full rounded-2xl border border-border/60 bg-card/80 p-3 text-center">
+            <Button
+              onClick={requestAccess}
+              className="w-full gradient-primary text-white border-0 glow-primary"
+            >
+              <Compass className="w-4 h-4 mr-2" />
+              Turn on the compass
+            </Button>
+            <p className="text-[10px] leading-relaxed text-muted-foreground mt-2">
+              iPhone needs one tap before its motion sensor can be read. Allow it once and this site
+              keeps it — you won't be asked again.
+            </p>
+          </div>
         )}
 
         {permission === "denied" && (
           <div className="w-full flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3">
             <TriangleAlert className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
-            <p className="text-xs text-red-100">
-              Compass access was denied. Allow Motion &amp; Orientation access for this site in your
-              phone's settings, then open the compass again.
-            </p>
+            <div className="text-xs text-red-100 space-y-1.5">
+              <p className="font-semibold">Sensor access is off, so there is no direction to show.</p>
+              <p>
+                Turn on Motion &amp; Orientation for this site: on iPhone, Settings → Safari →
+                Motion &amp; Orientation. Then open the compass again.
+              </p>
+              <p className="text-red-200/80">
+                No heading is displayed rather than a made-up one. The compass still asks for
+                nothing else — never your location.
+              </p>
+            </div>
           </div>
         )}
 
-        {!supported && permission !== "denied" && (
-          <div className="w-full flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
-            <TriangleAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-100">
-              This device isn't reporting a compass sensor, so no heading is shown rather than a
-              guess. Phones have one; most laptops don't.
-            </p>
+        {!supported && permission === "granted" && (
+          <div className="w-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+            <div className="flex items-start gap-2">
+              <TriangleAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-100">
+                This device isn't reporting a compass sensor, so no heading is shown rather than a
+                guess. Phones have one; most laptops don't.
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={requestAccess}>
+              <RotateCw className="w-3.5 h-3.5 mr-1.5" />
+              Check the sensor again
+            </Button>
           </div>
         )}
 
-        <CompassGpsPanel
-          enabled={gpsOn}
-          onEnable={() => setGpsOn(true)}
-          position={position}
-          error={gpsError}
-          areaName={areaName}
-          areaState={areaState}
-        />
+        {live && (
+          <p className="text-[10px] text-muted-foreground text-center max-w-[300px]">
+            If the dial drifts, move the phone in a figure eight to settle the sensor.
+          </p>
+        )}
 
-        <p className="text-[10px] leading-relaxed text-muted-foreground text-center max-w-[300px]">
-          Direction comes from this phone's own sensors and works offline. Your coordinates stay on
-          the device — nothing here is shared with anyone or saved to RAVEUP.
-        </p>
+        <div className="mt-auto pt-2 text-center max-w-[320px]">
+          <p className="text-[10px] leading-relaxed text-muted-foreground">
+            Compass only. It reads this phone's motion sensor and works offline. It never asks for
+            your location, and nothing here is shared or saved.
+          </p>
+        </div>
       </main>
     </div>
   );

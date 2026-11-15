@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Compass, Map as MapIcon, Navigation, Users, X } from "lucide-react";
+import { Compass, LocateFixed, Map as MapIcon, Navigation, Users, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -151,8 +151,26 @@ export default function Buddy() {
     });
   };
 
+  // Placing yourself on the map is the one thing here that needs GPS, so it only
+  // happens when the person taps for it. The compass never touches this.
+  const locateMe = () => {
+    if (!navigator.geolocation) {
+      toast({ title: "This browser doesn't expose GPS to the app.", variant: "destructive" });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setMyPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => toast({
+        title: "Location permission needed",
+        description: "Allow location access to place yourself on the map.",
+        variant: "destructive",
+      }),
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  };
+
   // The compass is its own tool: it opens in full screen and needs no crew, no
-  // target and no GPS. Opening BUDDY never touches the sensors by itself.
+  // target, no GPS and no location permission — just the phone's sensor.
 
   const pinPayload = (label) => ({
     type: draftType,
@@ -276,7 +294,7 @@ export default function Buddy() {
             </Button>
           </div>
           <p className="text-[11px] text-muted-foreground mt-3">
-            The compass needs no crew, no friends and no internet.
+            The compass needs no crew, no friends, no location permission and no internet.
           </p>
         </div>
       ) : (
@@ -331,13 +349,17 @@ export default function Buddy() {
               </span>
             )}
 
+            <Button size="sm" variant="ghost" className="ml-auto" onClick={locateMe}>
+              <LocateFixed className="w-3.5 h-3.5 mr-1.5" />
+              My location
+            </Button>
             <Button
               size="sm"
-              className="ml-auto gradient-primary text-white border-0"
+              className="gradient-primary text-white border-0"
               onClick={() => setCompassOpen(true)}
             >
               <Compass className="w-3.5 h-3.5 mr-1.5" />
-              My location / Compass
+              Compass
             </Button>
           </div>
 
@@ -448,12 +470,7 @@ export default function Buddy() {
         }}
       />
 
-      {compassOpen && (
-        <StandaloneCompass
-          onClose={() => setCompassOpen(false)}
-          onPosition={(pos) => setMyPosition({ lat: pos.lat, lng: pos.lng })}
-        />
-      )}
+      {compassOpen && <StandaloneCompass onClose={() => setCompassOpen(false)} />}
     </div>
   );
 }

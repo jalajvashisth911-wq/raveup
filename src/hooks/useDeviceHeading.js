@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// The device's own compass.
+// The device's own compass — sensors only, never location.
 //
 // Two different things are read here:
 //   • `webkitCompassHeading` (iOS) — Apple's own north reference, in degrees.
@@ -9,16 +9,39 @@ import { useCallback, useEffect, useRef, useState } from "react";
 //     into a clockwise-from-north heading and corrected for how the screen is
 //     rotated in the hand.
 //
+// Neither is location: no GPS, no coordinates, nothing leaves the phone.
+//
+// Permission is asked for once at most. Android and most browsers deliver the
+// sensor without asking; iOS gates it behind one tap, so the grant is remembered
+// on the device and reused on every later visit instead of prompting again.
+//
 // If the phone reports no usable value (a laptop, a tablet without a
 // magnetometer, or a sensor that stays silent), `supported` goes false and the
-// compass shows a north-up bearing instead of inventing a heading.
+// compass shows no reading instead of inventing a heading.
 
 const NEEDS_PERMISSION =
   typeof window !== "undefined" &&
   typeof window.DeviceOrientationEvent !== "undefined" &&
   typeof window.DeviceOrientationEvent.requestPermission === "function";
 
+const GRANT_KEY = "raveup.compass.sensorGrant";
 const SMOOTHING = 0.25; // takes the jitter out of a hand-held sensor
+
+function readGrant() {
+  try {
+    return window.localStorage.getItem(GRANT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberGrant(value) {
+  try {
+    window.localStorage.setItem(GRANT_KEY, value);
+  } catch {
+    // Private mode or storage disabled: the grant simply isn't remembered.
+  }
+}
 
 function smooth(previous, next) {
   if (previous === null) return next;
@@ -29,11 +52,18 @@ function smooth(previous, next) {
 export default function useDeviceHeading({ active = true } = {}) {
   const [heading, setHeading] = useState(null);
   const [accuracy, setAccuracy] = useState(null);
-  const [permission, setPermission] = useState(NEEDS_PERMISSION ? "prompt" : "granted");
+  const [permission, setPermission] = useState(() => {
+    if (!NEEDS_PERMISSION) return "granted";
+    const saved = readGrant();
+    if (saved === "granted") return "granted";
+    if (saved === "denied") return "denied";
+    return "prompt";
+  });
   const [supported, setSupported] = useState(true);
   const headingRef = useRef(null);
   const sawEventRef = useRef(false);
   const sawAbsoluteRef = useRef(false);
+  const savedGrantRef = useRef(readGrant());
 
   const handle = useCallback((event) => {
     // Android reports both events: only the absolute one is referenced to north,
@@ -57,14 +87,23 @@ export default function useDeviceHeading({ active = true } = {}) {
 
     if (value === null || !Number.isFinite(value)) return;
 
-    sawEventRef.current = true;
+    if (!sawEventRef.current) {
+      // The sensor answered, so access is real. Keep it, so the next visit starts
+      // straight on the dial without asking again.
+      sawEventRef.current = true;
+      setSupported(true);
+      savedGrantRef.current = "granted";
+      rememberGrant("granted");
+      setPermission("granted");
+    }
+
     const next = smooth(headingRef.current, value);
     headingRef.current = next;
     setHeading(next);
   }, []);
 
   useEffect(() => {
-    if (!active || permission !== "granted") return undefined;
+    if (!active || permission === "denied") return undefined;
     if (typeof window === "undefined" || !window.DeviceOrientationEvent) {
       setSupported(false);
       return undefined;
@@ -75,8 +114,12 @@ export default function useDeviceHeading({ active = true } = {}) {
 
     // A sensor that stays silent is reported as unavailable rather than as 0°.
     const timer = setTimeout(() => {
-      if (!sawEventRef.current) setSupported(false);
-    }, 3500);
+      if (sawEventRef.current) return;
+      // No grant yet: the screen is already offering the one tap that asks for
+      // it, so nothing is marked as broken here.
+      if (NEEDS_PERMISSION && savedGrantRef.current !== "granted") return;
+      setSupported(false);
+    }, 2500);
 
     return () => {
       clearTimeout(timer);
@@ -85,7 +128,7 @@ export default function useDeviceHeading({ active = true } = {}) {
     };
   }, [active, permission, handle]);
 
-  // iOS only grants compass access from a tap.
+  // iOS only grants sensor access from a tap. Called once, from the button.
   const requestAccess = useCallback(async () => {
     if (!NEEDS_PERMISSION) {
       setPermission("granted");
@@ -95,9 +138,13 @@ export default function useDeviceHeading({ active = true } = {}) {
       const result = await window.DeviceOrientationEvent.requestPermission();
       const granted = result === "granted";
       setPermission(granted ? "granted" : "denied");
+      savedGrantRef.current = granted ? "granted" : "denied";
+      rememberGrant(granted ? "granted" : "denied");
       return granted;
     } catch {
       setPermission("denied");
+      savedGrantRef.current = "denied";
+      rememberGrant("denied");
       return false;
     }
   }, []);
