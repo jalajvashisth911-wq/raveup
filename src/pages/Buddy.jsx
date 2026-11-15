@@ -46,6 +46,9 @@ export default function Buddy() {
   const [editingPin, setEditingPin] = useState(null);
   const [focus, setFocus] = useState(null);
   const [compassOpen, setCompassOpen] = useState(false);
+  // Set when the crew side could not be read (offline, or no crew data). The
+  // compass above is unaffected by this and keeps working either way.
+  const [crewUnavailable, setCrewUnavailable] = useState(false);
 
   // Only crews this account was accepted into are listed — those are the only
   // places where it is allowed to see anyone's position.
@@ -75,6 +78,10 @@ export default function Buddy() {
         if (!active) return;
         setEntries(crews.map((crew) => ({ crew, event: byEvent.get(crew.event_id) || null })));
         setCrewId((current) => current || crews[0]?.id || "");
+        setCrewUnavailable(false);
+      } catch {
+        // Offline or unreadable: the crew section says so; the compass still works.
+        if (active) setCrewUnavailable(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -270,32 +277,52 @@ export default function Buddy() {
           Buddy
         </h1>
         <p className="text-xs text-muted-foreground mt-1">
-          Find your crew, meet at a pin, and navigate with the compass.
+          Your compass works on its own. Crew maps, pins and finding your buddies sit below it.
         </p>
       </div>
+
+      {/* The compass is its own tool, so it lives outside every crew branch: it is
+          here while crews load, when there is no crew at all, and offline. */}
+      <div className="mb-4 rounded-2xl bg-card border border-border/50 p-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+            <Compass className="w-5 h-5 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold">Compass</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Works offline, with or without a crew. No GPS and no location permission.
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={() => setCompassOpen(true)}
+          className="w-full mt-3 gradient-primary text-white border-0"
+        >
+          <Compass className="w-4 h-4 mr-2" />
+          Open compass
+        </Button>
+      </div>
+
+      <h2 className="font-heading text-sm font-semibold mb-2">Crew map and buddies</h2>
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
       ) : !entries.length ? (
-        <div className="text-center py-16 rounded-2xl bg-card border border-border/50">
+        <div className="text-center py-12 rounded-2xl bg-card border border-border/50">
           <Users className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground mb-4">
-            Buddies live inside a crew. Join one to share where you are and navigate to each other.
+            {crewUnavailable
+              ? "Your crews couldn't be loaded right now. The compass above still works offline."
+              : "Buddies live inside a crew. Join one to share where you are and navigate to each other."}
           </p>
-          <div className="flex flex-col items-center gap-2">
+          {!crewUnavailable && (
             <Link to="/crew?tab=find">
               <Button className="gradient-primary text-white border-0">Find a Crew</Button>
             </Link>
-            <Button variant="secondary" onClick={() => setCompassOpen(true)}>
-              <Compass className="w-4 h-4 mr-2" />
-              Open the compass
-            </Button>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-3">
-            The compass needs no crew, no friends, no location permission and no internet.
-          </p>
+          )}
         </div>
       ) : (
         <>
