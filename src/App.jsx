@@ -20,6 +20,7 @@ import EventFloorPlan from '@/pages/EventFloorPlan';
 import MyCrew from '@/pages/MyCrew';
 import CrewDetail from '@/pages/CrewDetail';
 import EventMap from '@/pages/EventMap';
+import Buddy from '@/pages/Buddy';
 import Profile from '@/pages/Profile';
 import SafetyCenter from '@/pages/SafetyCenter';
 import AdminModeration from '@/pages/AdminModeration';
@@ -67,6 +68,7 @@ const AuthenticatedApp = () => {
           <Route path="/crew" element={<MyCrew />} />
           <Route path="/crew/:id" element={<CrewDetail />} />
           <Route path="/map" element={<EventMap />} />
+          <Route path="/buddy" element={<Buddy />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/safety" element={<SafetyCenter />} />
           <Route path="/admin/moderation" element={<AdminModeration />} />

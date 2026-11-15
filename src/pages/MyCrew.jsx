@@ -45,6 +45,12 @@ export default function MyCrew() {
     loadData();
   }, [loadData]);
 
+  // The bottom bar links straight to either tab, so the tab follows the address
+  // rather than only being read once when the page opens.
+  useEffect(() => {
+    setTab(searchParams.get("tab") === "find" ? "find" : "mine");
+  }, [searchParams]);
+
   return (
     <div className="px-3 pt-12 pb-6">
       <div className="flex items-center justify-between mb-5">

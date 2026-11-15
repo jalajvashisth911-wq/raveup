@@ -355,6 +355,13 @@ export default function CrewDetail() {
             </Button>
           </Link>
 
+          {/* The same buddy screen the main bar opens, already scoped to this crew */}
+          <Link to={`/buddy?crew=${crew.id}`} className="block">
+            <Button variant="secondary" className="w-full mb-3">
+              Open in Buddy
+            </Button>
+          </Link>
+
           {/* Leave / Disband */}
           {isLeader ? (
             <Button

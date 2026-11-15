@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { Home, CalendarDays, Users, MapPin, User } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Compass, MessageCircle, Sparkles, User, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AccountSwitcherDialog from "@/components/account/AccountSwitcherDialog";
 import ProfileLongPressMenu from "@/components/ProfileLongPressMenu";
@@ -9,12 +9,14 @@ import { canSwitchAccounts } from "@/lib/accountSwitcher";
 
 const DOUBLE_TAP_MS = 320;
 
+// The four pillars of RaveUp, plus the account tab. Buddy sits in the middle so
+// it is the easiest tab to reach with one thumb, and it never leaves the bar.
 const NAV_ITEMS = [
-  { to: "/", icon: Home, label: "Home" },
-  { to: "/events", icon: CalendarDays, label: "Events" },
-  { to: "/crew", icon: Users, label: "My Crew" },
-  { to: "/map", icon: MapPin, label: "Map" },
-  { to: "/profile", icon: User, label: "Profile" },
+  { to: "/", path: "/", icon: Sparkles, label: "Explore" },
+  { to: "/crew?tab=find", path: "/crew", tab: "find", icon: UserPlus, label: "Join" },
+  { to: "/buddy", path: "/buddy", icon: Compass, label: "Buddy" },
+  { to: "/crew?tab=mine", path: "/crew", tab: "mine", icon: MessageCircle, label: "Connect" },
+  { to: "/profile", path: "/profile", icon: User, label: "Profile" },
 ];
 
 export default function BottomNav() {
@@ -25,6 +27,18 @@ export default function BottomNav() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const lastTap = useRef(0);
+  const { pathname, search } = useLocation();
+  const tab = new URLSearchParams(search).get("tab") || "mine";
+
+  // Join and Connect share the crews route, so the tab decides which one is lit
+  // rather than the path alone.
+  const isActive = (item) => {
+    if (item.path === "/") return pathname === "/";
+    if (item.tab) {
+      return pathname.startsWith("/crew") && (item.tab === "find" ? tab === "find" : tab !== "find");
+    }
+    return pathname === item.path || pathname.startsWith(`${item.path}/`);
+  };
 
   // Two quick taps on the Profile tab open the owner menu; a single tap still
   // opens the profile as usual.
@@ -46,24 +60,27 @@ export default function BottomNav() {
       className="fixed bottom-0 left-0 right-0 z-50 px-3"
       style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
     >
-      <div className="mx-auto w-full max-w-md glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-2 shadow-2xl">
-        {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/"}
-            {...(to === "/profile" && doubleTapEnabled ? profilePressProps : {})}
-            className={({ isActive }) =>
-              cn(
-                "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200",
-                isActive ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
-              )
-            }
-          >
-            <Icon className="w-5 h-5" />
-            <span className="text-[10px] font-medium">{label}</span>
-          </NavLink>
-        ))}
+      <div className="mx-auto w-full max-w-md glass border border-border/50 rounded-2xl flex items-center justify-around py-2 px-1 shadow-2xl">
+        {NAV_ITEMS.map((item) => {
+          const active = isActive(item);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              aria-current={active ? "page" : undefined}
+              {...(item.path === "/profile" && doubleTapEnabled ? profilePressProps : {})}
+              className={cn(
+                "flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl transition-all duration-200",
+                active
+                  ? "text-primary bg-primary/10"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <item.icon className="w-5 h-5" />
+              <span className="text-[10px] font-semibold uppercase tracking-wide">{item.label}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <ProfileLongPressMenu
