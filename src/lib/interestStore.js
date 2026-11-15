@@ -77,6 +77,27 @@ export function useEventInterest(eventId) {
   };
 }
 
+// Opening an event counts as interest. It is the same server rule as pressing
+// the pill — one record per account per event — and it stays quiet: no error
+// shown, no click logged, so a card tap never breaks navigation.
+export async function registerInterest(eventId) {
+  if (!eventId || state.mine.has(eventId)) return null;
+  try {
+    const res = await base44.functions.invoke("eventInterest", {
+      action: "register",
+      event_id: eventId,
+      quiet: true,
+    });
+    const data = res.data || {};
+    if (typeof data.count === "number") state.counts[eventId] = data.count;
+    state.mine.add(eventId);
+    emit();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export async function markInterested(eventId) {
   const res = await base44.functions.invoke("eventInterest", {
     action: "register",

@@ -119,25 +119,29 @@ async function register(base44, user, body) {
 
   // Every press is kept as an interaction so the dashboard can tell repeat
   // presses apart from unique people. Bucketed per minute to swallow double taps.
-  try {
-    const bucket = Math.floor(Date.now() / CLICK_DEDUPE_MS);
-    const dedupeKey = `interest_click:${user.id}:${eventId}:${bucket}`;
-    const logged = await base44.asServiceRole.entities.AnalyticsEvent.filter(
-      { dedupe_key: dedupeKey },
-      { limit: 1 }
-    );
-    if (!(logged.items || []).length) {
-      await base44.asServiceRole.entities.AnalyticsEvent.create({
-        action: 'interest_click',
-        user_id: user.id,
-        event_id: eventId,
-        dedupe_key: dedupeKey,
-        is_admin: user.role === 'admin',
-        created_by_id: user.id,
-      });
+  // An event that was merely opened arrives quiet: the count still rises, but the
+  // dashboard's press figure stays a count of deliberate presses.
+  if (!body?.quiet) {
+    try {
+      const bucket = Math.floor(Date.now() / CLICK_DEDUPE_MS);
+      const dedupeKey = `interest_click:${user.id}:${eventId}:${bucket}`;
+      const logged = await base44.asServiceRole.entities.AnalyticsEvent.filter(
+        { dedupe_key: dedupeKey },
+        { limit: 1 }
+      );
+      if (!(logged.items || []).length) {
+        await base44.asServiceRole.entities.AnalyticsEvent.create({
+          action: 'interest_click',
+          user_id: user.id,
+          event_id: eventId,
+          dedupe_key: dedupeKey,
+          is_admin: user.role === 'admin',
+          created_by_id: user.id,
+        });
+      }
+    } catch {
+      /* the interest itself is already saved; the log must not fail the action */
     }
-  } catch {
-    /* the interest itself is already saved; the log must not fail the action */
   }
 
   return Response.json({ interested: true, already, count: await countForEvent(base44, eventId) });

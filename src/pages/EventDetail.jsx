@@ -16,6 +16,7 @@ import EventImage from "@/components/EventImage";
 import EventEntryTerms from "@/components/EventEntryTerms";
 import EventTicketButton from "@/components/EventTicketButton";
 import InterestButton from "@/components/InterestButton";
+import { registerInterest, useEventInterest } from "@/lib/interestStore";
 import EventVenueLegend from "@/components/EventVenueLegend";
 import MapStatusBadge from "@/components/map/MapStatusBadge";
 import { deriveMapStatus } from "@/lib/mapStatus";
@@ -62,6 +63,7 @@ export default function EventDetail() {
   const [goingAs, setGoingAs] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [venue, setVenue] = useState(null);
+  const { count: interestedCount, loaded: interestLoaded } = useEventInterest(event?.id);
 
   useEffect(() => {
     loadData();
@@ -74,6 +76,13 @@ export default function EventDetail() {
     base44.functions
       .invoke("trackActivity", { action: "event_view", event_id: event.id })
       .catch(() => {});
+  }, [event?.id, user?.id]);
+
+  // Opening the event puts this account on its interested list. The server keeps
+  // one record per account per event, so coming back never adds a second one.
+  useEffect(() => {
+    if (!event?.id || !user) return;
+    registerInterest(event.id);
   }, [event?.id, user?.id]);
 
   const loadData = async () => {
@@ -280,9 +289,13 @@ export default function EventDetail() {
         {/* Interest — one account counts once, the number is the server's */}
         <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-card border border-border/50">
           <div className="min-w-0">
-            <p className="text-sm font-medium">Thinking of going?</p>
+            <p className="text-sm font-medium">
+              {interestLoaded
+                ? `${interestedCount} ${interestedCount === 1 ? "person is" : "people are"} interested`
+                : "Interested count"}
+            </p>
             <p className="text-xs text-muted-foreground">
-              Add yourself to this event's interested count.
+              Counted once per account, the moment you open the event.
             </p>
           </div>
           <InterestButton event={event} variant="detail" />
