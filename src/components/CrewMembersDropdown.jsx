@@ -139,6 +139,7 @@ export default function CrewMembersDropdown({ crew, user, avatars = {}, verified
                   {isLeader && mem.created_by_id !== user?.id && (
                     <MemberSafetyMenu
                       member={{ id: mem.created_by_id, name: mem.user_name }}
+                      crewId={crew?.id}
                       onRemove={() => removeMember(mem)}
                     />
                   )}

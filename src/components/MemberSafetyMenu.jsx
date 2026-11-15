@@ -9,8 +9,9 @@ import {
 import ReportUserDialog from "@/components/ReportUserDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { base44 } from "@/api/base44Client";
+import { clearLastKnownMember } from "@/lib/lastKnown";
 
-export default function MemberSafetyMenu({ member, onRemove }) {
+export default function MemberSafetyMenu({ member, crewId, onRemove }) {
   const { toast } = useToast();
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -20,6 +21,9 @@ export default function MemberSafetyMenu({ member, onRemove }) {
         blocked_user_id: member.id,
         blocked_user_name: member.name,
       });
+      // Blocking also drops the spot they last shared on this phone, so they do
+      // not stay reachable through the offline copy.
+      clearLastKnownMember(crewId, member.id);
       toast({
         title: `${member.name} blocked`,
         description: "Their messages in crew chat are hidden from you. Manage blocks in the Safety Center.",

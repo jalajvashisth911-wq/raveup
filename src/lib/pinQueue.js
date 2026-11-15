@@ -7,11 +7,19 @@
 
 const KEY = "raveup:pending-pins";
 
+// A pin queued on a dead connection is only useful for the night it was dropped,
+// so anything older is discarded instead of sitting on the device.
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 function readAll() {
   try {
     const raw = localStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const cutoff = Date.now() - MAX_AGE_MS;
+    return (Array.isArray(parsed) ? parsed : []).filter((entry) => {
+      const time = entry && entry.queued_at ? new Date(entry.queued_at).getTime() : NaN;
+      return Number.isFinite(time) && time >= cutoff;
+    });
   } catch {
     return [];
   }
@@ -45,6 +53,12 @@ export function queuePin(crewId, pin) {
 
 export function dropPendingPin(clientId) {
   writeAll(readAll().filter((entry) => entry.client_id !== clientId));
+}
+
+// Leaving a crew or disbanding it leaves queued pins with nowhere to go.
+export function clearPendingPins(crewId) {
+  if (!crewId) return;
+  writeAll(readAll().filter((entry) => entry.crew_id !== crewId));
 }
 
 export function clientIdOf(pinId) {

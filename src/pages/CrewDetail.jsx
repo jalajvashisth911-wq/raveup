@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
 import CrewChat from "@/components/CrewChat";
 import MemberSafetyMenu from "@/components/MemberSafetyMenu";
+import { clearLastKnown, clearLastKnownMember } from "@/lib/lastKnown";
+import { clearPendingPins } from "@/lib/pinQueue";
 import FriendRequestButton from "@/components/FriendRequestButton";
 import { loadFriendLinks, respondToFriendRequest, sendFriendRequest } from "@/lib/friends";
 import { removeCrewMember } from "@/lib/crewMembers";
@@ -101,6 +103,7 @@ export default function CrewDetail() {
   const handleRemoveMember = async (mem) => {
     try {
       await removeCrewMember({ crew, membership: mem, memberUserId: mem.created_by_id });
+      clearLastKnownMember(crew.id, mem.created_by_id);
       toast({ title: `${mem.user_name || "Member"} removed` });
       loadData();
     } catch (e) {
@@ -169,6 +172,8 @@ export default function CrewDetail() {
       // The server drops the membership, the position they were sharing and their id
       // in the crew in one step, so the crew cannot keep following someone who left.
       await base44.functions.invoke("crewMembership", { action: "leave", crew_id: crew.id });
+      clearLastKnown(crew.id);
+      clearPendingPins(crew.id);
       toast({ title: "You left the crew" });
       navigate("/crew");
     } catch (e) {
@@ -179,6 +184,8 @@ export default function CrewDetail() {
   const handleDisband = async () => {
     try {
       await base44.functions.invoke("crewMembership", { action: "disband", crew_id: crew.id });
+      clearLastKnown(crew.id);
+      clearPendingPins(crew.id);
       toast({ title: "Crew disbanded" });
       navigate("/crew");
     } catch (e) {
@@ -293,6 +300,7 @@ export default function CrewDetail() {
                   {mem.created_by_id !== user?.id && (
                     <MemberSafetyMenu
                       member={{ id: mem.created_by_id, name: mem.user_name }}
+                      crewId={crew.id}
                       onRemove={isLeader ? () => handleRemoveMember(mem) : undefined}
                     />
                   )}
