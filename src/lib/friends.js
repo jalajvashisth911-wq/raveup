@@ -53,6 +53,14 @@ export async function sendFriendRequest({ member, crew }) {
   return data.request;
 }
 
+// Answered on the server so the person who asked is notified from a verified
+// event, and so only the person who was asked can accept or decline.
 export async function respondToFriendRequest(requestId, status) {
-  return base44.entities.FriendRequest.update(requestId, { status });
+  const { data } = await base44.functions.invoke("friendRequests", {
+    action: "respond",
+    request_id: requestId,
+    status,
+  });
+  if (data?.error) throw new Error(data.error);
+  return data.request;
 }

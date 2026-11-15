@@ -5,6 +5,7 @@ import AppTopBar from "@/components/AppTopBar";
 import TermsGate from "@/components/TermsGate";
 import { base44 } from "@/api/base44Client";
 import { clearPendingPhone, getPendingPhone } from "@/lib/onboarding";
+import NotificationAlerts from "@/components/notifications/NotificationAlerts";
 
 export default function AppLayout() {
   // A number left at the welcome gate rides along until the person is signed in,
@@ -32,6 +33,7 @@ export default function AppLayout() {
         </div>
       </main>
       <BottomNav />
+      <NotificationAlerts />
     </div>
   );
 }

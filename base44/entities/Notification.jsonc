@@ -1,0 +1,120 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "The person this notification belongs to. Written by the server from a verified backend event, never taken from the browser, so a notification can only reach the account it was created for."
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "crew_request",
+        "crew_request_answered",
+        "crew_member",
+        "crew_message",
+        "friend_request",
+        "friend_accepted",
+        "event_update",
+        "event_cancelled",
+        "event_postponed",
+        "system"
+      ],
+      "enumColors": [
+        "purple",
+        "green",
+        "blue",
+        "purple",
+        "pink",
+        "green",
+        "yellow",
+        "red",
+        "red",
+        "gray"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string",
+      "description": "One short line, safe to show on a lock screen. Chat content is never copied here: a message notification names the crew and the sender only."
+    },
+    "link": {
+      "type": "string",
+      "description": "In-app path the notification opens, e.g. /crew/<id> or /events/<id>."
+    },
+    "crew_id": {
+      "type": "string"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "actor_id": {
+      "type": "string",
+      "description": "The person whose action caused it, when there is one. A member never gets a notification for their own action."
+    },
+    "actor_name": {
+      "type": "string"
+    },
+    "actor_avatar": {
+      "type": "string"
+    },
+    "dedupe_key": {
+      "type": "string",
+      "description": "Built by the server from the event that caused it, so a duplicated backend event or an overlapping job can never create the same notification twice."
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "user_id",
+    "type",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

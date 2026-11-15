@@ -8,6 +8,7 @@ import { respondToFriendRequest } from "@/lib/friends";
 import UserAvatar from "@/components/UserAvatar";
 import ReleaseNotice from "@/components/ReleaseNotice";
 import CrewRequestList from "@/components/notifications/CrewRequestList";
+import NotificationList, { NotificationCentreActions } from "@/components/notifications/NotificationList";
 import { loadCrewRequests, respondToCrewRequest } from "@/lib/crewRequests";
 import { latestRelease, isLatestReleaseUnseen, markReleaseSeen } from "@/lib/appReleases";
 import { format } from "date-fns";
@@ -22,6 +23,8 @@ export default function NotificationBell() {
   const [crewRequests, setCrewRequests] = useState([]);
   const [events, setEvents] = useState([]);
   const [busyId, setBusyId] = useState(null);
+  // The durable feed: records the server created for this person from verified events.
+  const [feed, setFeed] = useState([]);
   const [showRelease, setShowRelease] = useState(() => isLatestReleaseUnseen());
   // Read state lives in the database, so it is the same on every device.
   const [readKeys, setReadKeys] = useState([]);
@@ -34,7 +37,7 @@ export default function NotificationBell() {
     let alive = true;
 
     const load = async () => {
-      const [req, crewReq, ev, reads] = await Promise.all([
+      const [req, crewReq, ev, reads, notes] = await Promise.all([
         base44.entities.FriendRequest.filter(
           { recipient_id: user.id, status: "pending" },
           { sort: "-created_date", limit: 10 }
@@ -45,11 +48,16 @@ export default function NotificationBell() {
           { sort: "-created_date", limit: 4 }
         ),
         base44.entities.NotificationRead.list({ limit: 1 }),
+        base44.entities.Notification.filter(
+          { user_id: user.id },
+          { sort: "-created_date", limit: 20 }
+        ),
       ]);
       if (!alive) return;
       setRequests(req.items || []);
       setCrewRequests(crewReq || []);
       setEvents(ev.items || []);
+      setFeed(notes.items || []);
       const record = (reads.items || [])[0];
       setReadRecordId(record?.id || null);
       setReadKeys(Array.isArray(record?.keys) ? record.keys : []);
@@ -112,11 +120,19 @@ export default function NotificationBell() {
       toast({ title: "New event just dropped", description: ev.title });
     });
 
+    const unsubFeed = base44.entities.Notification.subscribe((event) => {
+      if (event.type !== "create") return;
+      const note = event.data;
+      if (!note || note.user_id !== user.id) return;
+      setFeed((prev) => (prev.some((n) => n.id === note.id) ? prev : [note, ...prev].slice(0, 20)));
+    });
+
     return () => {
       alive = false;
       unsubRequests();
       unsubCrew();
       unsubEvents();
+      unsubFeed();
     };
   }, [user?.id]);
 
@@ -154,6 +170,26 @@ export default function NotificationBell() {
       ...crewRequests.map((mem) => `cr:${mem.id}`),
       ...events.map((ev) => `ev:${ev.id}`),
     ]);
+  };
+
+  const markFeedRead = () => {
+    setFeed((prev) => prev.map((note) => ({ ...note, read: true })));
+    base44.entities.Notification.updateMany(
+      { user_id: user.id, read: false },
+      { $set: { read: true } }
+    ).catch(() => {});
+  };
+
+  const openNote = (note) => {
+    setOpen(false);
+    if (note?.read) return;
+    setFeed((prev) => prev.map((n) => (n.id === note.id ? { ...n, read: true } : n)));
+    base44.entities.Notification.update(note.id, { read: true }).catch(() => {});
+  };
+
+  const clearFeed = () => {
+    setFeed([]);
+    base44.entities.Notification.deleteMany({ user_id: user.id }).catch(() => {});
   };
 
   const respond = async (req, status) => {
@@ -198,6 +234,7 @@ export default function NotificationBell() {
   };
 
   const unreadCount =
+    feed.filter((note) => !note.read).length +
     requests.filter((req) => !readKeys.includes(`fr:${req.id}`)).length +
     crewRequests.filter((mem) => !readKeys.includes(`cr:${mem.id}`)).length +
     events.filter((ev) => !readKeys.includes(`ev:${ev.id}`)).length +
@@ -243,6 +280,12 @@ export default function NotificationBell() {
             </div>
 
             <div className="max-h-[60vh] overflow-y-auto">
+              <NotificationCentreActions
+                hasUnread={feed.some((note) => !note.read)}
+                onMarkAllRead={markFeedRead}
+                onClear={clearFeed}
+              />
+              <NotificationList items={feed} onOpen={openNote} />
               {showRelease && (
                 <ReleaseNotice
                   release={latestRelease()}

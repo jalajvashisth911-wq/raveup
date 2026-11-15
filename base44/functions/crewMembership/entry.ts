@@ -12,6 +12,7 @@ import {
   isCrewMember,
   memberIdsOf,
 } from '../../shared/crewAccess.ts';
+import { notifyUsers } from '../../shared/notifications.ts';
 
 // Every crew membership change, server side.
 //
@@ -91,6 +92,20 @@ export default async function (req) {
         user_id: userId,
         created_by_id: userId,
       });
+
+      // The leader is told from here, where the request was just recorded.
+      await notifyUsers(base44, {
+        recipients: [crew.leader_id],
+        type: 'crew_request',
+        title: 'New crew request',
+        body: `${displayName(user)} wants to join ${crew.name}`,
+        link: `/crew/${crew.id}`,
+        crew_id: crew.id,
+        event_id: crew.event_id || '',
+        actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+        dedupe_key: `crew-request:${membership.id}`,
+      });
+
       return Response.json({ membership });
     }
 
@@ -183,6 +198,17 @@ export default async function (req) {
         const declined = await base44.asServiceRole.entities.CrewMembership.update(membership.id, {
           status: 'declined',
         });
+        await notifyUsers(base44, {
+          recipients: [membership.user_id || membership.created_by_id],
+          type: 'crew_request_answered',
+          title: `Request declined`,
+          body: `${crew.name} can't take you this time`,
+          link: '/crew',
+          crew_id: crew.id,
+          event_id: crew.event_id || '',
+          actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+          dedupe_key: `crew-declined:${membership.id}`,
+        });
         return Response.json({ membership: declined });
       }
 
@@ -205,6 +231,29 @@ export default async function (req) {
         text: `${String(membership.user_name || 'A new member').slice(0, 60)} joined the crew! 🎉`,
         members: ids,
       });
+      // Two audiences: the person who was accepted, and the rest of the crew.
+      await notifyUsers(base44, {
+        recipients: [applicant],
+        type: 'crew_request_answered',
+        title: `You're in: ${crew.name}`,
+        body: `${displayName(user)} accepted your request`,
+        link: `/crew/${crew.id}`,
+        crew_id: crew.id,
+        event_id: crew.event_id || '',
+        actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+        dedupe_key: `crew-accepted:${membership.id}`,
+      });
+      await notifyUsers(base44, {
+        recipients: ids,
+        type: 'crew_member',
+        title: 'New crew member',
+        body: `${membership.user_name || 'Someone'} joined ${crew.name}`,
+        link: `/crew/${crew.id}`,
+        crew_id: crew.id,
+        event_id: crew.event_id || '',
+        actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+        dedupe_key: `crew-joined:${membership.id}`,
+      });
       return Response.json({ membership: accepted, crew: { ...crew, ...patch } });
     }
 
@@ -221,6 +270,17 @@ export default async function (req) {
         crew,
         userId,
         name: mine.user_name || displayName(user),
+      });
+      await notifyUsers(base44, {
+        recipients: [crew.leader_id],
+        type: 'crew_member',
+        title: 'Someone left your crew',
+        body: `${mine.user_name || displayName(user)} left ${crew.name}`,
+        link: `/crew/${crew.id}`,
+        crew_id: crew.id,
+        event_id: crew.event_id || '',
+        actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+        dedupe_key: `crew-left:${crew.id}:${userId}:${new Date().toISOString().slice(0, 10)}`,
       });
       return Response.json({ left: true, member_ids: nextIds });
     }
@@ -242,6 +302,17 @@ export default async function (req) {
       );
       const name = ((target.items || [])[0] || {}).user_name || 'A member';
       const nextIds = await dropMemberAccess(base44, { crew, userId: targetId, name });
+      await notifyUsers(base44, {
+        recipients: [targetId],
+        type: 'crew_member',
+        title: `Removed from ${crew.name}`,
+        body: `${displayName(user)} removed you from the crew`,
+        link: '/crew',
+        crew_id: crew.id,
+        event_id: crew.event_id || '',
+        actor: { id: userId, name: displayName(user), avatar: characterOf(user) },
+        dedupe_key: `crew-removed:${crew.id}:${targetId}:${new Date().toISOString().slice(0, 10)}`,
+      });
       return Response.json({ removed: true, member_ids: nextIds });
     }
 

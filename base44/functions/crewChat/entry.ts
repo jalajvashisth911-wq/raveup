@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { characterOf, displayName, getCrew, isChatClosed, isCrewMember, memberIdsOf } from '../../shared/crewAccess.ts';
+import { notifyUsers } from '../../shared/notifications.ts';
 
 // The only way a crew chat message is created.
 //
@@ -91,6 +92,23 @@ export default async function (req) {
       members,
       user_id: user.id,
       created_by_id: user.id,
+    });
+
+    // The rest of the crew is told, from the member list this function just read.
+    // The body names the sender only: chat content never leaves the crew, so a
+    // lock screen cannot show a message before it is opened. One notification per
+    // crew per ten minutes keeps a fast chat from flooding the bell.
+    const window = new Date().toISOString().slice(0, 15);
+    await notifyUsers(base44, {
+      recipients: members,
+      type: 'crew_message',
+      title: crew.name || 'Crew chat',
+      body: type === 'image' ? `${displayName(user)} shared a photo` : `${displayName(user)} sent a message`,
+      link: `/crew/${crew.id}`,
+      crew_id: crew.id,
+      event_id: crew.event_id || '',
+      actor: { id: user.id, name: displayName(user), avatar: characterOf(user) },
+      dedupe_key: `crew-message:${crew.id}:${window}`,
     });
 
     return Response.json({ message });

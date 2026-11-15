@@ -65,6 +65,41 @@
     "suspended_until": {
       "type": "string",
       "format": "date-time"
+    },
+    "notify_push": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this member wants push notifications on their phone. Delivery itself also needs the installed mobile app, so the preference is stored now and honoured by the sender."
+    },
+    "notify_sound": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether a short alert sound plays when a notification arrives while the app is open."
+    },
+    "notify_crew_requests": {
+      "type": "boolean",
+      "default": true,
+      "description": "Crew join requests, their answers, and members joining or leaving a crew."
+    },
+    "notify_crew_messages": {
+      "type": "boolean",
+      "default": true,
+      "description": "New messages in the chats of crews this member is in."
+    },
+    "notify_friends": {
+      "type": "boolean",
+      "default": true,
+      "description": "Friend requests and accepted requests."
+    },
+    "notify_events": {
+      "type": "boolean",
+      "default": true,
+      "description": "Important updates, cancellations and postponements for events this member showed interest in."
+    },
+    "notify_system": {
+      "type": "boolean",
+      "default": true,
+      "description": "Account, security and RAVEUP announcement notifications."
     }
   },
   "required": [

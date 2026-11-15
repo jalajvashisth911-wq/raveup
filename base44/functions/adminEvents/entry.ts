@@ -226,6 +226,48 @@ export default async function (req) {
         ? await base44.asServiceRole.entities.Event.update(id, { ...base, source_verified_at: new Date().toISOString() })
         : await base44.asServiceRole.entities.Event.create({ ...base, publication_status: 'draft' });
 
+      // People who showed interest in this event hear about a change that matters:
+      // a cancellation, a postponement, or a moved date or venue. The recipients
+      // come from their own interest records, never from the request body.
+      const cancelled = saved.status === 'cancelled' && existing?.status !== 'cancelled';
+      const postponed = saved.status === 'postponed' && existing?.status !== 'postponed';
+      const detailsChanged =
+        !!existing &&
+        saved.publication_status === 'published' &&
+        (str(existing.date) !== str(saved.date) || str(existing.venue) !== str(saved.venue));
+
+      if (cancelled || postponed || detailsChanged) {
+        const interested = await base44.asServiceRole.entities.EventInterest.filter(
+          { event_id: saved.id },
+          { limit: 500 }
+        );
+        const recipients = [
+          ...new Set((interested.items || []).map((row: any) => row.user_id).filter(Boolean)),
+        ] as string[];
+        if (recipients.length) {
+          const type = cancelled ? 'event_cancelled' : postponed ? 'event_postponed' : 'event_update';
+          await notifyUsers(base44, {
+            recipients,
+            type,
+            title: cancelled
+              ? `${saved.title} is cancelled`
+              : postponed
+              ? `${saved.title} is postponed`
+              : `${saved.title} has changed`,
+            body:
+              detailsChanged && !cancelled && !postponed
+                ? `Now ${saved.venue || 'the same venue'} · ${
+                    saved.date ? new Date(saved.date).toDateString() : 'date to come'
+                  }`
+                : 'An event you were interested in',
+            link: `/events/${saved.id}`,
+            event_id: saved.id,
+            actor: { id: user.id, name: user.display_name || user.full_name || 'RAVEUP' },
+            dedupe_key: `event-change:${saved.id}:${type}:${str(saved.date)}`,
+          });
+        }
+      }
+
       const verdict = evaluateEventEligibility(saved, new Date().toISOString());
       return Response.json({
         event: saved,

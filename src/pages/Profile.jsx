@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff, FileText } from "lucide-react";
+import { LogOut, Shield, ShieldCheck, BadgeCheck, MessageSquareWarning, Trash2, Eye, EyeOff, FileText, BellRing } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +28,7 @@ import FriendsPanel from "@/components/FriendsPanel";
 import InviteRaversCard from "@/components/profile/InviteRaversCard";
 import AvatarPickerDialog from "@/components/avatar/AvatarPickerDialog";
 import ProfileHeaderMenu from "@/components/profile/ProfileHeaderMenu";
+import NotificationSettings from "@/components/profile/NotificationSettings";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/lib/AuthContext";
@@ -47,6 +48,7 @@ export default function Profile() {
   const [sendingAppeal, setSendingAppeal] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [pic, setPic] = useState(null);
   const [picLoading, setPicLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -327,6 +329,17 @@ export default function Profile() {
       </div>
 
       <div className="space-y-2 mt-4">
+        <button
+          type="button"
+          onClick={() => setNotifOpen(true)}
+          className="w-full flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors text-left"
+        >
+          <BellRing className="w-5 h-5 text-primary shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Notifications</p>
+            <p className="text-xs text-muted-foreground">Push, sounds and what reaches you</p>
+          </div>
+        </button>
         <Link
           to="/safety"
           className="flex items-center gap-3 p-4 rounded-2xl bg-card border border-border/50 hover:border-border transition-colors"
@@ -432,6 +445,8 @@ export default function Profile() {
       </AlertDialog>
 
       <AvatarPickerDialog open={avatarOpen} onOpenChange={setAvatarOpen} />
+
+      <NotificationSettings open={notifOpen} onOpenChange={setNotifOpen} />
 
       <Dialog open={appealOpen} onOpenChange={setAppealOpen}>
         <DialogContent className="max-w-md">
