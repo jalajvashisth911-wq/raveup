@@ -7,6 +7,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { respondToFriendRequest } from "@/lib/friends";
 import UserAvatar from "@/components/UserAvatar";
 import ReleaseNotice from "@/components/ReleaseNotice";
+import CrewRequestList from "@/components/notifications/CrewRequestList";
+import { loadCrewRequests, respondToCrewRequest } from "@/lib/crewRequests";
 import { latestRelease, isLatestReleaseUnseen, markReleaseSeen } from "@/lib/appReleases";
 import { format } from "date-fns";
 
@@ -17,6 +19,7 @@ export default function NotificationBell() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState([]);
+  const [crewRequests, setCrewRequests] = useState([]);
   const [events, setEvents] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [showRelease, setShowRelease] = useState(() => isLatestReleaseUnseen());
@@ -31,11 +34,12 @@ export default function NotificationBell() {
     let alive = true;
 
     const load = async () => {
-      const [req, ev, reads] = await Promise.all([
+      const [req, crewReq, ev, reads] = await Promise.all([
         base44.entities.FriendRequest.filter(
           { recipient_id: user.id, status: "pending" },
           { sort: "-created_date", limit: 10 }
         ),
+        loadCrewRequests(user.id),
         base44.entities.Event.filter(
           { publication_status: "published", date: { $gte: new Date().toISOString() } },
           { sort: "-created_date", limit: 4 }
@@ -44,6 +48,7 @@ export default function NotificationBell() {
       ]);
       if (!alive) return;
       setRequests(req.items || []);
+      setCrewRequests(crewReq || []);
       setEvents(ev.items || []);
       const record = (reads.items || [])[0];
       setReadRecordId(record?.id || null);
@@ -84,6 +89,21 @@ export default function NotificationBell() {
       });
     });
 
+    // Join requests for crews this person leads, answered straight from the bell.
+    const unsubCrew = base44.entities.CrewMembership.subscribe((event) => {
+      const mem = event.data;
+      if (!mem || mem.crew_leader_id !== user.id) return;
+      if (event.type === "create") {
+        if (mem.status !== "pending") return;
+        setCrewRequests((prev) => (prev.some((m) => m.id === mem.id) ? prev : [mem, ...prev]));
+        return;
+      }
+      // Answered here or on the crew page: either way it leaves the list.
+      if (event.type === "delete" || mem.status !== "pending") {
+        setCrewRequests((prev) => prev.filter((m) => m.id !== mem.id));
+      }
+    });
+
     const unsubEvents = base44.entities.Event.subscribe((event) => {
       if (event.type !== "create") return;
       const ev = event.data;
@@ -95,6 +115,7 @@ export default function NotificationBell() {
     return () => {
       alive = false;
       unsubRequests();
+      unsubCrew();
       unsubEvents();
     };
   }, [user?.id]);
@@ -130,6 +151,7 @@ export default function NotificationBell() {
     setOpen(true);
     markRead([
       ...requests.map((req) => `fr:${req.id}`),
+      ...crewRequests.map((mem) => `cr:${mem.id}`),
       ...events.map((ev) => `ev:${ev.id}`),
     ]);
   };
@@ -152,8 +174,32 @@ export default function NotificationBell() {
     }
   };
 
+  const respondCrew = async (mem, status) => {
+    setBusyId(mem.id);
+    try {
+      await respondToCrewRequest(mem.id, status);
+      setCrewRequests((prev) => prev.filter((m) => m.id !== mem.id));
+      if (status === "accepted") {
+        toast({
+          title: `${mem.user_name || "They"} joined ${mem.crew_name || "your crew"}`,
+          description: "They can see the plan and post in the crew chat now.",
+        });
+      }
+    } catch (e) {
+      toast({
+        title: "Could not answer that request",
+        description:
+          e?.response?.data?.error || "Please try again from the crew page.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const unreadCount =
     requests.filter((req) => !readKeys.includes(`fr:${req.id}`)).length +
+    crewRequests.filter((mem) => !readKeys.includes(`cr:${mem.id}`)).length +
     events.filter((ev) => !readKeys.includes(`ev:${ev.id}`)).length +
     (showRelease ? 1 : 0);
 
@@ -206,6 +252,13 @@ export default function NotificationBell() {
                   }}
                 />
               )}
+              <CrewRequestList
+                requests={crewRequests}
+                readKeys={readKeys}
+                busyId={busyId}
+                onRespond={respondCrew}
+              />
+
               <div className="px-4 pt-3 pb-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Friend requests
