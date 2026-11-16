@@ -11,13 +11,17 @@ import CompassStatusChip from "@/components/compass/CompassStatusChip";
 // no internet. Heading comes straight from useDeviceHeading. A device that needs
 // motion permission is asked once, the grant is remembered, and a device with no
 // sensor — or a refused one — is told so instead of being shown a fake heading.
-export default function StandaloneCompass({ onClose }) {
+//
+// Two shapes, one compass: `embedded` fills a page (the BUDDY tab), otherwise it
+// opens as a full-screen overlay with a Back button when `onClose` is given.
+export default function StandaloneCompass({ onClose, embedded = false }) {
   const { heading, accuracy, permission, supported, requestAccess } = useDeviceHeading({ active: true });
 
   const live = Number.isFinite(heading);
 
-  // Full screen: the page behind must not scroll, and Escape backs out on a laptop.
+  // Overlay only: the page behind must not scroll, and Escape backs out on a laptop.
   useEffect(() => {
+    if (!onClose) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event) => {
@@ -42,22 +46,35 @@ export default function StandaloneCompass({ onClose }) {
       : { tone: "warn", label: "Compass…" };
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-background">
-      <div className="pointer-events-none absolute inset-0 gradient-hero opacity-90" />
+    <div
+      className={
+        embedded
+          ? "relative flex flex-col px-3 pt-6 pb-6 min-h-[calc(100dvh-9rem)]"
+          : "fixed inset-0 z-[100] flex flex-col bg-background"
+      }
+    >
+      {!embedded && <div className="pointer-events-none absolute inset-0 gradient-hero opacity-90" />}
 
-      <header className="relative flex items-center justify-between gap-2 px-3 pt-3 pb-1">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex items-center gap-1 rounded-xl border border-border/60 bg-secondary/70 px-2.5 py-2 text-sm font-medium text-foreground"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back
-        </button>
+      <header className="relative flex items-center justify-between gap-2 px-1 pt-1 pb-2">
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1 rounded-xl border border-border/60 bg-secondary/70 px-2.5 py-2 text-sm font-medium text-foreground"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Back
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Compass className="w-6 h-6 text-primary" />
+            <h1 className="font-heading text-2xl font-bold">Compass</h1>
+          </div>
+        )}
         <CompassStatusChip tone={sensorChip.tone}>{sensorChip.label}</CompassStatusChip>
       </header>
 
-      <main className="relative flex-1 overflow-y-auto px-4 pb-8 flex flex-col items-center gap-4">
+      <main className="relative flex-1 overflow-y-auto px-1 pb-8 flex flex-col items-center gap-4">
         <div className="w-full pt-1">
           <CompassRose heading={heading} />
         </div>
