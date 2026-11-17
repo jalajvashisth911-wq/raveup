@@ -1,5 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { characterOf, displayName, getCrew, isChatClosed, isCrewMember, memberIdsOf } from '../../shared/crewAccess.ts';
+import {
+  activeSuspension,
+  characterOf,
+  displayName,
+  getCrew,
+  isChatClosed,
+  isCrewMember,
+  memberIdsOf,
+} from '../../shared/crewAccess.ts';
 import { notifyUsers } from '../../shared/notifications.ts';
 
 // The only way a crew chat message is created.
@@ -27,6 +35,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) return fail('Unauthorized', 401);
+
+    // A suspension or ban on file stops posting here on the server, so staying in a
+    // crew you already belong to is not a way around it.
+    if (await activeSuspension(base44, user.id)) {
+      return fail('Your account is suspended, so you cannot post in crew chat right now', 403);
+    }
 
     const isUpload = String(req.headers.get('content-type') || '').includes('multipart/form-data');
 

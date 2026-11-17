@@ -27,10 +27,66 @@ async function removeCrew(base44, crew) {
   return { id: crew.id, name: crew.name, event_title: crew.event_title, failed_parts: failed };
 }
 
+// Messages left behind by a crew that no longer exists. A crew's chat is deleted with
+// it, but a run that could not clear one part used to leave its messages orphaned for
+// good. This sweeps only records whose crew is confirmed gone: anything that belongs to
+// a crew that still exists, and anything without a crew id, is left untouched.
+const CREW_PAGE = 500;
+const MESSAGE_PAGE = 200;
+const MAX_MESSAGE_SCAN = 2000;
+
+async function existingCrewIds(base44) {
+  const ids = new Set();
+  let cursor;
+  for (let page = 0; page < 20; page++) {
+    const res = await base44.asServiceRole.entities.Crew.filter({}, { limit: CREW_PAGE, cursor });
+    (res.items || []).forEach((crew) => {
+      if (crew && crew.id) ids.add(crew.id);
+    });
+    if (!res.has_more || !res.next_cursor) break;
+    cursor = res.next_cursor;
+  }
+  return ids;
+}
+
+async function sweepOrphanMessages(base44, crewIds, dryRun) {
+  const orphans = [];
+  let scanned = 0;
+  let cursor;
+  for (let page = 0; page < 25 && scanned < MAX_MESSAGE_SCAN; page++) {
+    const res = await base44.asServiceRole.entities.ChatMessage.filter(
+      {},
+      { limit: MESSAGE_PAGE, cursor, sort: 'created_date' }
+    );
+    const items = res.items || [];
+    if (!items.length) break;
+    scanned += items.length;
+    for (const message of items) {
+      if (message && message.id && message.crew_id && !crewIds.has(message.crew_id)) {
+        orphans.push(message.id);
+      }
+    }
+    if (!res.has_more || !res.next_cursor) break;
+    cursor = res.next_cursor;
+  }
+
+  if (!orphans.length) return { scanned, found: 0, deleted: 0 };
+  if (dryRun) return { scanned, found: orphans.length, deleted: 0 };
+
+  let deleted = 0;
+  for (let i = 0; i < orphans.length; i += 100) {
+    const res = await base44.asServiceRole.entities.ChatMessage.deleteMany({
+      id: { $in: orphans.slice(i, i + 100) },
+    }).catch(() => null);
+    deleted += res?.deleted ?? 0;
+  }
+  return { scanned, found: orphans.length, deleted };
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
@@ -61,12 +117,15 @@ export default async function (req) {
     }
 
     if (dryRun) {
+      const orphaned = await sweepOrphanMessages(base44, await existingCrewIds(base44), true);
       return Response.json({
         dry_run: true,
         hours_after_event: hoursAfter,
         crews_scanned: crews.length,
         due_now: due.length,
         skipped_without_date: withoutDate,
+        orphan_messages_scanned: orphaned.scanned,
+        orphan_messages_found: orphaned.found,
         crews: due.map(({ crew, endedAt }) => ({
           id: crew.id,
           name: crew.name,
@@ -94,12 +153,17 @@ export default async function (req) {
       });
     }
 
+    // Last: any chat left pointing at a crew that no longer exists.
+    const orphaned = await sweepOrphanMessages(base44, await existingCrewIds(base44), false);
+
     return Response.json({
       ok: true,
       hours_after_event: hoursAfter,
       crews_scanned: crews.length,
       crews_deleted: removed.length,
       skipped_without_date: withoutDate,
+      orphan_messages_scanned: orphaned.scanned,
+      orphan_messages_deleted: orphaned.deleted,
       deleted: removed.map((r) => ({ id: r.id, name: r.name, event_title: r.event_title })),
       problems,
     });

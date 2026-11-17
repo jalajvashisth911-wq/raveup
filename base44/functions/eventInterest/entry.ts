@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { activeSuspension } from '../../shared/crewAccess.ts';
 
 // Event interest, server side.
 //
@@ -157,7 +158,13 @@ export default async function (req) {
     const action = String(body?.action || 'summary');
 
     if (action === 'summary') return summary(base44, user, body);
-    if (action === 'register') return register(base44, user, body);
+    if (action === 'register') {
+      // Showing interest is a write, and a suspension or ban on file closes it.
+      if (await activeSuspension(base44, user.id)) {
+        return fail('Your account is suspended, so you cannot show interest in events right now', 403);
+      }
+      return register(base44, user, body);
+    }
     return fail('Unknown action', 400);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

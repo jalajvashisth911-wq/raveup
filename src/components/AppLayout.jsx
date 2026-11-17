@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import BottomNav from "@/components/BottomNav";
 import AppTopBar from "@/components/AppTopBar";
 import TermsGate from "@/components/TermsGate";
+import SuspensionGate from "@/components/SuspensionGate";
 import RouteTransition from "@/components/RouteTransition";
 import { base44 } from "@/api/base44Client";
 import { clearPendingPhone, getPendingPhone } from "@/lib/onboarding";
@@ -28,11 +29,13 @@ export default function AppLayout() {
       <AppTopBar />
       <main className="min-h-screen pb-24">
         <div className="mx-auto w-full max-w-3xl overflow-x-hidden">
-          <TermsGate>
-            <RouteTransition>
-              <Outlet />
-            </RouteTransition>
-          </TermsGate>
+          <SuspensionGate>
+            <TermsGate>
+              <RouteTransition>
+                <Outlet />
+              </RouteTransition>
+            </TermsGate>
+          </SuspensionGate>
         </div>
       </main>
       <BottomNav />

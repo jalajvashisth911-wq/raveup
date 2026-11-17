@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { characterOf, displayName } from '../../shared/crewAccess.ts';
+import { activeSuspension, characterOf, displayName } from '../../shared/crewAccess.ts';
 import { notifyUsers } from '../../shared/notifications.ts';
 
 // Friend requests, server side.
@@ -14,6 +14,15 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const action = typeof body?.action === 'string' ? body.action : 'send';
+
+    // New outreach is closed while a suspension or ban is on file. Answering a request
+    // someone already sent you stays available.
+    if (action !== 'respond' && (await activeSuspension(base44, user.id))) {
+      return Response.json(
+        { error: 'Your account is suspended, so you cannot send friend requests right now' },
+        { status: 403 }
+      );
+    }
 
     // Answering is a backend decision too: only the person who was asked can
     // accept or decline, and the other side is told from here rather than by the

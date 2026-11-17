@@ -1,5 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { characterOf, displayName, getCrew, isCrewMember, memberIdsOf } from '../../shared/crewAccess.ts';
+import {
+  activeSuspension,
+  characterOf,
+  displayName,
+  getCrew,
+  isCrewMember,
+  memberIdsOf,
+} from '../../shared/crewAccess.ts';
 
 // Crew map writes: meet-up pins and shared positions.
 //
@@ -43,6 +50,16 @@ export default async function (req) {
 
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || '');
+
+    // Anything that puts something new on the crew map is refused while a suspension
+    // or ban is on file, even for someone still inside the crew. Deleting your own pin
+    // and stopping your own location sharing stay open, so you can still go private.
+    if (['add_pin', 'update_pin', 'share_location'].includes(action)) {
+      if (await activeSuspension(base44, user.id)) {
+        return fail('Your account is suspended, so you cannot change the crew map right now', 403);
+      }
+    }
+
     const crew = await getCrew(base44, String(body?.crew_id || ''));
     if (!crew) return fail('Crew not found', 404);
     const isAdmin = user.role === 'admin';
