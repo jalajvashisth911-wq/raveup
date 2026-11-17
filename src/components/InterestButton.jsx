@@ -36,7 +36,7 @@ export default function InterestButton({ event, variant = "card", className }) {
   const size =
     variant === "detail"
       ? "h-11 px-4 text-sm gap-2"
-      : "h-7 px-2.5 text-[11px] gap-1.5";
+      : "min-h-[44px] min-w-[44px] px-3 text-xs gap-1.5";
 
   const shared = cn(
     "inline-flex items-center justify-center rounded-full font-semibold shrink-0 border",
@@ -51,13 +51,13 @@ export default function InterestButton({ event, variant = "card", className }) {
   const inner = (
     <>
       {busy ? (
-        <Loader2 className={cn("animate-spin", variant === "detail" ? "w-4 h-4" : "w-3 h-3")} />
+        <Loader2 className={cn("animate-spin", variant === "detail" ? "w-4 h-4" : "w-3.5 h-3.5")} />
       ) : interested ? (
-        <Check className={variant === "detail" ? "w-4 h-4" : "w-3 h-3"} />
+        <Check className={variant === "detail" ? "w-4 h-4" : "w-3.5 h-3.5"} />
       ) : (
         <Flame
           className={cn(
-            variant === "detail" ? "w-4 h-4" : "w-3 h-3",
+            variant === "detail" ? "w-4 h-4" : "w-3.5 h-3.5",
             trending ? "text-primary" : "text-muted-foreground"
           )}
         />

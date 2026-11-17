@@ -1,7 +1,9 @@
 import { UserPlus, Check, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const CHIP = "flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium shrink-0";
+// 44px tall so the chip is a real thumb target, and 12px so the label stays legible.
+const CHIP =
+  "flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-3 rounded-lg text-xs font-medium shrink-0";
 
 // One small control per crew member: ask to stay friends, accept a request they
 // already sent, or show the state so nobody asks twice.

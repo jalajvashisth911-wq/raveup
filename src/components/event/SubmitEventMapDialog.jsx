@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Loader2, Upload, Send, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,13 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import FilterDrawer from "@/components/FilterDrawer";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
@@ -61,6 +55,8 @@ export default function SubmitEventMapDialog({
   onSubmitted,
 }) {
   const { user } = useAuth();
+  // The event picker opens a bottom sheet inside this dialog so its taps land.
+  const contentRef = useRef(null);
   const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState("");
   const [form, setForm] = useState(EMPTY);
@@ -139,7 +135,7 @@ export default function SubmitEventMapDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent ref={contentRef} className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading">
             {adminMode ? "Attach a map by hand" : "Submit the official map"}
@@ -170,18 +166,16 @@ export default function SubmitEventMapDialog({
           <div className="space-y-3">
             {adminMode && !fixedEvent && (
               <Field label="Event">
-                <Select value={eventId} onValueChange={setEventId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose the event this map belongs to" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {events.map((item) => (
-                      <SelectItem key={item.id} value={item.id}>
-                        {item.title} · {item.venue}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FilterDrawer
+                  label="Event"
+                  value={eventId}
+                  onChange={setEventId}
+                  containerRef={contentRef}
+                  options={events.map((item) => ({
+                    value: item.id,
+                    label: `${item.title} · ${item.venue}`,
+                  }))}
+                />
               </Field>
             )}
 

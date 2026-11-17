@@ -248,7 +248,7 @@ export default function NotificationBell() {
           ref={triggerRef}
           onClick={() => (open ? setOpen(false) : openPanel())}
           aria-label="Notifications"
-          className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+          className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
         >
           <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
@@ -262,9 +262,9 @@ export default function NotificationBell() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close notifications"
-            className="p-1.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -303,7 +303,7 @@ export default function NotificationBell() {
               />
 
               <div className="px-4 pt-3 pb-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Friend requests
                 </p>
               </div>
@@ -323,7 +323,7 @@ export default function NotificationBell() {
                       >
                         {req.requester_name || "A raver"}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {req.context || "Wants to stay friends"}
                       </p>
                     </div>
@@ -332,7 +332,7 @@ export default function NotificationBell() {
                       aria-label="Accept request"
                       disabled={busyId === req.id}
                       onClick={() => respond(req, "accepted")}
-                      className="p-1.5 rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
                     >
                       <Check className="w-4 h-4" />
                     </button>
@@ -341,7 +341,7 @@ export default function NotificationBell() {
                       aria-label="Decline request"
                       disabled={busyId === req.id}
                       onClick={() => respond(req, "declined")}
-                      className="p-1.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -350,7 +350,7 @@ export default function NotificationBell() {
               )}
 
               <div className="px-4 pt-3 pb-1 border-t border-border/60 mt-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   New on RAVEUP
                 </p>
               </div>
@@ -373,7 +373,7 @@ export default function NotificationBell() {
                       >
                         {ev.title}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {ev.date ? format(new Date(ev.date), "EEE, MMM d") : "Date TBA"}
                         {ev.venue ? ` · ${ev.venue}` : ""}
                       </p>
@@ -386,7 +386,7 @@ export default function NotificationBell() {
             <Link
               to="/profile"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-1.5 px-4 py-3 border-t border-border/60 text-xs font-medium text-primary"
+              className="flex items-center gap-1.5 px-4 min-h-[44px] py-3 border-t border-border/60 text-xs font-medium text-primary"
             >
               <UserPlus className="w-3.5 h-3.5" />
               See your friends

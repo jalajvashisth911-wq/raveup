@@ -12,7 +12,7 @@ export default function CrewRequestList({ requests, readKeys, busyId, onRespond 
   return (
     <>
       <div className="px-4 pt-3 pb-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Crew join requests
         </p>
       </div>
@@ -28,7 +28,7 @@ export default function CrewRequestList({ requests, readKeys, busyId, onRespond 
             >
               {mem.user_name || "A raver"}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               {mem.crew_name || "Your crew"} · {goingAsLabel(mem.going_as)}
             </p>
           </div>
@@ -37,7 +37,7 @@ export default function CrewRequestList({ requests, readKeys, busyId, onRespond 
             aria-label="Accept join request"
             disabled={busyId === mem.id}
             onClick={() => onRespond(mem, "accepted")}
-            className="p-1.5 rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
           >
             <Check className="w-4 h-4" />
           </button>
@@ -46,7 +46,7 @@ export default function CrewRequestList({ requests, readKeys, busyId, onRespond 
             aria-label="Decline join request"
             disabled={busyId === mem.id}
             onClick={() => onRespond(mem, "declined")}
-            className="p-1.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>

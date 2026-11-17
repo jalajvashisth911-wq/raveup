@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, Loader2, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import FilterDrawer from "@/components/FilterDrawer";
 import { base44 } from "@/api/base44Client";
 import EventDetailsFields from "@/components/admin/EventDetailsFields";
 import EventImageUpload from "@/components/admin/EventImageUpload";
@@ -55,6 +55,9 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // The pickers open a bottom sheet; it renders inside this dialog so the dialog
+  // can never block its taps.
+  const contentRef = useRef(null);
 
   const update = (key, value) => setValues((current) => ({ ...current, [key]: value }));
 
@@ -129,7 +132,7 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent ref={contentRef} className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base">{record ? "Edit event" : "Add event"}</DialogTitle>
             <DialogDescription>
@@ -144,22 +147,29 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
                 Expired — this event has finished. It can be reviewed and corrected, but not published again.
               </p>
             ) : (
-              <Select value={values.status} onValueChange={(value) => update("status", value)} disabled={saving}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="draft">Draft — hidden from FIND</SelectItem>
-                  <SelectItem value="published">Published — live in FIND</SelectItem>
-                </SelectContent>
-              </Select>
+              <FilterDrawer
+                label="Event status"
+                value={values.status}
+                onChange={(value) => update("status", value)}
+                disabled={saving}
+                containerRef={contentRef}
+                options={[
+                  { value: "draft", label: "Draft — hidden from FIND" },
+                  { value: "published", label: "Published — live in FIND" },
+                ]}
+              />
             )}
             <p className="text-[11px] text-muted-foreground mt-1">
               Unpublished events stay on file with their crews; they are simply hidden from users.
             </p>
           </div>
 
-          <EventDetailsFields values={values} update={update} disabled={saving} />
+          <EventDetailsFields
+            values={values}
+            update={update}
+            disabled={saving}
+            sheetContainerRef={contentRef}
+          />
 
           <EventImageUpload
             label="Poster image"
@@ -180,15 +190,17 @@ export default function EventFormDialog({ open, onOpenChange, record, onSaved })
           {values.floor_plan_image_url && (
             <div>
               <p className="text-xs font-medium mb-1.5">Map type</p>
-              <Select value={values.map_type} onValueChange={(value) => update("map_type", value)} disabled={saving}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="floor_plan">Indoor floor plan</SelectItem>
-                  <SelectItem value="site_map">Outdoor site map</SelectItem>
-                </SelectContent>
-              </Select>
+              <FilterDrawer
+                label="Map type"
+                value={values.map_type}
+                onChange={(value) => update("map_type", value)}
+                disabled={saving}
+                containerRef={contentRef}
+                options={[
+                  { value: "floor_plan", label: "Indoor floor plan" },
+                  { value: "site_map", label: "Outdoor site map" },
+                ]}
+              />
             </div>
           )}
 

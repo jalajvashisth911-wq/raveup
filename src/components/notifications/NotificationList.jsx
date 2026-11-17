@@ -62,14 +62,15 @@ export default function NotificationList({ items, onOpen }) {
               <p className={`text-sm truncate ${note.read ? "font-medium text-foreground/80" : "font-bold"}`}>
                 {note.title}
               </p>
-              {note.body && <p className="text-[11px] text-muted-foreground truncate">{note.body}</p>}
-              <p className="text-[10px] text-muted-foreground/80 mt-0.5">{whenReceived(note)}</p>
+              {note.body && <p className="text-xs text-muted-foreground truncate">{note.body}</p>}
+              <p className="text-xs text-muted-foreground/80 mt-0.5">{whenReceived(note)}</p>
             </div>
             {!note.read && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
           </>
         );
 
-        const rowClass = "flex items-center gap-2.5 px-3 py-2.5 hover:bg-secondary/60 transition-colors";
+        const rowClass =
+          "flex items-center gap-2.5 px-3 min-h-[44px] py-2.5 hover:bg-secondary/60 transition-colors";
 
         return note.link ? (
           <Link key={note.id} to={note.link} onClick={() => onOpen(note)} className={rowClass}>
@@ -92,15 +93,15 @@ export function NotificationCentreActions({ hasUnread, onMarkAllRead, onClear })
         type="button"
         onClick={onMarkAllRead}
         disabled={!hasUnread}
-        className="flex items-center gap-1 text-[11px] font-medium text-primary disabled:text-muted-foreground disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] text-xs font-medium text-primary disabled:text-muted-foreground disabled:opacity-60"
       >
-        <CheckCheck className="w-3.5 h-3.5" />
+        <CheckCheck className="w-4 h-4" />
         Mark all read
       </button>
       <button
         type="button"
         onClick={onClear}
-        className="ml-auto text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        className="ml-auto inline-flex items-center justify-end min-h-[44px] min-w-[44px] text-xs font-medium text-muted-foreground hover:text-foreground"
       >
         Clear
       </button>

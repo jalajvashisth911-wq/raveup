@@ -41,7 +41,7 @@ export default function CrewMapPanel({
       >
         <MapPin className="w-4 h-4 text-primary" />
         <span className="font-heading text-sm font-bold flex-1">Legend · crew pins</span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {pins.length} pin{pins.length === 1 ? "" : "s"}
         </span>
         <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", open && "rotate-180")} />
@@ -54,7 +54,7 @@ export default function CrewMapPanel({
               <p className="text-xs font-semibold text-amber-200">
                 📍 Crew meetup point: {meetup.label || venueLabel(meetup.type)}
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Marked by {meetup.user_name || "a crew member"} · tap it below to bring it up on the map.
               </p>
             </div>
@@ -85,14 +85,14 @@ export default function CrewMapPanel({
                     <span className="text-base">{venueEmoji(pin.type)}</span>
                     <span className="min-w-0">
                       <span className="block text-sm truncate">{pin.label || venueLabel(pin.type)}</span>
-                      <span className="block text-[11px] text-muted-foreground truncate">
+                      <span className="block text-xs text-muted-foreground truncate">
                         <span style={{ color: venueColor(pin.type) }}>{venueLabel(pin.type)}</span>
                         {pin.user_name ? ` · ${pin.user_name}` : ""}
                       </span>
                     </span>
                   </button>
                   {pin.pending ? (
-                    <span className="px-1.5 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-200 text-[9px] font-bold tracking-wide shrink-0">
+                    <span className="px-2 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-200 text-[12px] font-bold tracking-wide shrink-0">
                       PENDING
                     </span>
                   ) : (
@@ -102,9 +102,9 @@ export default function CrewMapPanel({
                         onClick={() => onEdit(pin)}
                         aria-label="Edit pin"
                         title="Edit pin"
-                        className="p-1.5 rounded-lg text-muted-foreground hover:bg-secondary"
+                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-muted-foreground hover:bg-secondary"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                       </button>
                     )
                   )}
@@ -113,9 +113,9 @@ export default function CrewMapPanel({
                     onClick={() => onDelete(pin)}
                     aria-label="Remove pin"
                     title="Remove pin"
-                    className="p-1.5 rounded-lg text-destructive hover:bg-destructive/15"
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-destructive hover:bg-destructive/15"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}
@@ -124,7 +124,7 @@ export default function CrewMapPanel({
 
           {canPin ? (
             <div className="mt-4 pt-3 border-t border-border/50">
-              <p className="text-[11px] uppercase tracking-wide font-semibold text-muted-foreground mb-2">
+              <p className="text-xs uppercase tracking-wide font-semibold text-muted-foreground mb-2">
                 What is it?
               </p>
               <div className="flex flex-wrap gap-1.5 mb-3">
@@ -179,12 +179,12 @@ export default function CrewMapPanel({
           )}
 
           {pins.some((pin) => pin.pending) && (
-            <p className="text-[11px] text-amber-200 mt-2">
+            <p className="text-xs text-amber-200 mt-2">
               PENDING pins are saved on this device and upload as soon as you're back online.
             </p>
           )}
 
-          <p className="text-[11px] text-muted-foreground mt-3">
+          <p className="text-xs text-muted-foreground mt-3">
             {mapKind === "street"
               ? "Only your crew can see these pins and meetup points."
               : "The venue's own key is printed on the map itself — zoom in to read it."}

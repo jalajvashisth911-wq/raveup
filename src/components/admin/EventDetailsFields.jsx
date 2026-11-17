@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import FilterDrawer from "@/components/FilterDrawer";
 
 const GENRES = [
   "Techno",
@@ -27,7 +27,7 @@ function Field({ label, children, hint }) {
 
 // The event's own details, in the order an admin fills them in. Every value here
 // maps straight onto a field the live event feed already reads.
-export default function EventDetailsFields({ values, update, disabled }) {
+export default function EventDetailsFields({ values, update, disabled, sheetContainerRef }) {
   const set = (key) => (event) => update(key, event.target.value);
 
   return (
@@ -37,18 +37,14 @@ export default function EventDetailsFields({ values, update, disabled }) {
       </Field>
 
       <Field label="Genre">
-        <Select value={values.genre} onValueChange={(value) => update("genre", value)} disabled={disabled}>
-          <SelectTrigger>
-            <SelectValue placeholder="Pick a genre" />
-          </SelectTrigger>
-          <SelectContent>
-            {GENRES.map((genre) => (
-              <SelectItem key={genre} value={genre}>
-                {genre}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <FilterDrawer
+          label="Genre"
+          value={values.genre}
+          options={GENRES.map((genre) => ({ value: genre, label: genre }))}
+          onChange={(value) => update("genre", value)}
+          disabled={disabled}
+          containerRef={sheetContainerRef}
+        />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">

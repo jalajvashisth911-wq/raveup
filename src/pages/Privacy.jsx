@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { LEGAL } from "@/lib/legal";
+import SafeAreaPage from "@/components/SafeAreaPage";
 
 const SECTIONS = [
   {
@@ -137,7 +138,8 @@ const SECTIONS = [
 
 export default function Privacy() {
   return (
-    <div className="px-4 py-8 max-w-2xl mx-auto">
+    <SafeAreaPage className="px-4">
+    <div className="py-8 max-w-2xl mx-auto">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-primary mb-4">
         <ArrowLeft className="w-4 h-4" />
         Back
@@ -186,5 +188,6 @@ export default function Privacy() {
         .
       </p>
     </div>
+    </SafeAreaPage>
   );
 }

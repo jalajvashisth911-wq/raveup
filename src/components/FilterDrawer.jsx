@@ -12,7 +12,17 @@ import { cn } from "@/lib/utils";
  * A native-friendly filter picker built on the Vaul drawer.
  * Replaces native <select> filters so they feel right on mobile.
  */
-export default function FilterDrawer({ label, value, options, onChange, icon: Icon }) {
+// `containerRef` keeps the sheet inside a dialog's content when the picker is used
+// inside one, so the open dialog can't swallow its taps.
+export default function FilterDrawer({
+  label,
+  value,
+  options,
+  onChange,
+  icon: Icon,
+  disabled = false,
+  containerRef,
+}) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   const display = selected ? selected.label : label;
@@ -23,11 +33,20 @@ export default function FilterDrawer({ label, value, options, onChange, icon: Ic
   };
 
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
+    <Drawer
+      open={open}
+      onOpenChange={setOpen}
+      shouldScaleBackground={!containerRef}
+      container={containerRef?.current || undefined}
+    >
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 min-h-[44px] w-full px-3 rounded-md border border-input bg-card text-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        disabled={disabled}
+        className={cn(
+          "flex items-center gap-1.5 min-h-[44px] w-full px-3 rounded-md border border-input bg-card text-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          disabled && "opacity-60"
+        )}
       >
         {Icon && <Icon className="w-4 h-4 text-primary shrink-0" />}
         <span className={cn("flex-1 truncate", !selected && "text-muted-foreground")}>{display}</span>
@@ -46,7 +65,7 @@ export default function FilterDrawer({ label, value, options, onChange, icon: Ic
                 type="button"
                 onClick={() => handleSelect(o.value)}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-3 rounded-xl text-sm text-left transition-colors",
+                  "w-full flex items-center justify-between px-3 min-h-[44px] py-3 rounded-xl text-sm text-left transition-colors",
                   active ? "bg-primary/10 text-primary" : "hover:bg-secondary text-foreground"
                 )}
               >

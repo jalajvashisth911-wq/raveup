@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LOGO_URL } from "@/lib/brand";
 import { acceptTerms, ageFromDate, hasAcceptedTerms, MIN_AGE, rememberSignup } from "@/lib/onboarding";
+import SafeAreaPage from "@/components/SafeAreaPage";
 
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const today = new Date().toISOString().slice(0, 10);
@@ -44,8 +45,8 @@ export default function Welcome() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-5 py-10">
-      <div className="w-full max-w-md">
+    <SafeAreaPage center className="px-5">
+      <div className="w-full max-w-md py-10">
         <div className="text-center mb-8">
           <div className="relative w-32 h-32 mx-auto flex items-center justify-center">
             <div className="splash-halo absolute inset-0 rounded-full opacity-70" />
@@ -137,6 +138,6 @@ export default function Welcome() {
           </Link>
         </p>
       </div>
-    </div>
+    </SafeAreaPage>
   );
 }
