@@ -277,6 +277,31 @@
     "last_refreshed_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "meetup_points": {
+      "type": "array",
+      "description": "Meetup wordings an admin has set for this specific event, replacing the standard suggested list. Only filled in once the venue's own layout is confirmed, so a venue-specific point is never invented. Empty means the standard suggestions are shown.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "stage",
+              "bar",
+              "general"
+            ],
+            "default": "general"
+          },
+          "label": {
+            "type": "string",
+            "description": "The wording crew members see, e.g. Main room stage left."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      }
     }
   },
   "required": [

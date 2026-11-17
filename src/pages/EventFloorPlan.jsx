@@ -5,11 +5,9 @@ import {
   ArrowLeft,
   MapPin,
   ExternalLink,
-  AlertTriangle,
   Image as ImageIcon,
   Map as MapIcon,
   Navigation,
-  RotateCw,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +34,7 @@ import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
 import PinEditDialog from "@/components/map/PinEditDialog";
 import CompassView from "@/components/map/CompassView";
+import MeetupPointsPanel from "@/components/meetup/MeetupPointsPanel";
 import {
   clientIdOf,
   dropPendingPin,
@@ -79,7 +78,7 @@ export default function EventFloorPlan() {
   const [myPosition, setMyPosition] = useState(null);
   const [editingPin, setEditingPin] = useState(null);
   const [movingPin, setMovingPin] = useState(null);
-  const [navView, setNavView] = useState("map");
+  const [navView, setNavView] = useState("meetup");
   const [navTarget, setNavTarget] = useState(null);
 
   useEffect(() => {
@@ -105,6 +104,9 @@ export default function EventFloorPlan() {
       setVenueMarkers(markerRes.items);
 
       setView(evt.floor_plan_image_url || foundVenue?.map_image_url ? "floor" : "street");
+      // With no event or venue map there is no indoor plan to show, so the meetup
+      // points lead instead of an empty or invented map.
+      setNavView(evt.floor_plan_image_url || foundVenue?.map_image_url ? "map" : "meetup");
 
       // Find the user's crew for this event (an explicit ?crew= takes priority).
       if (user) {
@@ -374,7 +376,8 @@ export default function EventFloorPlan() {
   const floorPins = crewPins.filter((pin) => typeof pin.x === "number" && typeof pin.y === "number");
   const streetPins = crewPins.filter((pin) => typeof pin.lat === "number" && typeof pin.lng === "number");
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
-  const sharingClosed = event.date ? isChatClosed(event.date) : false;
+  // Meetup points go into the crew chat, so they follow the same closing time.
+  const sharingClosed = isChatClosed(crew?.event_date || event.date);
   const activeBuddies = sharingClosed ? [] : buddyLocations;
 
   const selectStreetPin = (pinId) => {
@@ -463,10 +466,19 @@ export default function EventFloorPlan() {
         </div>
       )}
 
-      {/* Map or compass — the same buddy or meetup pin stays selected in both */}
-      {crew && (
-        <div className="flex items-center gap-2 mb-3">
-          <div className="flex rounded-full bg-secondary p-1 shrink-0">
+      {/* Meetup points lead, with the map and compass beside them */}
+      <div className="flex items-center gap-2 mb-3">
+        <div className="flex rounded-full bg-secondary p-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setNavView("meetup")}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              navView === "meetup" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+            }`}
+          >
+            Meetup
+          </button>
+          {(hasCoords || hasFloorPlan) && (
             <button
               type="button"
               onClick={() => setNavView("map")}
@@ -476,6 +488,8 @@ export default function EventFloorPlan() {
             >
               Map
             </button>
+          )}
+          {crew && (
             <button
               type="button"
               onClick={() => setNavView("compass")}
@@ -485,25 +499,33 @@ export default function EventFloorPlan() {
             >
               Compass
             </button>
-          </div>
-
-          {navTarget ? (
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-xs min-w-0">
-              <Navigation className="w-3 h-3 text-primary shrink-0" />
-              <span className="truncate">{navTarget.name}</span>
-              <button type="button" onClick={() => setNavTarget(null)} aria-label="Clear destination">
-                <X className="w-3 h-3 text-muted-foreground" />
-              </button>
-            </span>
-          ) : (
-            <span className="text-[11px] text-muted-foreground">
-              Tap a buddy or a pin to navigate
-            </span>
           )}
         </div>
-      )}
 
-      {navView === "compass" ? (
+        {crew && navTarget ? (
+          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-xs min-w-0">
+            <Navigation className="w-3 h-3 text-primary shrink-0" />
+            <span className="truncate">{navTarget.name}</span>
+            <button type="button" onClick={() => setNavTarget(null)} aria-label="Clear destination">
+              <X className="w-3 h-3 text-muted-foreground" />
+            </button>
+          </span>
+        ) : navView !== "meetup" ? (
+          <span className="text-[11px] text-muted-foreground">
+            Tap a buddy or a pin to navigate
+          </span>
+        ) : null}
+      </div>
+
+      {navView === "meetup" ? (
+        <MeetupPointsPanel
+          event={event}
+          crew={crew}
+          user={user}
+          closed={sharingClosed}
+          onEventUpdated={(points) => setEvent((prev) => ({ ...prev, meetup_points: points }))}
+        />
+      ) : navView === "compass" ? (
         <CompassView
           crew={crew}
           target={navTarget}
@@ -511,32 +533,7 @@ export default function EventFloorPlan() {
           onPosition={setMyPosition}
           onSwitchToMap={() => setNavView("map")}
         />
-      ) : !hasCoords && !hasFloorPlan ? (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-amber-200">Venue location not yet verified</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                This venue has not been placed on the map, so no position is shown rather than a guessed one.
-                It has been flagged for review. The verified address is below.
-              </p>
-              {event.address && <p className="text-sm mt-2">{event.address}</p>}
-              {directions && (
-                <a
-                  href={directions}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-accent font-medium mt-2 hover:underline"
-                >
-                  <Navigation className="w-3 h-3" />
-                  Open the verified address in Maps
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : currentView === "floor" && hasFloorPlan ? (
+      ) : !hasCoords && !hasFloorPlan ? null : currentView === "floor" && hasFloorPlan ? (
         <>
           <FloorPlanViewer
             src={floorSrc}
@@ -578,27 +575,8 @@ export default function EventFloorPlan() {
             currentUserId={user?.id}
           />
         </>
-      ) : (
+      ) : !hasCoords ? null : (
         <>
-          {floorFailed && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card border border-border/50 px-3 py-2">
-              <span className="text-xs text-muted-foreground">
-                The detailed map didn't load. Showing the venue's verified location instead.
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setFloorFailed(false);
-                  setView("floor");
-                }}
-              >
-                <RotateCw className="w-3.5 h-3.5 mr-1.5" />
-                Retry
-              </Button>
-            </div>
-          )}
-
           {(placing || movingPin) && (
             <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-primary px-3 py-2 text-primary-foreground">
               <span className="text-xs font-medium">

@@ -11,6 +11,7 @@ import { getDisplayName } from "@/lib/userUtils";
 import { useAvatars } from "@/lib/avatars";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import CrewMembersDropdown from "@/components/CrewMembersDropdown";
+import MeetupMessageCard from "@/components/chat/MeetupMessageCard";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -88,9 +89,9 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     setSignedUrls(urls);
   };
 
-  const sendText = async () => {
-    if (!text.trim() || sending || isChatClosed(crew.event_date)) return;
-    const body = text.trim();
+  // One send path for typed messages and for quick replies like "On my way!".
+  const sendBody = async (body) => {
+    if (!body || sending || isChatClosed(crew.event_date)) return;
     const tempId = `temp-${Date.now()}`;
     const optimistic = {
       id: tempId,
@@ -103,7 +104,6 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
       _pending: true,
     };
     setMessages((prev) => [...prev, optimistic]);
-    setText("");
     setSending(true);
     try {
       // The server confirms crew membership and writes the member list itself, so a
@@ -126,6 +126,13 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
     } finally {
       setSending(false);
     }
+  };
+
+  const sendText = () => {
+    const body = text.trim();
+    if (!body || sending) return;
+    setText("");
+    sendBody(body);
   };
 
   const sendImage = async (file) => {
@@ -220,7 +227,15 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
                     {verifiedIds.has(senderOf(msg)) && <VerifiedBadge label="Email verified" />}
                   </p>
                 )}
-                {msg.type === "text" ? (
+                {msg.type === "meetup" ? (
+                  <MeetupMessageCard
+                    msg={msg}
+                    eventTitle={crew.event_title}
+                    isMine={isMine}
+                    onRespond={() => sendBody("On my way! 🏃")}
+                    responding={sending}
+                  />
+                ) : msg.type === "text" ? (
                   <div
                     className={cn(
                       "px-3 py-2 text-sm",

@@ -26,8 +26,24 @@ const MAX_TEXT = 1000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif)$/;
 
+// A meetup message is one short sentence about where someone is standing, so it
+// gets its own small limit and is rebuilt here rather than trusted as written.
+const MAX_MEETUP = 160;
+const MEETUP_HEADER = '📍 MEETUP LOCATION';
+
 function fail(message: string, status: number) {
   return Response.json({ error: message }, { status });
+}
+
+// Everything the browser sends is reduced to one clean sentence: no line breaks,
+// no control characters, no repeated spacing, and no header of its own.
+function cleanMeetup(input: string): string {
+  return input
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/^📍\s*(MEETUP LOCATION)?\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*come meet me here[.!]*\s*$/i, '')
+    .trim();
 }
 
 export default async function (req) {
@@ -48,6 +64,7 @@ export default async function (req) {
     let crewId = '';
     let text = '';
     let imageType: any = '';
+    let wantsMeetup = false;
     let file: File | null = null;
 
     if (isUpload) {
@@ -66,6 +83,7 @@ export default async function (req) {
       action = String(body?.action || 'send');
       crewId = String(body?.crew_id || '');
       text = typeof body?.text === 'string' ? body.text.trim() : '';
+      wantsMeetup = body?.type === 'meetup';
       // An image can only arrive as an upload this function performs itself.
       if (body?.type === 'image' || body?.image_uri) {
         return fail('Post the image with the message', 400);
@@ -79,10 +97,21 @@ export default async function (req) {
     if (!isCrewMember(crew, user.id)) return fail('You are not a member of this crew', 403);
     if (isChatClosed(crew.event_date)) return fail('This crew chat has closed', 400);
 
-    const type = file ? 'image' : 'text';
+    const type = file ? 'image' : wantsMeetup ? 'meetup' : 'text';
 
     if (type === 'text' && !text) return fail('A message needs some text', 400);
     if (type === 'text' && text.length > MAX_TEXT) return fail(`Messages are limited to ${MAX_TEXT} characters`, 400);
+
+    // Meetup messages are stored in one fixed shape, so every crew sees the same
+    // "MEET HERE" card whatever the browser sent.
+    let meetupText = '';
+    if (type === 'meetup') {
+      meetupText = cleanMeetup(text);
+      if (!meetupText) return fail('Pick a spot or describe where you are', 400);
+      if (meetupText.length > MAX_MEETUP) {
+        return fail(`Meetup points are limited to ${MAX_MEETUP} characters`, 400);
+      }
+    }
 
     let imageUri = '';
     if (type === 'image' && file) {
@@ -99,7 +128,7 @@ export default async function (req) {
     const message = await base44.asServiceRole.entities.ChatMessage.create({
       crew_id: crew.id,
       type,
-      text: type === 'text' ? text : '',
+      text: type === 'meetup' ? `${MEETUP_HEADER}\n${meetupText} Come meet me here!` : type === 'text' ? text : '',
       image_uri: imageUri,
       user_name: displayName(user),
       user_avatar: characterOf(user),
@@ -117,7 +146,12 @@ export default async function (req) {
       recipients: members,
       type: 'crew_message',
       title: crew.name || 'Crew chat',
-      body: type === 'image' ? `${displayName(user)} shared a photo` : `${displayName(user)} sent a message`,
+      body:
+        type === 'image'
+          ? `${displayName(user)} shared a photo`
+          : type === 'meetup'
+          ? `${displayName(user)} shared a meetup point`
+          : `${displayName(user)} sent a message`,
       link: `/crew/${crew.id}`,
       crew_id: crew.id,
       event_id: crew.event_id || '',

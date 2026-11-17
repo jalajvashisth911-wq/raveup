@@ -20,7 +20,8 @@
       "enum": [
         "text",
         "image",
-        "system"
+        "system",
+        "meetup"
       ],
       "default": "text"
     },
