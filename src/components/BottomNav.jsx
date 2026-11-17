@@ -25,10 +25,10 @@ function tabKeyFor(pathname) {
 // The four pillars of RaveUp, plus the account tab. Buddy sits in the middle so
 // it is the easiest tab to reach with one thumb, and it never leaves the bar.
 const NAV_ITEMS = [
-  // Explore means discovering events, so it opens the events listing rather than
-  // the homepage. Home stays its own destination, reached from the RAVEUP logo.
+  // Explore (the RAVEUP logo) is a permanent shortcut to the events listing, so it
+  // always opens /events and never resumes a screen left open inside the tab.
   // `root` is the top of each tab's stack: what a tap on it returns to.
-  { key: "explore", to: "/events", root: "/events", path: "/events", logo: true, label: "Explore" },
+  { key: "explore", to: "/events", root: "/events", path: "/events", pinned: true, logo: true, label: "Explore" },
   { key: "join", to: "/crew?tab=find", root: "/crew?tab=find", path: "/crew", tab: "find", icon: UserPlus, label: "Join" },
   { key: "buddy", to: "/buddy", root: "/buddy", path: "/buddy", icon: Compass, label: "Buddy" },
   { key: "map", to: "/map", root: "/map", path: "/map", icon: MapIcon, label: "Map" },
@@ -57,7 +57,7 @@ export default function BottomNav() {
   // Where a tap leads. Tapping the tab you are already on resets it to its root;
   // another tab returns to the screen you last had open in it.
   const linkTarget = (item) =>
-    isActive(item) ? item.root : rememberedTabLocation(item.key) || item.to;
+    isActive(item) || item.pinned ? item.root : rememberedTabLocation(item.key) || item.to;
 
   const handleTabClick = (event, item) => {
     // Two quick taps on the Profile tab open the owner menu; a single tap still
