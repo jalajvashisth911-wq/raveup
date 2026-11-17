@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Compass, MessageCircle, Sparkles, User, UserPlus } from "lucide-react";
+import { Compass, Map as MapIcon, User, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LOGO_URL } from "@/lib/brand";
 import AccountSwitcherDialog from "@/components/account/AccountSwitcherDialog";
 import ProfileLongPressMenu from "@/components/ProfileLongPressMenu";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,12 +11,12 @@ import { rememberTabLocation, rememberedTabLocation } from "@/lib/tabStacks";
 
 const DOUBLE_TAP_MS = 320;
 
-// Which tab a screen belongs to. Crew screens belong to Join or Connect by their
-// tab, and a crew's own page always belongs to Connect (that is where its chat and
-// map are). Anything else (safety, admin) lights no tab.
-function tabKeyFor(pathname, tab) {
-  if (pathname.startsWith("/crew")) return tab === "find" ? "join" : "connect";
-  if (pathname.startsWith("/events") || pathname === "/map") return "explore";
+// Which tab a screen belongs to. Crew screens belong to Join, where a crew's page
+// and its chat are reached. Anything else (safety, admin) lights no tab.
+function tabKeyFor(pathname) {
+  if (pathname.startsWith("/crew")) return "join";
+  if (pathname === "/map") return "map";
+  if (pathname.startsWith("/events")) return "explore";
   if (pathname.startsWith("/buddy")) return "buddy";
   if (pathname.startsWith("/profile")) return "profile";
   return null;
@@ -27,10 +28,10 @@ const NAV_ITEMS = [
   // Explore means discovering events, so it opens the events listing rather than
   // the homepage. Home stays its own destination, reached from the RAVEUP logo.
   // `root` is the top of each tab's stack: what a tap on it returns to.
-  { key: "explore", to: "/events", root: "/events", path: "/events", icon: Sparkles, label: "Explore" },
+  { key: "explore", to: "/events", root: "/events", path: "/events", logo: true, label: "Explore" },
   { key: "join", to: "/crew?tab=find", root: "/crew?tab=find", path: "/crew", tab: "find", icon: UserPlus, label: "Join" },
   { key: "buddy", to: "/buddy", root: "/buddy", path: "/buddy", icon: Compass, label: "Buddy" },
-  { key: "connect", to: "/crew?tab=mine", root: "/crew?tab=mine", path: "/crew", tab: "mine", icon: MessageCircle, label: "Connect" },
+  { key: "map", to: "/map", root: "/map", path: "/map", icon: MapIcon, label: "Map" },
   { key: "profile", to: "/profile", root: "/profile", path: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -43,11 +44,8 @@ export default function BottomNav() {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const lastTap = useRef(0);
   const { pathname, search } = useLocation();
-  const tab = new URLSearchParams(search).get("tab") || "mine";
 
-  // Join and Connect share the crews route, so the tab decides which one is lit
-  // rather than the path alone.
-  const activeKey = tabKeyFor(pathname, tab);
+  const activeKey = tabKeyFor(pathname);
   const isActive = (item) => item.key === activeKey;
 
   // Each tab keeps its own place: record where you are, so leaving for another
@@ -105,7 +103,11 @@ export default function BottomNav() {
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <item.icon className="w-5 h-5" />
+              {item.logo ? (
+                <img src={LOGO_URL} alt="" aria-hidden="true" className="w-5 h-5 object-contain" />
+              ) : (
+                <item.icon className="w-5 h-5" />
+              )}
               <span className="text-[11px] font-semibold uppercase tracking-wide">{item.label}</span>
             </Link>
           );
