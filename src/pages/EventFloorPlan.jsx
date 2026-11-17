@@ -1,15 +1,7 @@
 import { useCallback, useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from "react-leaflet";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  MapPin,
-  ExternalLink,
-  Image as ImageIcon,
-  Map as MapIcon,
-  Navigation,
-  X,
-} from "lucide-react";
+import { ArrowLeft, MapPin, ExternalLink, Navigation, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -27,8 +19,6 @@ import {
 import { characterIcon } from "@/components/map/characterIcons";
 import { isChatClosed } from "@/lib/crewLock";
 import { mapsUrl } from "@/lib/eventStatus";
-import { findVenueForEvent } from "@/lib/venueMatch";
-import FloorPlanViewer from "@/components/map/FloorPlanViewer";
 import CrewMapPanel from "@/components/map/CrewMapPanel";
 import VenuePointsLegend from "@/components/map/VenuePointsLegend";
 import FindMyBuddy from "@/components/map/FindMyBuddy";
@@ -48,13 +38,12 @@ import MapClickHandler from "@/components/map/MapClickHandler";
 import MapFocus from "@/components/map/MapFocus";
 import "leaflet/dist/leaflet.css";
 
-// One event's map. It opens on that event's own published venue map when one
-// exists, and otherwise on a working street map centred on the verified venue
-// coordinates. A venue with no verified position is never guessed at: the
-// verified address is shown and the event is flagged instead.
+// One event's map: the venue's own location map, centred on its verified
+// coordinates, carrying the crew's pins and its shared meetup points. No indoor
+// venue plan is drawn here — reliable indoor maps are not published yet, so the
+// meetup points lead instead of an empty map, and the verified address is shown.
 //
-// Crew members can pin meetup spots on either map, and those pins are visible to
-// that crew only.
+// Crew members can pin meetup spots, and those pins are visible to that crew only.
 export default function EventFloorPlan() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -67,16 +56,12 @@ export default function EventFloorPlan() {
   const [crewPins, setCrewPins] = useState([]);
   const [buddyLocations, setBuddyLocations] = useState([]);
   const [activeCats, setActiveCats] = useState(VENUE_CATEGORIES.map((c) => c.key));
-  const [view, setView] = useState("street");
   const [loading, setLoading] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [draftType, setDraftType] = useState("meeting");
   const [draftLabel, setDraftLabel] = useState("");
   const [selectedPinId, setSelectedPinId] = useState(null);
   const [focus, setFocus] = useState(null);
-  const [venue, setVenue] = useState(null);
-  const [venueMarkers, setVenueMarkers] = useState([]);
-  const [floorFailed, setFloorFailed] = useState(false);
   const [myPosition, setMyPosition] = useState(null);
   const [editingPin, setEditingPin] = useState(null);
   const [movingPin, setMovingPin] = useState(null);
@@ -94,26 +79,15 @@ export default function EventFloorPlan() {
 
   const loadEvent = async () => {
     setLoading(true);
-    setFloorFailed(false);
     try {
       const evt = await base44.entities.Event.get(id);
       setEvent(evt);
       const vpRes = await base44.entities.VenuePoint.filter({ event_id: id }, { limit: 200 });
       setVenuePoints(vpRes.items);
 
-      // The venue's own verified map is stored once and shared, so an event with
-      // no published map of its own still opens on the venue it is held at.
-      const foundVenue = await findVenueForEvent(evt);
-      const markerRes = foundVenue
-        ? await base44.entities.VenueMarker.filter({ venue_id: foundVenue.id }, { limit: 200 })
-        : { items: [] };
-      setVenue(foundVenue);
-      setVenueMarkers(markerRes.items);
-
-      setView(evt.floor_plan_image_url || foundVenue?.map_image_url ? "floor" : "street");
-      // With no event or venue map there is no indoor plan to show, so the meetup
-      // points lead instead of an empty or invented map.
-      setNavView(evt.floor_plan_image_url || foundVenue?.map_image_url ? "map" : "meetup");
+      // Meetup points lead, with the venue's location map beside them: no indoor
+      // venue plan is drawn here, so there is no empty map to open first.
+      setNavView("meetup");
 
       // Find the user's crew for this event (an explicit ?crew= takes priority).
       if (user) {
@@ -343,8 +317,6 @@ export default function EventFloorPlan() {
     }
   };
 
-  const handlePlacePin = (x, y) =>
-    movingPin ? movePin({ x, y }) : dropPin({ x, y }, "Your crew sees it on the map.");
   const handlePlaceStreetPin = (lat, lng) =>
     movingPin ? movePin({ lat, lng }) : dropPin({ lat, lng }, "Your crew sees it at this location.");
 
@@ -384,40 +356,9 @@ export default function EventFloorPlan() {
     : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
   const tileAttribution = configured ? MAPBOX_ATTRIBUTION : "&copy; OpenStreetMap &copy; CARTO";
 
-  // Which detailed map is shown: once an admin has confirmed the venue's map
-  // describes that venue, it is the default for every event held there, so the
-  // whole calendar opens on one verified floor plan. Until then the event's own
-  // published map is used, and a venue map found for the venue is still shared
-  // with events that have no map of their own.
-  // Which detailed map is shown: once an admin has confirmed that the venue's map
-  // describes that venue, it is the default for every event held there, so the whole
-  // calendar opens on one verified floor plan instead of a copy per event. Two maps
-  // still take precedence: an event's own published map until the venue's is
-  // confirmed, and a festival-style site map, which describes that event's grounds
-  // rather than the venue's building.
-  const venueMapVerified = venue?.verification_status === "verified" && !!venue?.map_image_url;
-  const eventSiteMap = event.map_type === "site_map" && !!event.floor_plan_image_url;
-  // An event map an admin has approved describes that event and outranks the
-  // venue's shared plan, which may not cover this night's layout.
-  const eventVerifiedMap = !!event.map_verified && !!event.floor_plan_image_url;
-  const usingVenueMap = venueMapVerified && !eventSiteMap && !eventVerifiedMap;
-  const floorSrc = usingVenueMap
-    ? venue.map_image_url
-    : event.floor_plan_image_url || venue?.map_image_url || null;
-  const hasFloorPlan = !!floorSrc;
-  const currentView = floorFailed ? "street" : view;
   const hasCoords = typeof event.lat === "number" && typeof event.lng === "number";
   const directions = mapsUrl(event);
-  const floorPins = crewPins.filter((pin) => typeof pin.x === "number" && typeof pin.y === "number");
   const streetPins = crewPins.filter((pin) => typeof pin.lat === "number" && typeof pin.lng === "number");
-  // A point marked on a map image is only drawn while that same image is on
-  // screen, so it can never appear on a map it does not describe.
-  const mapMeetups = meetups.filter(
-    (m) =>
-      typeof m.meetup_x === "number" &&
-      typeof m.meetup_y === "number" &&
-      (!m.meetup_map_src || m.meetup_map_src === floorSrc)
-  );
   const geoMeetups = meetups.filter((m) => typeof m.meetup_lat === "number" && typeof m.meetup_lng === "number");
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
   // Meetup points go into the crew chat, so they follow the same closing time.
@@ -448,11 +389,6 @@ export default function EventFloorPlan() {
     setNavView("map");
   };
 
-  const placeMeetupOnMap = (x, y) => {
-    setMeetupArmed(false);
-    setComposer({ open: true, title: "", position: { kind: "map", x, y, src: floorSrc } });
-  };
-
   const placeMeetupOnStreet = (lat, lng) => {
     setMeetupArmed(false);
     setComposer({ open: true, title: "", position: { kind: "geo", lat, lng } });
@@ -463,11 +399,6 @@ export default function EventFloorPlan() {
     setMeetupSending(true);
     try {
       const payload = { action: "send", crew_id: crew.id, type: "meetup", title, text: description };
-      if (composer.position?.kind === "map") {
-        payload.x = composer.position.x;
-        payload.y = composer.position.y;
-        payload.map_src = composer.position.src || "";
-      }
       if (composer.position?.kind === "geo") {
         payload.lat = composer.position.lat;
         payload.lng = composer.position.lng;
@@ -496,9 +427,7 @@ export default function EventFloorPlan() {
   const showMeetupOnMap = (point) => {
     setViewingMeetup(null);
     setNavView("map");
-    if (typeof point.meetup_x === "number" && hasFloorPlan) setView("floor");
     if (typeof point.meetup_lat === "number") {
-      setView("street");
       setFocus({ lat: point.meetup_lat, lng: point.meetup_lng, id: point.id });
     }
   };
@@ -549,32 +478,6 @@ export default function EventFloorPlan() {
         </div>
       </div>
 
-      {/* This event's own published map, or the street map of its venue */}
-      {hasFloorPlan && (
-        <div className="flex gap-2 mb-4">
-          <Button
-            size="sm"
-            variant={currentView === "floor" ? "default" : "secondary"}
-            onClick={() => setView("floor")}
-          >
-            <ImageIcon className="w-4 h-4 mr-1.5" />
-            {usingVenueMap
-              ? venue?.map_type === "site_map"
-                ? "Festival Site Map"
-                : "Venue Floor Plan"
-              : "Event Map"}
-          </Button>
-          <Button
-            size="sm"
-            variant={currentView === "street" ? "default" : "secondary"}
-            onClick={() => setView("street")}
-          >
-            <MapIcon className="w-4 h-4 mr-1.5" />
-            Venue Location Map
-          </Button>
-        </div>
-      )}
-
       {/* Meetup points lead, with the map and compass beside them */}
       <div className="flex items-center gap-2 mb-3">
         <div className="flex rounded-full bg-secondary p-1 shrink-0">
@@ -587,7 +490,7 @@ export default function EventFloorPlan() {
           >
             Meetup
           </button>
-          {(hasCoords || hasFloorPlan) && (
+          {hasCoords && (
             <button
               type="button"
               onClick={() => setNavView("map")}
@@ -621,12 +524,12 @@ export default function EventFloorPlan() {
           </span>
         ) : navView !== "meetup" ? (
           <span className="text-[11px] text-muted-foreground">
-            Tap a buddy or a pin to navigate
+            Tap a pin to navigate
           </span>
         ) : null}
       </div>
 
-      {navView === "map" && crew && (hasCoords || hasFloorPlan) && (
+      {navView === "map" && crew && hasCoords && (
         <Button
           size="lg"
           onClick={startMeetupPin}
@@ -643,7 +546,7 @@ export default function EventFloorPlan() {
           crew={crew}
           user={user}
           closed={sharingClosed}
-          mapAvailable={hasCoords || hasFloorPlan}
+          mapAvailable={hasCoords}
           onCreateOnMap={startMeetupPin}
           onCompose={({ title }) => setComposer({ open: true, title, position: null })}
           onEventUpdated={(points) => setEvent((prev) => ({ ...prev, meetup_points: points }))}
@@ -654,62 +557,8 @@ export default function EventFloorPlan() {
           target={navTarget}
           locations={buddyLocations}
           onPosition={setMyPosition}
-          onSwitchToMap={() => setNavView("map")}
+          onSwitchToMap={hasCoords ? () => setNavView("map") : undefined}
         />
-      ) : !hasCoords && !hasFloorPlan ? null : currentView === "floor" && hasFloorPlan ? (
-        <>
-          <FloorPlanViewer
-            src={floorSrc}
-            alt={`${event.title} map at ${event.venue}`}
-            pins={floorPins}
-            markers={venueMarkers}
-            meetups={mapMeetups}
-            onSelectMeetup={setViewingMeetup}
-            selectedPinId={selectedPinId}
-            onSelectPin={setSelectedPinId}
-            placing={placing || !!movingPin || meetupArmed}
-            placingLabel={
-              meetupArmed
-                ? "Tap where you are standing"
-                : movingPin
-                ? "Tap the map to move this pin"
-                : undefined
-            }
-            onPlace={meetupArmed ? placeMeetupOnMap : handlePlacePin}
-            onCancelPlacing={() => {
-              setMeetupArmed(false);
-              setPlacing(false);
-            }}
-            onFailure={() => {
-              // A map that will not load is never left on screen as a broken image:
-              // the venue's location map takes over and the reason is logged.
-              console.error("[RaveUp] event map failed to load", {
-                event_id: event.id,
-                venue: event.venue,
-                src: floorSrc,
-              });
-              setFloorFailed(true);
-            }}
-          />
-
-          <CrewMapPanel
-            mapKind="floor"
-            pins={floorPins}
-            selectedPinId={selectedPinId}
-            onSelect={setSelectedPinId}
-            onEdit={setEditingPin}
-            onDelete={handleDeletePin}
-            canPin={!!crew}
-            placing={placing}
-            onStartPlacing={() => setPlacing(true)}
-            onCancelPlacing={() => setPlacing(false)}
-            draftType={draftType}
-            onDraftTypeChange={setDraftType}
-            draftLabel={draftLabel}
-            onDraftLabelChange={setDraftLabel}
-            currentUserId={user?.id}
-          />
-        </>
       ) : !hasCoords ? null : (
         <>
           {(placing || movingPin || meetupArmed) && (
@@ -920,7 +769,7 @@ export default function EventFloorPlan() {
         crew={crew}
         user={user}
         onClose={() => setViewingMeetup(null)}
-        onShowOnMap={showMeetupOnMap}
+        onShowOnMap={typeof viewingMeetup?.meetup_lat === "number" ? showMeetupOnMap : undefined}
         onChanged={(updated) => {
           if (!updated) {
             setMeetups((prev) => prev.filter((m) => m.id !== viewingMeetup?.id));

@@ -69,10 +69,12 @@ export default function CompassView({ crew, target, locations = [], onPosition, 
             {target ? target.name : "Nothing selected"}
           </p>
         </div>
-        <Button size="sm" variant="secondary" onClick={onSwitchToMap}>
-          <MapIcon className="w-3.5 h-3.5 mr-1.5" />
-          Map
-        </Button>
+        {onSwitchToMap && (
+          <Button size="sm" variant="secondary" onClick={onSwitchToMap}>
+            <MapIcon className="w-3.5 h-3.5 mr-1.5" />
+            Map
+          </Button>
+        )}
       </div>
 
       {!target ? (

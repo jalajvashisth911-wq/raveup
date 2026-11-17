@@ -87,7 +87,7 @@ export default function MeetupPointsPanel({
       <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
         {mapAvailable
           ? "You'll drop a pin on the map, then add a title, a description and a photo."
-          : "This venue has no map we can show, so your point is shared as a description and a photo."}
+          : "Add a title, a description and a photo — it goes straight to your crew chat."}
       </p>
 
       <div className="mt-5 space-y-4">

@@ -19,10 +19,7 @@ import TicketmasterAttribution from "@/components/TicketmasterAttribution";
 import InterestButton from "@/components/InterestButton";
 import { registerInterest, useEventInterest } from "@/lib/interestStore";
 import EventVenueLegend from "@/components/EventVenueLegend";
-import MapStatusBadge from "@/components/map/MapStatusBadge";
-import { deriveMapStatus } from "@/lib/mapStatus";
 import useLiveEvents from "@/lib/useLiveEvents";
-import { findVenueForEvent } from "@/lib/venueMatch";
 import {
   eventDateLong,
   eventTime,
@@ -63,7 +60,6 @@ export default function EventDetail() {
   const [loading, setLoading] = useState(true);
   const [goingAs, setGoingAs] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [venue, setVenue] = useState(null);
   const { count: interestedCount, loaded: interestLoaded } = useEventInterest(event?.id);
 
   useEffect(() => {
@@ -91,9 +87,6 @@ export default function EventDetail() {
     try {
       const evt = await base44.entities.Event.get(id);
       setEvent(evt);
-
-      // The venue record carries the verified floor plan this event may borrow.
-      setVenue(await findVenueForEvent(evt).catch(() => null));
 
       const crewsRes = await base44.entities.Crew.filter({ event_id: id, status: "open" }, { sort: "-created_date", limit: 50 });
       setCrews(crewsRes.items);
@@ -171,7 +164,6 @@ export default function EventDetail() {
   const price = priceLabel(event);
   const ticketStatus = ticketStatusLabel(event);
   const venueMapsUrl = mapsUrl(event);
-  const mapStatus = deriveMapStatus(event, venue);
 
   return (
     <div>
@@ -284,9 +276,6 @@ export default function EventDetail() {
             </div>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-border/50">
-            <MapStatusBadge status={mapStatus} />
-          </div>
         </div>
 
         {/* The venue's own published places, pinnable for the crew */}
