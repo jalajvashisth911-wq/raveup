@@ -40,7 +40,7 @@ export default function ActivityTrendChart({ series = [] }) {
     <div className="rounded-2xl bg-card border border-border/50 p-4">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="font-heading text-sm font-bold">Activity over time</h2>
-        <span className="text-[10px] text-muted-foreground">per day</span>
+        <span className="text-[11px] text-muted-foreground">per day</span>
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-3">

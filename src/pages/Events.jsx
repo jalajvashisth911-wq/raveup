@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import useEventFilters from "@/lib/useEventFilters";
 import { cn } from "@/lib/utils";
 import useLiveEvents from "@/lib/useLiveEvents";
+import PullToRefresh from "@/components/PullToRefresh";
 
 const GENRES = [
   "All",
@@ -72,6 +73,7 @@ export default function Events() {
   const filtered = !!(search || genre !== "All" || datePreset !== "all");
 
   return (
+    <PullToRefresh onRefresh={() => loadEvents(true)}>
     <div className="px-3 pt-12 pb-6">
       <div className="flex items-start justify-between gap-3 mb-5">
         <div>
@@ -174,5 +176,6 @@ export default function Events() {
         remain theirs. RAVEUP is not the ticket seller.
       </p>
     </div>
+    </PullToRefresh>
   );
 }

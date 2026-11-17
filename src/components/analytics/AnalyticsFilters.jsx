@@ -2,6 +2,7 @@ import { CalendarDays, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import FilterDrawer from "@/components/FilterDrawer";
 import { cn } from "@/lib/utils";
 
 const PRESETS = [
@@ -68,21 +69,20 @@ export default function AnalyticsFilters({ filters, onChange, events, onRefresh,
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <label className="flex-1 min-w-0">
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Event</span>
-          <select
-            value={filters.event_id}
-            onChange={(e) => onChange({ event_id: e.target.value })}
-            className="mt-1 w-full h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-          >
-            <option value="">All events</option>
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex-1 min-w-0">
+          <span className="text-[11px] uppercase tracking-wide text-muted-foreground">Event</span>
+          <div className="mt-1">
+            <FilterDrawer
+              label="Event"
+              value={filters.event_id}
+              onChange={(event_id) => onChange({ event_id })}
+              options={[
+                { value: "", label: "All events" },
+                ...events.map((event) => ({ value: event.id, label: event.title })),
+              ]}
+            />
+          </div>
+        </div>
 
         <label className="flex items-center gap-2 shrink-0 pt-3 sm:pt-4">
           <Switch

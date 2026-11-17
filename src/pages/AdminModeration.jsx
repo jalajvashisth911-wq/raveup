@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import BackButton from "@/components/nav/BackButton";
 import { Shield, Flag, Check, X, Gavel, Unlock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -176,9 +177,7 @@ export default function AdminModeration() {
 
   return (
     <div className="px-5 pt-12 pb-6">
-      <button onClick={() => navigate(-1)} className="mb-4 text-sm text-muted-foreground hover:text-foreground">
-        ← Back
-      </button>
+      <BackButton fallback="/profile" className="mb-2" />
 
       <div className="flex items-center gap-3 mb-5">
         <div className="w-11 h-11 rounded-2xl gradient-primary flex items-center justify-center">

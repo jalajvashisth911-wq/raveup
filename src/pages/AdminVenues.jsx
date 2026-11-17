@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import BackButton from "@/components/nav/BackButton";
 import { ShieldAlert, RefreshCw, MapPinned, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -150,6 +151,7 @@ export default function AdminVenues() {
 
   return (
     <div className="px-5 pt-12 pb-6">
+      <BackButton fallback="/profile" className="mb-1" />
       <div className="flex items-start justify-between gap-3 mb-1">
         <h1 className="font-heading text-2xl font-bold">Venue Maps</h1>
         <Button variant="secondary" size="sm" onClick={load} disabled={loading}>

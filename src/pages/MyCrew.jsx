@@ -6,6 +6,7 @@ import CrewCard from "@/components/CrewCard";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function MyCrew() {
   const { user } = useAuth();
@@ -52,6 +53,7 @@ export default function MyCrew() {
   }, [searchParams]);
 
   return (
+    <PullToRefresh onRefresh={loadData}>
     <div className="px-3 pt-12 pb-6">
       <div className="flex items-center justify-between mb-5">
         <h1 className="font-heading text-2xl font-bold">My Crew</h1>
@@ -152,5 +154,6 @@ export default function MyCrew() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }

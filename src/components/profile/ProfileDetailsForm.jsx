@@ -3,6 +3,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import FilterDrawer from "@/components/FilterDrawer";
 import { useAuth } from "@/lib/AuthContext";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
@@ -150,36 +151,29 @@ export default function ProfileDetailsForm() {
           <p className="text-xs text-muted-foreground">RAVEUP is available in {COUNTRY} only for now.</p>
         </div>
 
+        {/* Both pickers open the same native-style bottom sheet the event filters
+            use, so a thumb gets a 44px row per option instead of the OS dropdown. */}
         <div className="space-y-1.5">
           <Label>Province</Label>
-          <select
+          <FilterDrawer
+            label="Province"
             value={form.province}
-            onChange={(e) => setForm((p) => ({ ...p, province: e.target.value, city: "" }))}
-            className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <option value="">Select a province</option>
-            {PROVINCES.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            options={[{ value: "", label: "Select a province" }, ...PROVINCES]}
+            onChange={(province) => setForm((p) => ({ ...p, province, city: "" }))}
+          />
         </div>
 
         <div className="space-y-1.5">
           <Label>City</Label>
-          <select
+          <FilterDrawer
+            label="City"
             value={form.city}
-            onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-            className="w-full h-9 px-3 rounded-md border border-input bg-card text-sm appearance-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <option value="">Select a city</option>
-            {getCities(form.province).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: "Select a city" },
+              ...getCities(form.province).map((c) => ({ value: c, label: c })),
+            ]}
+            onChange={(city) => setForm((p) => ({ ...p, city }))}
+          />
         </div>
       </div>
 

@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { getDisplayName } from "@/lib/userUtils";
 import { LOGO_URL } from "@/lib/brand";
 import useLiveEvents from "@/lib/useLiveEvents";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function Home() {
   const { user } = useAuth();
@@ -58,6 +59,7 @@ export default function Home() {
   const needsProfile = user && !user.data?.display_name;
 
   return (
+    <PullToRefresh onRefresh={loadData}>
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden">
@@ -184,5 +186,6 @@ export default function Home() {
         </section>
       </div>
     </div>
+    </PullToRefresh>
   );
 }

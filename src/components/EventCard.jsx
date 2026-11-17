@@ -59,7 +59,7 @@ export default function EventCard({ event, variant = "default" }) {
                     e.stopPropagation();
                     navigate(`/events/${event.id}/map`);
                   }}
-                  className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/15 text-white border border-white/30 backdrop-blur-sm hover:bg-white/25 transition-colors"
+                  className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-white border border-white/30 backdrop-blur-sm hover:bg-white/25 transition-colors"
                 >
                   <MapPin className="w-3 h-3" />
                   Map

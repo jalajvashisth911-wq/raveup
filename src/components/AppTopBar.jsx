@@ -6,7 +6,10 @@ import NotificationBell from "@/components/NotificationBell";
 // away, on every page of the app.
 export default function AppTopBar() {
   return (
-    <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/60">
+    <header
+      className="sticky top-0 z-40 pt-safe bg-background/90 backdrop-blur-md border-b border-border/60"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
       <div className="mx-auto w-full max-w-3xl h-14 px-3 flex items-center justify-between">
         <Link to="/" aria-label="RAVEUP home">
           <img src={LOGO_URL} alt="RAVEUP" className="h-7 w-auto" />

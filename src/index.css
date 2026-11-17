@@ -6,6 +6,10 @@
 
 @layer base {
   :root {
+    /* RAVEUP is a dark app by design. Declaring the palette as dark keeps the
+       native UI (inputs, pickers, scrollbars, the iOS status bar area) dark too,
+       instead of the browser drawing light chrome over it. */
+    color-scheme: dark;
     --background: 270 40% 4%;
     --foreground: 280 15% 96%;
     --card: 270 30% 7%;
@@ -46,6 +50,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 270 40% 4%;
     --foreground: 280 15% 96%;
     --card: 270 30% 7%;
@@ -96,6 +101,31 @@
     overscroll-behavior-y: none;
   }
 
+  html {
+    /* iOS WebView: no automatic text inflation, and no tap highlight on controls. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The system asks for light? The app stays RAVEUP-dark either way; the palette
+     is fixed, and only the native surface (so the status bar, form controls and
+     scrollbars) is kept dark with it rather than inverting under the design. */
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: dark;
+    }
+  }
+
+  /* iOS Safari zooms the page when a smaller-than-16px field is focused. */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
   }
@@ -118,6 +148,11 @@
 }
 
 @layer utilities {
+  /* iOS / Android WebView safe areas. The top bar pads itself out of the status
+     bar; the bottom bar already pads itself out of the home indicator. */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
   .glow-primary {
     box-shadow: 0 0 24px -6px hsl(var(--primary) / 0.6);
   }

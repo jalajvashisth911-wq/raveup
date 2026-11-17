@@ -18,7 +18,7 @@ export default function MapStatusBadge({ status, showDetail = false, className }
     <div className={cn("min-w-0", className)}>
       <span
         className={cn(
-          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium",
+          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium",
           status.tone
         )}
       >

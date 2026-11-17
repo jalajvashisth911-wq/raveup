@@ -240,7 +240,7 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
                     )}
                   </div>
                 )}
-                <p className={cn("text-[10px] text-muted-foreground mt-1", isMine ? "text-right mr-1" : "ml-1")}>
+                <p className={cn("text-[11px] text-muted-foreground mt-1", isMine ? "text-right mr-1" : "ml-1")}>
                   {format(new Date(msg.created_date), "h:mm a")}
                 </p>
               </div>

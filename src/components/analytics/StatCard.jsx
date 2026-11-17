@@ -83,7 +83,7 @@ export default function StatCard({ label, value = 0, decimals = 0, suffix = "", 
               {rising ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
               <span className="text-xs font-semibold tabular-nums">{Math.abs(delta)}%</span>
             </span>
-            <span className="text-[10px] text-muted-foreground whitespace-nowrap">{context}</span>
+            <span className="text-[11px] text-muted-foreground whitespace-nowrap">{context}</span>
           </span>
         )}
       </div>
@@ -93,7 +93,7 @@ export default function StatCard({ label, value = 0, decimals = 0, suffix = "", 
       </p>
 
       {delta === null && context && (
-        <p className="text-[10px] text-muted-foreground relative z-10 mt-2">{context}</p>
+        <p className="text-[11px] text-muted-foreground relative z-10 mt-2">{context}</p>
       )}
     </div>
   );

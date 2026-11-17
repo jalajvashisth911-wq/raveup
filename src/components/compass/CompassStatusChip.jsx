@@ -11,7 +11,7 @@ export default function CompassStatusChip({ tone = "off", children }) {
   return (
     <span
       className={cn(
-        "px-2 py-1 rounded-full border text-[9px] font-bold uppercase tracking-wider whitespace-nowrap",
+        "px-2 py-1 rounded-full border text-[11px] font-bold uppercase tracking-wider whitespace-nowrap",
         TONES[tone]
       )}
     >

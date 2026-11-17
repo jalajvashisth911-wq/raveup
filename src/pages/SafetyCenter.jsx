@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import BackButton from "@/components/nav/BackButton";
 import { ShieldCheck, Flag, Ban, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -91,12 +92,7 @@ export default function SafetyCenter() {
 
   return (
     <div className="px-3 pt-12 pb-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="mb-4 text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← Back
-      </button>
+      <BackButton fallback="/profile" className="mb-2" />
 
       <div className="flex items-center gap-3 mb-6">
         <div className="w-11 h-11 rounded-2xl gradient-primary flex items-center justify-center">

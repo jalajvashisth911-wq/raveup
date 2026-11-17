@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -16,18 +17,21 @@ import ResetPassword from '@/pages/ResetPassword';
 import Home from '@/pages/Home';
 import Events from '@/pages/Events';
 import EventDetail from '@/pages/EventDetail';
-import EventFloorPlan from '@/pages/EventFloorPlan';
 import MyCrew from '@/pages/MyCrew';
 import CrewDetail from '@/pages/CrewDetail';
-import EventMap from '@/pages/EventMap';
 import Buddy from '@/pages/Buddy';
 import Profile from '@/pages/Profile';
 import SafetyCenter from '@/pages/SafetyCenter';
-import AdminModeration from '@/pages/AdminModeration';
-import AdminVenues from '@/pages/AdminVenues';
-import AdminEvents from '@/pages/AdminEvents';
-import AdminAnalytics from '@/pages/AdminAnalytics';
 import Welcome from '@/pages/Welcome';
+
+// Heavy routes load on demand: the map screens pull in Leaflet, and the admin
+// dashboards pull in the chart library, so nobody downloads them to browse events.
+const EventFloorPlan = lazy(() => import('@/pages/EventFloorPlan'));
+const EventMap = lazy(() => import('@/pages/EventMap'));
+const AdminModeration = lazy(() => import('@/pages/AdminModeration'));
+const AdminVenues = lazy(() => import('@/pages/AdminVenues'));
+const AdminEvents = lazy(() => import('@/pages/AdminEvents'));
+const AdminAnalytics = lazy(() => import('@/pages/AdminAnalytics'));
 import Terms from '@/pages/Terms';
 import Privacy from '@/pages/Privacy';
 // Add page imports here
@@ -53,7 +57,8 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
+    <Suspense fallback={<LogoLoader />}>
+      <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -79,8 +84,9 @@ const AuthenticatedApp = () => {
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
         </Route>
       </Route>
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 

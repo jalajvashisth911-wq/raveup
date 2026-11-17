@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import BackButton from "@/components/nav/BackButton";
+import PullToRefresh from "@/components/PullToRefresh";
 import { Users, Crown, Check, X, LogOut, Trash2, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/UserAvatar";
@@ -206,13 +208,9 @@ export default function CrewDetail() {
   }
 
   return (
+    <PullToRefresh onRefresh={loadData}>
     <div className="px-3 pt-12 pb-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="mb-4 text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← Back
-      </button>
+      <BackButton fallback="/crew?tab=mine" className="mb-2" />
 
       {/* Crew Header */}
       <div className="mb-5">
@@ -378,5 +376,6 @@ export default function CrewDetail() {
         </>
       )}
     </div>
+    </PullToRefresh>
   );
 }

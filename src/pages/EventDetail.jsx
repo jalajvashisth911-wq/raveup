@@ -185,8 +185,13 @@ export default function EventDetail() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <button
-          onClick={() => navigate(-1)}
-          className="absolute top-12 left-5 w-9 h-9 rounded-full glass border border-border/50 flex items-center justify-center"
+          onClick={() => {
+            const index = window.history.state?.idx;
+            if (typeof index === "number" && index > 0) navigate(-1);
+            else navigate("/events", { replace: true });
+          }}
+          aria-label="Back to events"
+          className="absolute top-12 left-5 w-11 h-11 rounded-full glass border border-border/50 flex items-center justify-center text-lg"
         >
           ←
         </button>

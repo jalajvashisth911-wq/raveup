@@ -27,7 +27,7 @@ export default function FilterDrawer({ label, value, options, onChange, icon: Ic
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 h-9 w-full px-3 rounded-md border border-input bg-card text-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="flex items-center gap-1.5 min-h-[44px] w-full px-3 rounded-md border border-input bg-card text-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         {Icon && <Icon className="w-4 h-4 text-primary shrink-0" />}
         <span className={cn("flex-1 truncate", !selected && "text-muted-foreground")}>{display}</span>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import BackButton from "@/components/nav/BackButton";
 import { ShieldAlert, Plus, RefreshCw, AlertTriangle, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -111,6 +112,7 @@ export default function AdminEvents() {
 
   return (
     <div className="px-5 pt-12 pb-6">
+      <BackButton fallback="/profile" className="mb-1" />
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <h1 className="font-heading text-2xl font-bold">Event Manager</h1>

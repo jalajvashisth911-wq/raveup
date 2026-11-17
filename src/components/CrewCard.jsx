@@ -21,7 +21,7 @@ export default function CrewCard({ crew, memberCount = 0 }) {
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-heading font-semibold text-sm leading-tight">{crew.name}</h3>
-        <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0", vibeStyle)}>
+        <span className={cn("px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0", vibeStyle)}>
           {crew.vibe}
         </span>
       </div>
@@ -36,7 +36,7 @@ export default function CrewCard({ crew, memberCount = 0 }) {
         </span>
       </div>
       {crew.status === "open" && (
-        <div className="flex items-center gap-1 mt-2 text-[10px] text-accent font-medium">
+        <div className="flex items-center gap-1 mt-2 text-[11px] text-accent font-medium">
           <Sparkles className="w-3 h-3" />
           Open for new members
         </div>
