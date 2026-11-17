@@ -44,7 +44,8 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange, onMy
     if (myLocation) setSharing(true);
   }, [loaded, myLocation]);
 
-  // Give the map the positions and this device's own fix.
+  // Hand the positions to the compass and this device's own fix to the screen.
+  // No map is drawn for Find My Buddy.
   useEffect(() => {
     onLocationsChange?.(activeLocations);
   }, [activeLocations, onLocationsChange]);
@@ -112,7 +113,7 @@ export default function FindMyBuddy({ crew, event, user, onLocationsChange, onMy
             <div className="mb-3 flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
               <WifiOff className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <p className="text-xs text-amber-100">
-                You're offline. Live sharing needs internet — everyone's last known position is still on the map.
+                You're offline. Live sharing needs internet — the last known positions below are still shown.
               </p>
             </div>
           )}

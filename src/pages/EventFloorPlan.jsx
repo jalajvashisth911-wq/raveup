@@ -194,12 +194,12 @@ export default function EventFloorPlan() {
   const toggleCat = (key) =>
     setActiveCats((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
 
+  // Find My Buddy's positions are kept for the compass only. Buddy pins are
+  // deliberately not drawn on the event map: reliable event maps are not there
+  // yet, so the sharing feature shows a list and never points at a map.
   const handleBuddyLocations = useCallback((locs, focusLoc) => {
     setBuddyLocations(locs || []);
     if (!focusLoc) return;
-    setFocus({ lat: focusLoc.lat, lng: focusLoc.lng, id: focusLoc.id });
-    // Tapping a buddy also makes them the compass destination, so switching
-    // between the map and the compass keeps the same person selected.
     setNavTarget({
       kind: "buddy",
       id: focusLoc.id,
@@ -422,7 +422,6 @@ export default function EventFloorPlan() {
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
   // Meetup points go into the crew chat, so they follow the same closing time.
   const sharingClosed = isChatClosed(crew?.event_date || event.date);
-  const activeBuddies = sharingClosed ? [] : buddyLocations;
 
   const selectStreetPin = (pinId) => {
     setSelectedPinId(pinId);
@@ -836,20 +835,6 @@ export default function EventFloorPlan() {
                   </Popup>
                 </Marker>
               )}
-
-              {/* Crew members who are sharing their location right now */}
-              {activeBuddies.map((loc) => (
-                <Marker
-                  key={loc.id}
-                  position={[loc.lat, loc.lng]}
-                  icon={characterIcon(loc.avatar, { isSelf: (loc.user_id || loc.created_by_id) === user?.id })}
-                  zIndexOffset={600}
-                >
-                  <Popup>
-                    <div style={{ color: "#333" }}>{loc.user_name}</div>
-                  </Popup>
-                </Marker>
-              ))}
 
               <MapClickHandler
                 armed={placing || !!movingPin || meetupArmed}
