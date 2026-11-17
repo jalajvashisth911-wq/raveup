@@ -22,9 +22,12 @@ export default function FloorPlanViewer({
   alt,
   pins = [],
   markers = [],
+  meetups = [],
   selectedPinId,
   onSelectPin,
+  onSelectMeetup,
   placing,
+  placingLabel,
   onPlace,
   onCancelPlacing,
   onFailure,
@@ -185,6 +188,31 @@ export default function FloorPlanViewer({
             );
           })}
 
+          {/* Meetup points shared in the crew chat, drawn so they stand apart
+              from ordinary pins and open their photo and guidance. */}
+          {meetups.map((point) => (
+            <button
+              key={point.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectMeetup?.(point);
+              }}
+              title={point.meetup_title || "Meetup point"}
+              className="absolute flex items-center justify-center rounded-full border-2 border-accent bg-background/90 z-40 text-[14px]"
+              style={{
+                left: `${clamp(Number(point.meetup_x) || 0, 0, 1) * 100}%`,
+                top: `${clamp(Number(point.meetup_y) || 0, 0, 1) * 100}%`,
+                transform: `translate(-50%, -50%) scale(${1 / scale})`,
+                width: 36,
+                height: 36,
+                boxShadow: "0 0 16px hsl(var(--accent) / 0.9)",
+              }}
+            >
+              📍
+            </button>
+          ))}
+
           {/* The crew's own pins */}
           {pins.map((pin) => {
             const selected = pin.id === selectedPinId;
@@ -268,7 +296,7 @@ export default function FloorPlanViewer({
 
         {placing && (
           <div className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-2 bg-primary/90 px-3 py-2 text-primary-foreground">
-            <span className="text-xs font-medium">Tap the map to drop your pin</span>
+            <span className="text-xs font-medium">{placingLabel || "Tap the map to drop your pin"}</span>
             <button
               type="button"
               onClick={onCancelPlacing}

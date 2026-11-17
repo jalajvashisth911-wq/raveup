@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Send, ImageIcon, Camera } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { useAvatars } from "@/lib/avatars";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import CrewMembersDropdown from "@/components/CrewMembersDropdown";
 import MeetupMessageCard from "@/components/chat/MeetupMessageCard";
+import MeetupPointSheet from "@/components/meetup/MeetupPointSheet";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -21,10 +23,12 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [signedUrls, setSignedUrls] = useState({});
+  const [viewingMeetup, setViewingMeetup] = useState(null);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [blockedIds, setBlockedIds] = useState([]);
   const [verifiedIds, setVerifiedIds] = useState(new Set());
   const avatars = useAvatars(crew.member_ids || []);
@@ -47,6 +51,9 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
       setMessages((prev) => {
         if (event.type === "create" && !prev.find((m) => m.id === event.data.id)) {
           return [...prev, event.data];
+        }
+        if (event.type === "update") {
+          return prev.map((m) => (m.id === event.data.id ? event.data : m));
         }
         if (event.type === "delete") return prev.filter((m) => m.id !== event.data.id);
         return prev;
@@ -77,7 +84,11 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
   };
 
   const loadSignedUrls = async () => {
-    const imageMsgs = messages.filter((m) => m.type === "image" && m.image_uri && !signedUrls[m.id]);
+    // Both a shared photo and a meetup point's reference photo are private files,
+    // so each one is signed for this member as it appears.
+    const imageMsgs = messages.filter(
+      (m) => (m.type === "image" || m.type === "meetup") && m.image_uri && !signedUrls[m.id]
+    );
     if (imageMsgs.length === 0) return;
     const urls = { ...signedUrls };
     for (const msg of imageMsgs) {
@@ -232,6 +243,8 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
                     msg={msg}
                     eventTitle={crew.event_title}
                     isMine={isMine}
+                    photoUrl={signedUrls[msg.id]}
+                    onView={() => setViewingMeetup(msg)}
                     onRespond={() => sendBody("On my way! 🏃")}
                     responding={sending}
                   />
@@ -330,6 +343,24 @@ export default function CrewChat({ crew, user, memberAvatars = {} }) {
         </Button>
       </div>
       )}
+
+      <MeetupPointSheet
+        open={!!viewingMeetup}
+        msg={viewingMeetup}
+        crew={crew}
+        user={user}
+        onClose={() => setViewingMeetup(null)}
+        onShowOnMap={() => navigate(`/events/${crew.event_id}/map?crew=${crew.id}`)}
+        onChanged={(updated) => {
+          if (!updated) {
+            setMessages((prev) => prev.filter((m) => m.id !== viewingMeetup?.id));
+            setViewingMeetup(null);
+            return;
+          }
+          setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+          setViewingMeetup(updated);
+        }}
+      />
     </div>
   );
 }

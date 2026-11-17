@@ -13,7 +13,8 @@
       "type": "string"
     },
     "image_uri": {
-      "type": "string"
+      "type": "string",
+      "description": "Private storage URI of the photo attached to the message. For a meetup point this is the reference photo of the surroundings."
     },
     "type": {
       "type": "string",
@@ -30,6 +31,30 @@
     },
     "user_avatar": {
       "type": "string"
+    },
+    "meetup_title": {
+      "type": "string",
+      "description": "Short title of the meetup point, e.g. Meet me near the left stage. Written by the server, never the browser."
+    },
+    "meetup_x": {
+      "type": "number",
+      "description": "Horizontal position of the meetup point on the event's map image, 0 to 1 from the left edge. Set only for a point marked on a map image."
+    },
+    "meetup_y": {
+      "type": "number",
+      "description": "Vertical position of the meetup point on the event's map image, 0 to 1 from the top edge."
+    },
+    "meetup_lat": {
+      "type": "number",
+      "description": "Latitude of a meetup point marked on the venue location map, set only when real coordinates were tapped."
+    },
+    "meetup_lng": {
+      "type": "number",
+      "description": "Longitude of a meetup point marked on the venue location map."
+    },
+    "meetup_map_src": {
+      "type": "string",
+      "description": "The map image the point was dropped on. The marker is only drawn when the event still shows that same map, so a point is never shown on a map it does not describe."
     },
     "members": {
       "type": "array",

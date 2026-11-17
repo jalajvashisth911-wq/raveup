@@ -35,6 +35,8 @@ import FindMyBuddy from "@/components/map/FindMyBuddy";
 import PinEditDialog from "@/components/map/PinEditDialog";
 import CompassView from "@/components/map/CompassView";
 import MeetupPointsPanel from "@/components/meetup/MeetupPointsPanel";
+import MeetupPointDialog from "@/components/meetup/MeetupPointDialog";
+import MeetupPointSheet from "@/components/meetup/MeetupPointSheet";
 import {
   clientIdOf,
   dropPendingPin,
@@ -80,6 +82,11 @@ export default function EventFloorPlan() {
   const [movingPin, setMovingPin] = useState(null);
   const [navView, setNavView] = useState("meetup");
   const [navTarget, setNavTarget] = useState(null);
+  const [meetups, setMeetups] = useState([]);
+  const [meetupArmed, setMeetupArmed] = useState(false);
+  const [composer, setComposer] = useState({ open: false, title: "", position: null });
+  const [meetupSending, setMeetupSending] = useState(false);
+  const [viewingMeetup, setViewingMeetup] = useState(null);
 
   useEffect(() => {
     loadEvent();
@@ -126,10 +133,19 @@ export default function EventFloorPlan() {
             // Anything dropped with no connection is listed next to the crew's pins,
             // still marked PENDING until it has actually been uploaded.
             setCrewPins([...pinRes.items, ...readPendingPins(foundCrew.id)]);
+            // Meetup points the crew has already shared, so they are on the map
+            // when the screen opens. The crew chat's own rules decide what is
+            // readable here, so only this crew's points ever come back.
+            const meetupRes = await base44.entities.ChatMessage.filter(
+              { crew_id: foundCrew.id, type: "meetup" },
+              { sort: "created_date", limit: 100 }
+            );
+            setMeetups(meetupRes.items);
           }
         } else {
           setCrew(null);
           setCrewPins([]);
+          setMeetups([]);
         }
       }
     } catch (e) {
@@ -151,6 +167,25 @@ export default function EventFloorPlan() {
           return prev.map((pin) => (pin.id === evt.data.id ? evt.data : pin));
         }
         return prev.filter((pin) => pin.id !== evt.data.id);
+      });
+    });
+    return unsubscribe;
+  }, [crew?.id]);
+
+  // Meetup points appear on the map as they are shared, edited or deleted in chat.
+  useEffect(() => {
+    if (!crew?.id) return undefined;
+    const unsubscribe = base44.entities.ChatMessage.subscribe((evt) => {
+      const msg = evt.data;
+      if (!msg || msg.crew_id !== crew.id) return;
+      if (evt.type === "delete") {
+        setMeetups((prev) => prev.filter((m) => m.id !== msg.id));
+        return;
+      }
+      if (msg.type !== "meetup") return;
+      setMeetups((prev) => {
+        if (evt.type === "update") return prev.map((m) => (m.id === msg.id ? msg : m));
+        return prev.some((m) => m.id === msg.id) ? prev : [...prev, msg];
       });
     });
     return unsubscribe;
@@ -375,6 +410,15 @@ export default function EventFloorPlan() {
   const directions = mapsUrl(event);
   const floorPins = crewPins.filter((pin) => typeof pin.x === "number" && typeof pin.y === "number");
   const streetPins = crewPins.filter((pin) => typeof pin.lat === "number" && typeof pin.lng === "number");
+  // A point marked on a map image is only drawn while that same image is on
+  // screen, so it can never appear on a map it does not describe.
+  const mapMeetups = meetups.filter(
+    (m) =>
+      typeof m.meetup_x === "number" &&
+      typeof m.meetup_y === "number" &&
+      (!m.meetup_map_src || m.meetup_map_src === floorSrc)
+  );
+  const geoMeetups = meetups.filter((m) => typeof m.meetup_lat === "number" && typeof m.meetup_lng === "number");
   const filteredPoints = venuePoints.filter((point) => activeCats.includes(point.type));
   // Meetup points go into the crew chat, so they follow the same closing time.
   const sharingClosed = isChatClosed(crew?.event_date || event.date);
@@ -392,6 +436,72 @@ export default function EventFloorPlan() {
       lat: pin.lat,
       lng: pin.lng,
     });
+  };
+
+  // A meetup point is placed in two steps: tap the spot on the map, then add the
+  // title, the description and the reference photo. The position is only ever the
+  // spot the member tapped, and a point with no map is shared as text and photo.
+  const startMeetupPin = () => {
+    if (!crew) return;
+    setPlacing(false);
+    setMovingPin(null);
+    setMeetupArmed(true);
+    setNavView("map");
+  };
+
+  const placeMeetupOnMap = (x, y) => {
+    setMeetupArmed(false);
+    setComposer({ open: true, title: "", position: { kind: "map", x, y, src: floorSrc } });
+  };
+
+  const placeMeetupOnStreet = (lat, lng) => {
+    setMeetupArmed(false);
+    setComposer({ open: true, title: "", position: { kind: "geo", lat, lng } });
+  };
+
+  const shareMeetup = async ({ title, description, file }) => {
+    if (!crew) return;
+    setMeetupSending(true);
+    try {
+      const payload = { action: "send", crew_id: crew.id, type: "meetup", title, text: description };
+      if (composer.position?.kind === "map") {
+        payload.x = composer.position.x;
+        payload.y = composer.position.y;
+        payload.map_src = composer.position.src || "";
+      }
+      if (composer.position?.kind === "geo") {
+        payload.lat = composer.position.lat;
+        payload.lng = composer.position.lng;
+      }
+      if (file) payload.file = file;
+      // The server confirms crew membership, uploads the photo itself and writes
+      // the member list before the point exists.
+      const { data } = await base44.functions.invoke("crewChat", payload);
+      const created = data?.message;
+      if (created) {
+        setMeetups((prev) => (prev.some((m) => m.id === created.id) ? prev : [...prev, created]));
+      }
+      setComposer({ open: false, title: "", position: null });
+      toast({ title: "Meetup point shared 📍", description: "It's in your crew chat now." });
+    } catch (e) {
+      toast({
+        title: "Couldn't share your meetup point",
+        description: e?.response?.data?.error || e.message,
+        variant: "destructive",
+      });
+    } finally {
+      setMeetupSending(false);
+    }
+  };
+
+  const showMeetupOnMap = (point) => {
+    setViewingMeetup(null);
+    setNavView("map");
+    if (typeof point.meetup_x === "number" && hasFloorPlan) setView("floor");
+    if (typeof point.meetup_lat === "number") {
+      setView("street");
+      setFocus({ lat: point.meetup_lat, lng: point.meetup_lng, id: point.id });
+    }
   };
 
   return (
@@ -517,12 +627,26 @@ export default function EventFloorPlan() {
         ) : null}
       </div>
 
+      {navView === "map" && crew && (hasCoords || hasFloorPlan) && (
+        <Button
+          size="lg"
+          onClick={startMeetupPin}
+          className="w-full mb-3 min-h-[52px] gradient-primary text-white border-0 font-bold"
+        >
+          <MapPin className="w-4 h-4 mr-2" />
+          CREATE MEETUP POINT
+        </Button>
+      )}
+
       {navView === "meetup" ? (
         <MeetupPointsPanel
           event={event}
           crew={crew}
           user={user}
           closed={sharingClosed}
+          mapAvailable={hasCoords || hasFloorPlan}
+          onCreateOnMap={startMeetupPin}
+          onCompose={({ title }) => setComposer({ open: true, title, position: null })}
           onEventUpdated={(points) => setEvent((prev) => ({ ...prev, meetup_points: points }))}
         />
       ) : navView === "compass" ? (
@@ -540,11 +664,23 @@ export default function EventFloorPlan() {
             alt={`${event.title} map at ${event.venue}`}
             pins={floorPins}
             markers={venueMarkers}
+            meetups={mapMeetups}
+            onSelectMeetup={setViewingMeetup}
             selectedPinId={selectedPinId}
             onSelectPin={setSelectedPinId}
-            placing={placing || !!movingPin}
-            onPlace={handlePlacePin}
-            onCancelPlacing={() => setPlacing(false)}
+            placing={placing || !!movingPin || meetupArmed}
+            placingLabel={
+              meetupArmed
+                ? "Tap where you are standing"
+                : movingPin
+                ? "Tap the map to move this pin"
+                : undefined
+            }
+            onPlace={meetupArmed ? placeMeetupOnMap : handlePlacePin}
+            onCancelPlacing={() => {
+              setMeetupArmed(false);
+              setPlacing(false);
+            }}
             onFailure={() => {
               // A map that will not load is never left on screen as a broken image:
               // the venue's location map takes over and the reason is logged.
@@ -577,16 +713,21 @@ export default function EventFloorPlan() {
         </>
       ) : !hasCoords ? null : (
         <>
-          {(placing || movingPin) && (
+          {(placing || movingPin || meetupArmed) && (
             <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-primary px-3 py-2 text-primary-foreground">
               <span className="text-xs font-medium">
-                {movingPin ? "Tap the map to move this pin" : "Tap the map to drop your pin"}
+                {meetupArmed
+                  ? "Tap where you are standing on the map"
+                  : movingPin
+                  ? "Tap the map to move this pin"
+                  : "Tap the map to drop your pin"}
               </span>
               <button
                 type="button"
                 onClick={() => {
                   setPlacing(false);
                   setMovingPin(null);
+                  setMeetupArmed(false);
                 }}
                 aria-label="Cancel"
                 className="p-1 rounded-full hover:bg-black/20"
@@ -667,6 +808,26 @@ export default function EventFloorPlan() {
                 </Marker>
               ))}
 
+              {/* Meetup points shared in the crew chat */}
+              {geoMeetups.map((point) => (
+                <Marker
+                  key={point.id}
+                  position={[point.meetup_lat, point.meetup_lng]}
+                  icon={meetupIcon}
+                  zIndexOffset={500}
+                  eventHandlers={{ click: () => setViewingMeetup(point) }}
+                >
+                  <Popup>
+                    <div style={{ color: "#333", minWidth: "140px" }}>
+                      <strong>{point.meetup_title || "Meetup point"}</strong>
+                      <div style={{ fontSize: "11px", color: "#888" }}>
+                        {point.user_name ? `${point.user_name} · meetup point` : "Meetup point"}
+                      </div>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+
               {/* This device's own GPS position, once the user allows it */}
               {myPosition && (
                 <Marker position={[myPosition.lat, myPosition.lng]} icon={myLocationIcon} zIndexOffset={700}>
@@ -690,7 +851,10 @@ export default function EventFloorPlan() {
                 </Marker>
               ))}
 
-              <MapClickHandler armed={placing || !!movingPin} onPlace={handlePlaceStreetPin} />
+              <MapClickHandler
+                armed={placing || !!movingPin || meetupArmed}
+                onPlace={meetupArmed ? placeMeetupOnStreet : handlePlaceStreetPin}
+              />
               <MapFocus target={focus} />
             </MapContainer>
           </div>
@@ -752,6 +916,34 @@ export default function EventFloorPlan() {
           const pin = editingPin;
           setEditingPin(null);
           if (pin) handleDeletePin(pin);
+        }}
+      />
+
+      <MeetupPointDialog
+        open={composer.open}
+        onClose={() => setComposer({ open: false, title: "", position: null })}
+        crewName={crew?.name}
+        initialTitle={composer.title}
+        position={composer.position}
+        sending={meetupSending}
+        onSend={shareMeetup}
+      />
+
+      <MeetupPointSheet
+        open={!!viewingMeetup}
+        msg={viewingMeetup}
+        crew={crew}
+        user={user}
+        onClose={() => setViewingMeetup(null)}
+        onShowOnMap={showMeetupOnMap}
+        onChanged={(updated) => {
+          if (!updated) {
+            setMeetups((prev) => prev.filter((m) => m.id !== viewingMeetup?.id));
+            setViewingMeetup(null);
+            return;
+          }
+          setMeetups((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+          setViewingMeetup(updated);
         }}
       />
     </div>

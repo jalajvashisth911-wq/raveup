@@ -2,59 +2,29 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Beer, MapPin, Music, Pencil, PenLine, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
-import { useToast } from "@/components/ui/use-toast";
 import { hasCustomPoints, pointsForEvent } from "@/lib/meetupPoints";
-import MeetupConfirmDialog from "@/components/meetup/MeetupConfirmDialog";
 import EditMeetupPointsDialog from "@/components/meetup/EditMeetupPointsDialog";
 
 const GROUP_ICONS = { stage: Music, bar: Beer, general: MapPin };
 
-// Finding your crew without an indoor map: pick the wording that matches where
-// you are standing, confirm it, and it lands in that crew's chat. Every send
-// goes through the crew chat function, which checks membership itself.
-export default function MeetupPointsPanel({ event, crew, user, closed, onEventUpdated }) {
-  const [picker, setPicker] = useState(null);
+// Finding your crew: mark the exact spot on the event map, or, when the venue has
+// no map, pick the wording that matches where you are standing. Either way the
+// point lands in that crew's chat through the crew chat function, which checks
+// membership itself.
+export default function MeetupPointsPanel({
+  event,
+  crew,
+  user,
+  closed,
+  mapAvailable,
+  onCreateOnMap,
+  onCompose,
+  onEventUpdated,
+}) {
   const [editing, setEditing] = useState(false);
-  const [sending, setSending] = useState(false);
-  const { toast } = useToast();
-
   const groups = pointsForEvent(event);
   const isAdmin = user?.role === "admin";
   const canSend = !!crew && !closed;
-
-  const pick = (point) => {
-    if (!canSend) return;
-    setPicker(point);
-  };
-
-  const send = async (description) => {
-    if (!canSend || !description) return;
-    setSending(true);
-    try {
-      // Membership, the crew's member list and the message shape are all written
-      // by the server, so this can only ever reach the crew it belongs to.
-      await base44.functions.invoke("crewChat", {
-        action: "send",
-        crew_id: crew.id,
-        type: "meetup",
-        text: description,
-      });
-      setPicker(null);
-      toast({
-        title: `Sent to ${crew.name || "your crew"}`,
-        description: "They can see where you are now.",
-      });
-    } catch (e) {
-      toast({
-        title: "Couldn't send your spot",
-        description: e?.response?.data?.error || e.message,
-        variant: "destructive",
-      });
-    } finally {
-      setSending(false);
-    }
-  };
 
   return (
     <div>
@@ -62,7 +32,7 @@ export default function MeetupPointsPanel({ event, crew, user, closed, onEventUp
         <div className="min-w-0">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight">FIND YOUR CREW</h2>
           <p className="text-sm text-muted-foreground mt-1 leading-snug">
-            Can't find your friends? Choose a meetup point and let your crew know where you are.
+            Mark exactly where you are, add a photo of what you can see, and drop it in your crew chat.
           </p>
         </div>
         {isAdmin && (
@@ -105,7 +75,22 @@ export default function MeetupPointsPanel({ event, crew, user, closed, onEventUp
         </div>
       )}
 
-      <div className="mt-4 space-y-4">
+      <Button
+        size="lg"
+        onClick={() => (mapAvailable && onCreateOnMap ? onCreateOnMap() : onCompose?.({ title: "" }))}
+        disabled={!canSend}
+        className="w-full mt-4 min-h-[52px] gradient-primary text-white border-0 font-bold"
+      >
+        <MapPin className="w-4 h-4 mr-2" />
+        CREATE MEETUP POINT
+      </Button>
+      <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
+        {mapAvailable
+          ? "You'll drop a pin on the map, then add a title, a description and a photo."
+          : "This venue has no map we can show, so your point is shared as a description and a photo."}
+      </p>
+
+      <div className="mt-5 space-y-4">
         {groups.map((group) => {
           const Icon = GROUP_ICONS[group.key] || MapPin;
           return (
@@ -118,7 +103,7 @@ export default function MeetupPointsPanel({ event, crew, user, closed, onEventUp
                   <button
                     key={point.label}
                     type="button"
-                    onClick={() => pick({ kind: "point", label: point.label })}
+                    onClick={() => canSend && onCompose?.({ title: point.label })}
                     disabled={!canSend}
                     className="flex items-start gap-2 p-3 min-h-[56px] rounded-2xl bg-card border border-border/60 text-left text-sm leading-snug hover:border-primary/60 hover:bg-primary/5 active:scale-[0.98] transition-all disabled:opacity-50 disabled:active:scale-100"
                   >
@@ -133,7 +118,7 @@ export default function MeetupPointsPanel({ event, crew, user, closed, onEventUp
 
         <button
           type="button"
-          onClick={() => pick({ kind: "custom" })}
+          onClick={() => canSend && onCompose?.({ title: "" })}
           disabled={!canSend}
           className="w-full flex items-center gap-2 p-3.5 min-h-[56px] rounded-2xl bg-secondary/60 border border-dashed border-primary/40 text-left text-sm font-semibold hover:border-primary hover:bg-primary/10 active:scale-[0.99] transition-all disabled:opacity-50 disabled:active:scale-100"
         >
@@ -147,14 +132,6 @@ export default function MeetupPointsPanel({ event, crew, user, closed, onEventUp
           ? "Points set for this event. Still plain-language directions, not a tracked position."
           : "Suggested wordings, not verified venue locations. Not every venue has a stage, bar or washroom where these say."}
       </p>
-
-      <MeetupConfirmDialog
-        picker={picker}
-        crewName={crew?.name}
-        sending={sending}
-        onCancel={() => setPicker(null)}
-        onConfirm={send}
-      />
 
       <EditMeetupPointsDialog
         event={event}

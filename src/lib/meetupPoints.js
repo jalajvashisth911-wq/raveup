@@ -79,6 +79,41 @@ export function pointsForEvent(event) {
   })).filter((group) => group.points.length);
 }
 
+export const MEETUP_TITLE_MAX = 60;
+
+// Where a meetup point was marked, if it was marked anywhere: a spot on the
+// event's own map image (fractions of that image) or real coordinates. A point
+// with neither is a description only, and nothing pretends otherwise.
+export function positionOf(msg) {
+  const x = msg?.meetup_x;
+  const y = msg?.meetup_y;
+  if (typeof x === "number" && typeof y === "number" && x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+    return { kind: "map", x, y, src: String(msg?.meetup_map_src || "") };
+  }
+  const lat = msg?.meetup_lat;
+  const lng = msg?.meetup_lng;
+  if (typeof lat === "number" && typeof lng === "number") {
+    return { kind: "geo", lat, lng };
+  }
+  return null;
+}
+
+// A meetup point split into what the crew reads: its title, its description and
+// whether it carries a real position.
+export function readMeetupPoint(msg) {
+  const raw = String(msg?.text || "");
+  const lines = raw.split("\n");
+  const line = (lines.length > 1 ? lines.slice(1).join(" ") : raw).trim();
+  const description = line.replace(/\s*come meet me here[.!]*\s*$/i, "").trim();
+  const title = String(msg?.meetup_title || "").trim() || description;
+  return {
+    title,
+    description:
+      description && description.toLowerCase() !== title.toLowerCase() ? description : "",
+    position: positionOf(msg),
+  };
+}
+
 export function hasCustomPoints(event) {
   return (
     Array.isArray(event?.meetup_points) &&
