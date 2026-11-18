@@ -113,7 +113,7 @@ export default function CrewMapPanel({
                     onClick={() => onDelete(pin)}
                     aria-label="Remove pin"
                     title="Remove pin"
-                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-destructive hover:bg-destructive/15"
+                    className="tap-target relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-destructive hover:bg-destructive/15"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

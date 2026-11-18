@@ -129,7 +129,7 @@ export default function VenueMarkersEditor({ venue, markers, onChanged }) {
                 type="button"
                 onClick={() => removeMarker(marker)}
                 aria-label="Remove place"
-                className="p-1.5 rounded-lg text-destructive hover:bg-destructive/15"
+                className="tap-target relative p-1.5 rounded-lg text-destructive hover:bg-destructive/15"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

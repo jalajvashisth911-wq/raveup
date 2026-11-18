@@ -183,7 +183,7 @@ export default function EventDetail() {
             else navigate("/events", { replace: true });
           }}
           aria-label="Back to events"
-          className="absolute top-12 left-5 w-11 h-11 rounded-full glass border border-border/50 flex items-center justify-center text-lg"
+          className="tap-target absolute top-12 left-5 w-11 h-11 rounded-full glass border border-border/50 flex items-center justify-center text-lg"
         >
           ←
         </button>

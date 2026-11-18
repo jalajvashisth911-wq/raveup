@@ -518,7 +518,7 @@ export default function EventFloorPlan() {
           <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-xs min-w-0">
             <Navigation className="w-3 h-3 text-primary shrink-0" />
             <span className="truncate">{navTarget.name}</span>
-            <button type="button" onClick={() => setNavTarget(null)} aria-label="Clear destination">
+            <button type="button" onClick={() => setNavTarget(null)} aria-label="Clear destination" className="tap-target relative p-1 rounded-full">
               <X className="w-3 h-3 text-muted-foreground" />
             </button>
           </span>

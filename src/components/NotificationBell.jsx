@@ -248,7 +248,7 @@ export default function NotificationBell() {
           ref={triggerRef}
           onClick={() => (open ? setOpen(false) : openPanel())}
           aria-label="Notifications"
-          className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+          className="tap-target relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
         >
           <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
@@ -262,7 +262,7 @@ export default function NotificationBell() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close notifications"
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
+            className="tap-target relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -332,7 +332,7 @@ export default function NotificationBell() {
                       aria-label="Accept request"
                       disabled={busyId === req.id}
                       onClick={() => respond(req, "accepted")}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
+                      className="tap-target relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-primary/20 text-primary hover:bg-primary/30 disabled:opacity-50"
                     >
                       <Check className="w-4 h-4" />
                     </button>
@@ -341,7 +341,7 @@ export default function NotificationBell() {
                       aria-label="Decline request"
                       disabled={busyId === req.id}
                       onClick={() => respond(req, "declined")}
-                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
+                      className="tap-target relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
                     </button>

@@ -26,7 +26,7 @@ export default function BackButton({ fallback = "/", label = "Back", className }
       type="button"
       onClick={goBack}
       className={cn(
-        "inline-flex items-center gap-1 -ml-1 pl-1 pr-2 min-h-[44px] rounded-xl text-sm font-medium text-muted-foreground active:text-foreground active:bg-secondary/60 transition-colors",
+        "tap-target relative inline-flex items-center gap-1 -ml-1 pl-1 pr-2 min-h-[44px] rounded-xl text-sm font-medium text-muted-foreground active:text-foreground active:bg-secondary/60 transition-colors",
         className
       )}
     >

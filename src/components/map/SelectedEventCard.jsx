@@ -24,7 +24,7 @@ export default function SelectedEventCard({ event, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close event preview"
-            className="p-1 rounded-lg text-muted-foreground hover:bg-secondary shrink-0"
+            className="tap-target relative p-1 rounded-lg text-muted-foreground hover:bg-secondary shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>

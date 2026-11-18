@@ -11,7 +11,7 @@ export default function AppTopBar() {
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <div className="mx-auto w-full max-w-3xl h-14 px-3 flex items-center justify-between">
-        <Link to="/" aria-label="RAVEUP home">
+        <Link to="/" aria-label="RAVEUP home" className="tap-target relative inline-flex items-center">
           <img src={LOGO_URL} alt="RAVEUP" className="h-7 w-auto" />
         </Link>
         <NotificationBell />
