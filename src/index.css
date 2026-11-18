@@ -213,3 +213,17 @@
   filter: blur(22px);
   animation: splash-halo-spin 4s linear infinite;
 }
+
+/* Android accessibility: no label or caption text below 14px. Several screens
+   size micro-labels with arbitrary values; this floor lifts them all to the
+   same 14px the rest of the small type uses. It sits after the utilities layer,
+   so it wins over the generated arbitrary-value utility. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\],
+.text-\[12px\],
+.text-\[13px\],
+.text-\[0\.8rem\] {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

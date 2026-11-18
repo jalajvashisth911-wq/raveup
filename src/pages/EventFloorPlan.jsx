@@ -609,7 +609,7 @@ export default function EventFloorPlan() {
                 <Popup>
                   <div style={{ color: "#333" }}>
                     <strong>{event.venue}</strong>
-                    {event.address ? <div style={{ fontSize: "11px" }}>{event.address}</div> : null}
+                    {event.address ? <div style={{ fontSize: "14px" }}>{event.address}</div> : null}
                   </div>
                 </Popup>
               </Marker>
@@ -620,9 +620,9 @@ export default function EventFloorPlan() {
                   <Popup>
                     <div style={{ color: "#333", minWidth: "160px" }}>
                       <strong>{point.label || venueLabel(point.type)}</strong>
-                      <div style={{ fontSize: "11px", color: "#888" }}>{venueLabel(point.type)}</div>
+                      <div style={{ fontSize: "14px", color: "#888" }}>{venueLabel(point.type)}</div>
                       {point.description && (
-                        <div style={{ fontSize: "11px", marginTop: "4px" }}>{point.description}</div>
+                        <div style={{ fontSize: "14px", marginTop: "4px" }}>{point.description}</div>
                       )}
                     </div>
                   </Popup>
@@ -647,7 +647,7 @@ export default function EventFloorPlan() {
                   <Popup>
                     <div style={{ color: "#333", minWidth: "150px" }}>
                       <strong>{pin.label || venueLabel(pin.type)}</strong>
-                      <div style={{ fontSize: "11px", color: "#888" }}>
+                      <div style={{ fontSize: "14px", color: "#888" }}>
                         {venueLabel(pin.type)}
                         {pin.user_name ? ` · ${pin.user_name}` : ""}
                       </div>
@@ -668,7 +668,7 @@ export default function EventFloorPlan() {
                   <Popup>
                     <div style={{ color: "#333", minWidth: "140px" }}>
                       <strong>{point.meetup_title || "Meetup point"}</strong>
-                      <div style={{ fontSize: "11px", color: "#888" }}>
+                      <div style={{ fontSize: "14px", color: "#888" }}>
                         {point.user_name ? `${point.user_name} · meetup point` : "Meetup point"}
                       </div>
                     </div>

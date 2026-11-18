@@ -97,7 +97,7 @@ export default function BottomNav() {
               aria-current={active ? "page" : undefined}
               onClick={(event) => handleTabClick(event, item)}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-xl transition-all duration-200",
+                "flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1.5 py-1.5 rounded-xl transition-all duration-200",
                 active
                   ? "text-primary bg-primary/10"
                   : "text-muted-foreground hover:text-foreground"

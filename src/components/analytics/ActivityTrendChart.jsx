@@ -22,7 +22,7 @@ const tooltipStyle = {
   border: "1px solid hsl(var(--border))",
   borderRadius: 12,
   color: "hsl(var(--foreground))",
-  fontSize: 12,
+  fontSize: 14,
 };
 
 // Daily trend for the selected window. One metric at a time keeps the axis
@@ -67,16 +67,16 @@ export default function ActivityTrendChart({ series = [] }) {
             <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="short"
-              tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 14, fill: "hsl(var(--muted-foreground))" }}
               tickLine={false}
               axisLine={false}
               interval="preserveStartEnd"
             />
             <YAxis
-              tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+              tick={{ fontSize: 14, fill: "hsl(var(--muted-foreground))" }}
               tickLine={false}
               axisLine={false}
-              width={34}
+              width={44}
               allowDecimals={false}
             />
             <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "hsl(var(--muted-foreground))" }} />

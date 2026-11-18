@@ -62,6 +62,11 @@ module.exports = {
   				ring: 'hsl(var(--sidebar-ring))'
   			}
   		},
+  		fontSize: {
+  			// Android accessibility floor: the smallest type step renders at 14px
+  			// instead of 12px, so no label or caption falls below that.
+  			xs: ['0.875rem', { lineHeight: '1.25rem' }]
+  		},
   		fontFamily: {
   			heading: ['var(--font-heading)'],
   			body: ['var(--font-body)'],

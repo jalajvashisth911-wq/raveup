@@ -58,7 +58,7 @@ export default function BuddyMap({
             <Popup>
               <div style={{ color: "#333", minWidth: "150px" }}>
                 <strong>{pin.label || venueLabel(pin.type)}</strong>
-                <div style={{ fontSize: "11px", color: "#888" }}>
+                <div style={{ fontSize: "14px", color: "#888" }}>
                   {venueLabel(pin.type)}
                   {pin.user_name ? ` · ${pin.user_name}` : ""}
                 </div>
